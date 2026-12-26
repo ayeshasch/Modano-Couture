@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample bottoms illustration">
+  <rect width="400" height="400" fill="#EFEAE2"/>
+  <circle cx="86" cy="86" r="50" fill="#E2DACE"/>
+  <path d="M142 86 L258 86 L268 128 L244 340 L210 340 L200 178 L190 340 L156 340 L132 128 Z" fill="#56678A"/>
+  <path d="M142 110 L258 110" stroke="#3E4D6C" stroke-width="6"/>
+  <path d="M200 110 L200 178" stroke="#3E4D6C" stroke-width="4"/>
+  <path d="M160 150 L184 150 M216 150 L240 150" stroke="#8A9AB8" stroke-width="3" stroke-linecap="round"/>
+  <rect x="28" y="28" width="92" height="26" rx="13" fill="#3D5233"/>
+  <text x="74" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5" fill="#FFFFFF">SAMPLE</text>
+</svg>

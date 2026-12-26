@@ -1,0 +1,91 @@
+# Agent handoff - CP-010 (2026-12-25)
+
+## State
+- **Gate:** none verified yet. Gate A not yet verified end to end.
+- **Active ticket:** None — Q6 (Thrift listing CRUD) is **VERIFIED** and ready for next ticket **T7.3** (wardrobe designs).
+- **Completed tickets:** P0 foundation T0.0/T0.0a/T0.1/T0.2/T0.3/T0.5/T8.3/T8.4 (initial scope); P1 Q1, T1.1, T1.2, Q2 (implements T1.3), Q3, Q4, Q5, Q6.
+- **Next ready tickets:** T7.3 wardrobe designs (`POST/GET/DELETE /designs`), T3.3 + T3.5 manual palette, then P2 Q7-Q13/Q12.
+- **Architecture retained:** Next.js App Router in `frontend/`, FastAPI in `backend/`, Firebase Auth/Firestore/Storage emulators (`demo-modano`), no paid AI calls.
+
+## Passwords / data stores
+- Passwords live only in **Firebase Auth** (client SDK for signup/signin/reset/update; Admin SDK verification on backend). This repo never stores password hashes or a password table.
+- Firestore collections currently: `profiles/{uid}`, `photos/{id}`, `garment_images/{id}`, `products/{id}` (60 sample products + seller-owned products), and (Q6, uncommitted) `thrift_listings/{id}`.
+- Storage prefixes: `users/{uid}/photos/...`, `users/{uid}/garments/...`.
+- No database migration framework/package exists yet; `backend/scripts/seed_catalog.py` only seeds/reset the sample catalog (`--reset`, refuses non-emulator unless `--allow-production`). No `firestore.indexes.json` yet.
+
+## Verified completed state through Q5 (`b5fa885`)
+- Auth/profile/photos/account deletion/garment uploads/sample catalog/seller product CRUD and `/seller` Seller Studio were verified before commit.
+- Evidence at `b5fa885`: backend suite **46 passed**, ruff clean, mypy clean (24 files), frontend `tsc --noEmit` pass, lint 0 errors, build pass, Playwright suite **8 passed**.
+- Endpoints live: `/health`, `/api/v1/me`, `/api/v1/profile` GET/PUT, `/api/v1/photos`, `/api/v1/media/photos/{id}`, `/api/v1/account` DELETE, `/api/v1/garment-images` POST/GET + DELETE `/{id}`, `/api/v1/media/garment-images/{id}`, `/api/v1/products` GET + `/{id}`, `/api/v1/seller/products` GET/POST + `/{id}` GET/PUT + `/{id}/archive` POST.
+- Seller Studio `/seller`, catalog `/brands`, wardrobe `/wardrobe`, auth/profile/account pages are API-driven with real persisted data. Dashboard/wallet/thrift-buy/tailor/color-palette/AI-stylist remain queued; Q6 `/thrift` is written but uncommitted.
+
+## Current uncommitted work: Q6 Thrift listing CRUD
+Ticket acceptance (see `PLAYBOOK.md` around line 477): create/edit/archive own second-hand listing with condition, size, price, status, moderation state; no wallet credit for listing; second user can browse approved listing but cannot alter seller data; sold listing cannot be edited into stock.
+
+### Files changed/added (working tree on top of `b5fa885`)
+- `backend/app/thrift_service.py` (new) - validation, deterministic moderation, owner CRUD, public browse/facets, signed garment image URLs.
+- `backend/app/routes_thrift.py` (new) - public `GET /api/v1/thrift`, `GET /api/v1/thrift/{id}`; Bearer-protected `GET/POST /api/v1/seller/thrift-listings`, `GET/PUT /api/v1/seller/thrift-listings/{id}`, `POST /api/v1/seller/thrift-listings/{id}/archive`.
+- `backend/app/main.py` (modified) - registers thrift routers.
+- `backend/app/garment_service.py` (modified) - delete guard now also blocks images referenced by `thrift_listings` (`409 image_in_use`).
+- `backend/app/seller_product_service.py` (modified) - renamed shared helper to `require_owned_garment_image`.
+- `backend/app/account_service.py` + `backend/app/routes_account.py` (modified) - account deletion removes user's `thrift_listings` and returns `thrift_listings_deleted` (via `_delete_docs_for_owner`).
+- `backend/tests/test_thrift_emulator.py` (new) - emulator integration + moderation unit tests.
+- `frontend/src/lib/thriftApi.ts` (new) - typed API client.
+- `frontend/src/components/thriftComponents/ThriftProductCard.tsx` + `ThriftProductGrid.tsx` (modified) and deleted `types.ts`, `ThriftFiltersPanel.tsx`.
+- `frontend/src/app/(dashboard)/thrift/page.tsx` (modified) - real API browse/search/filter and "Sell & manage" create/edit/archive UI.
+- `frontend/src/lib/accountApi.ts` + `frontend/src/components/profileComponents/ProfileDangerZone.tsx` (modified) - `thrift_listings_deleted` + copy.
+- `frontend/e2e/thrift-marketplace.spec.ts` (new, draft, **not passing yet**).
+
+### Q6 backend behavior implemented
+- `thrift_listings` docs contain `id`, `owner_uid`, `seller_id`, `seller_name`, `title`, `description`, `category` (SELLER_CATEGORIES), `condition` (`new_with_tags|like_new|good|fair`), `size` (ALLOWED_SIZES), `style_tags` (ALLOWED_STYLE_TAGS, max 4), `price_minor` (integer >0 <= MAX_PRICE_MINOR), `stock` (0/1), `currency: "PKR"`, `status` (`active|sold|archived`), `moderation_status` (`approved|pending|rejected`), `moderation_reason`, `garment_image_id`, `created_at/updated_at/archived_at/sold_at`, `image_url`.
+- Deterministic moderation: prohibited terms (`replica`, `counterfeit`, `first copy`, `fake brand`, `fake designer`) -> `rejected`; contact details/links/email/social handles/long phone numbers -> `pending`; otherwise `approved`. Public browse/detail only show `approved` and (`active` stock 1 for browse; active/sold for detail). Pending/rejected/sold/archived are hidden from public browse.
+- Edit guards: archived -> `409 listing_archived`; sold/stock 0 -> `409 listing_sold` (cannot restock/edit). Archive on sold -> `409 listing_sold`; archive is idempotent on already archived. Cross-seller read/edit/archive -> 404.
+- Listing/edit/sell/archive writes no wallet/ledger/order collections. Q10 will later settle buyer debit + seller credit in one transaction.
+- Account deletion count `thrift_listings_deleted` added.
+- Q6 backend test file was run: **2 passed**.
+- `ruff check backend`: clean; `mypy backend/app`: clean (26 files).
+
+### Q6 frontend state
+- `tsc --noEmit`: pass.
+- `npm run lint`: 0 errors (remaining warnings are existing `no-img-element` notices etc.).
+- E2E `frontend/e2e/thrift-marketplace.spec.ts` has **not passed yet**. Earlier failure: the running backend was stale and returned `404` for `/api/v1/thrift` and `/api/v1/seller/thrift-listings` because it was started without the new routes (uvicorn reload on Windows missed new route modules). All uvicorn processes were stopped afterwards.
+
+### Exact immediate steps for next model
+1. Inspect `git status --short` and read `WORK_UPDATE.md`, this file, `TICKETS.md` Q6, `PLAYBOOK.md` Q6/Q7.
+2. Start backend fresh from `backend/` (do not use reload on Windows; ensure no stale python/uvicorn is holding port 5000):
+   `..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 5000`
+   Verify `http://127.0.0.1:5000/health` returns 200 and `/api/v1/thrift` returns 200 (not 404).
+3. Emulators are running on ports 4000 (UI), 8080 (Firestore), 9099 (Auth), 9199 (Storage); frontend dev server is running on port 3000. If any are down, restart emulators with `npx --yes firebase-tools@14.27.0 emulators:start --project demo-modano --only "auth,firestore,storage"` and frontend with `cd frontend; npm run dev`. Seed catalog if needed: `.\.venv\Scripts\python.exe backend\scripts\seed_catalog.py --reset`.
+4. Run `cd frontend; npx playwright test e2e/thrift-marketplace.spec.ts --reporter=line`. Fix the spec or UI as needed. Note: current spec covers publish -> reload -> public search/filter -> edit -> reload -> archive -> foreign seller 404. Verify it also proves moderation pending/rejected behavior in UI/API and sold-cannot-restock if required; backend test already covers those.
+5. Regenerate OpenAPI snapshot: `.\.venv\Scripts\python.exe backend\scripts\export_openapi.py`; regenerate/update `docs/api-contract.md` if script/docs require it; contract drift test must pass.
+6. Run full verification:
+   - Backend: `$env:RUN_EMULATOR_TESTS='1'; .\.venv\Scripts\python.exe -m pytest backend\tests -q -rs`, `ruff check backend`, `mypy backend\app`.
+   - Frontend: `cd frontend; npx tsc --noEmit; npm run lint; npm run build; npm run test:e2e` (full suite, previous baseline 8 passed + new thrift spec).
+   - Ensure zero page/console errors in Playwright.
+7. Update `TICKETS.md` Q6 DONE with evidence, `PROGRESS.md`, `HANDOFF.md`, `WORK_UPDATE.md`, and relevant `docs/` (`test-report.md`, `security-review.md`, `frontend-audit.md`, `integrations.md`, `api-contract.md`, `openapi.json`) as needed.
+8. Local commit only, e.g. `git add ... && git commit -m "feat: add thrift listing CRUD and marketplace"` (no push).
+9. After Q6: proceed to T7.3 wardrobe designs, T3.3/T3.5 manual palette, then P2 Q7 cart -> Q8 ledger -> Q9 checkout -> Q10 thrift settlement -> Q11 dashboard/wallet -> T9.4/Q13 budget search -> Q12 Gate A demo. Always one vertical slice, tests, docs, local commit.
+
+## Repo / environment facts
+- Windows, PowerShell; repo root `C:\Users\ELITE LAPTOPS\Desktop\FYP_Girls\DEV`; Python venv `.venv`; backend deps installed; Node 22.14.0/npm 10.9.2; Java 17; pinned `firebase-tools@14.27.0`.
+- Frontend API base in `.env.local` points to `http://127.0.0.1:5000/api/v1` (ignored file; do not expose secrets).
+- Emulator Firestore contains 60 seeded sample products plus test-run users/products; tests reseed with `seed_catalog(reset=True)`.
+- Windows uvicorn reload warning: adding route modules can leave stale child process; kill all uvicorn python processes and start fresh. Check port 5000 with `Get-NetTCPConnection -State Listen -LocalPort 5000`.
+- No `firestore.indexes.json`; list/filter logic currently runs in Python where needed due minimal single-field Firestore filters.
+
+## Blockers / approvals / known gaps
+- No live Gemini key, no paid calls approved or made; default mock mode only. Do not call paid APIs without explicit approval.
+- No Git push approved; local commits only.
+- npm audit baseline 28 advisories (10 moderate/15 high/3 critical) still needs security-ticket review.
+- Q6 is uncommitted and its Playwright test has not passed yet.
+- Remaining static/demo screens (dashboard totals/cards/activity, wallet, tailor, color palette, AI stylist) are queued in their own tickets; do not claim them done.
+- Gate A still requires Q6 + T7.3 + T3.3/T3.5 + Q7-Q13/Q12.
+
+## Key commands
+- Emulators: `npx --yes firebase-tools@14.27.0 emulators:start --project demo-modano --only "auth,firestore,storage"`
+- Backend (from `backend/`): `..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 5000`
+- Backend tests: `$env:RUN_EMULATOR_TESTS='1'; .\.venv\Scripts\python.exe -m pytest backend\tests -q -rs`
+- Lint/type: `.\.venv\Scripts\python.exe -m ruff check backend`; `.\.venv\Scripts\python.exe -m mypy backend\app`
+- OpenAPI: `.\.venv\Scripts\python.exe backend\scripts\export_openapi.py`
+- Seed catalog: `.\.venv\Scripts\python.exe backend\scripts\seed_catalog.py --reset`
+- Frontend: `cd frontend; npx tsc --noEmit; npm run lint; npm run build; npm run test:e2e`

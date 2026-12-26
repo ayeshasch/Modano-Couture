@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample dress illustration">
+  <rect width="400" height="400" fill="#EFEAE2"/>
+  <circle cx="320" cy="80" r="52" fill="#E2DACE"/>
+  <path d="M156 96 L244 96 L232 150 L286 330 L114 330 L168 150 Z" fill="#9CAF88"/>
+  <path d="M156 96 Q200 148 244 96" fill="none" stroke="#6F8A62" stroke-width="7" stroke-linecap="round"/>
+  <path d="M168 150 L232 150" stroke="#6F8A62" stroke-width="5"/>
+  <path d="M200 150 L200 330" stroke="#829A72" stroke-width="2" stroke-dasharray="6 8"/>
+  <rect x="28" y="28" width="92" height="26" rx="13" fill="#3D5233"/>
+  <text x="74" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5" fill="#FFFFFF">SAMPLE</text>
+</svg>

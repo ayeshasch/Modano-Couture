@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "modano-backend"
+version = "0.1.0"
+description = "MODANO Couture AI backend API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.168.4",
+  "uvicorn[standard]==0.58.0",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "python-multipart==0.0.37",
+  "firebase-admin==7.8.0",
+  "google-genai==3.12.0",
+  "httpx==0.28.1",
+  "Pillow==13.0.0",
+  "numpy==2.5.5",
+  "slowapi==0.1.10",
+  "tenacity==9.2.1",
+  "mediapipe==1.5.0",
+  "opencv-python-headless==5.1.0.95",
+  "scikit-image==0.26.0",
+  "python-jose==3.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "respx==0.23.1",
+  "ruff==0.17.8",
+  "mypy==2.5.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "integration: requires Firebase emulators",
+  "contract: checks OpenAPI snapshot drift",
+  "live: requires RUN_LIVE_TESTS=1 and approved Gemini key",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["tests/fixtures"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+ignore_missing_imports = true
+files = ["app"]

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample co-ord set illustration">
+  <rect width="400" height="400" fill="#EFEAE2"/>
+  <circle cx="80" cy="318" r="54" fill="#E2DACE"/>
+  <path d="M140 92 L108 124 L128 180 L160 166 L160 248 L240 248 L240 166 L272 180 L292 124 L260 92 Q200 122 140 92 Z" fill="#7B4B6C"/>
+  <path d="M150 268 L250 268 L264 336 L222 336 L200 290 L178 336 L136 336 Z" fill="#7B4B6C"/>
+  <path d="M160 248 L240 248" stroke="#5D3551" stroke-width="6"/>
+  <path d="M170 274 L230 274" stroke="#5D3551" stroke-width="4"/>
+  <rect x="28" y="28" width="92" height="26" rx="13" fill="#3D5233"/>
+  <text x="74" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5" fill="#FFFFFF">SAMPLE</text>
+</svg>
