@@ -13,7 +13,7 @@ const baseURL = configuredBase.endsWith("/") ? configuredBase.slice(0, -1) : con
 const API: AxiosInstance = axios.create({
   baseURL,
   withCredentials: false,
-  timeout: 20000,
+  timeout: 90000,
 });
 
 type ErrorEnvelope = {

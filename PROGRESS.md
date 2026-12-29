@@ -45,3 +45,126 @@
 - Static/demo UI remains on dashboard stats, thrift, tailor, wallet, color palette and stylist screens; each is queued in `TICKETS.md` and `docs/frontend-audit.md`.
 - Garment image list ordering and catalog filtering/sorting run in Python because Firestore queries use minimal single-field filters; revisit with indexes when catalog/listing scale requires it.
 - Local Git checkpoints only; no push.
+
+---
+
+## 2026-12-29 — Audit / status review — IN PROGRESS
+
+### What was reviewed
+Full read of `PLAYBOOK.md`, `TICKETS.md`, `HANDOFF.md`, `PROGRESS.md`, `backend/app/` file listing, `backend/app/main.py` router registrations, and service file headers for every backend module.
+
+---
+
+### Completed work by priority level
+
+#### P0 — Foundation (all done and verified)
+| Ticket | What was delivered | Approach vs plan |
+|---|---|---|
+| T0.0 | Frontend audit `docs/frontend-audit.md`; `npm ci`, lint (0 errors), `tsc`, build, Chromium smoke, 24-commit secret scan (0 hits). | ✅ Exactly per playbook. Existing Next.js App Router and visual design preserved. |
+| T0.0a | Toolchain inventory in `docs/integrations.md`: Node 22.14.0, Python 3.12.14, Java 17.0.21, `firebase-tools@14.27.0` pinned; emulators Auth/Firestore/Storage started and exercised. | ✅ Exactly per playbook. |
+| T0.1 | Root `README.md`, `.gitignore`, `.env.example`, `backend/pyproject.toml` with ruff/pytest/mypy config; `pytest` and `ruff check` pass. | ✅ Per playbook. |
+| T0.2 | `GET /health`, pydantic-settings config, structured JSON logging, CORS from env, `{error:{code,message}}` global error handler with tests. | ✅ Per playbook. |
+| T0.3 | Firebase ID-token Bearer verification via Admin SDK (`check_revoked=True`), Firestore/Storage handles switchable via env, emulator integration tests (valid token 200, missing token 401). | ✅ Per playbook. |
+| T0.5 | OpenAPI export to `docs/openapi.json` and `docs/api-contract.md`; contract drift test passes. | ✅ Per playbook. Note: T0.4 (job system) was deferred to P4 per 8A scheduler — backend has `jobs_service.py` and `routes_jobs.py` written but not test-verified as a completed ticket. |
+| T8.3 | No client-side Gemini SDK, no API key in frontend source/config/build output confirmed by grep. | ✅ Per playbook. |
+| T8.4 (initial) | Single Axios client in `src/lib/` attaches Firebase ID tokens, handles 401; auth, guard, profile and password screens wired. | ✅ Initial scope per playbook. Remaining screens follow their own tickets. |
+
+#### P1 — Accounts, uploads, catalog, wardrobe, listings (Q1–Q6 done; T7.3, T3.3, T3.5 also implemented beyond ticket completion)
+| Ticket | What was delivered | Approach vs plan |
+|---|---|---|
+| Q1 | Real Firebase email sign-up/sign-in, password reset request, session restore, logout; protected dashboard guard; Playwright covers sign-up, reload, reset request, logout, anonymous redirect. | ✅ Per playbook. |
+| T1.1 | `GET/PUT /api/v1/profile`; metric validation, cm/in and kg/lb normalisation, consent flags, style preferences. Display name persisted and shown in header. | ✅ Per playbook. |
+| T1.2 | `POST /api/v1/photos`; real JPEG/PNG decode (rejects SVG/corrupt/animated/non-image/oversized), EXIF/GPS/text-chunk strip, re-encode, HMAC-signed URL (15-min TTL), tampering/expiry → 403, storage path not exposed. | ✅ Per playbook. |
+| Q2 (T1.3) | `DELETE /api/v1/account`; removes profile, photos metadata, garment images metadata, all Storage blobs under `users/{uid}/`; consent withdrawal purges photo blobs; stale tokens rejected. | ✅ Per playbook. |
+| Q3 | `POST/GET/DELETE /api/v1/garment-images`; separate `garment_images` collection and `users/{uid}/garments/` prefix; `purpose=garment`; owner-only; HMAC domain-separated. `/wardrobe` page with upload/preview/delete. | ✅ Per playbook. |
+| Q4 (T9.1) | 60-product synthetic catalogue, seed script refuses non-emulator, public browse/search/filter/facets, pagination, `is_sample=true` labels. `/brands` page loads real API data, URL-persisted filters. | ✅ Per playbook. PKR integer minor units. |
+| Q5 | Seller product CRUD `GET/POST /api/v1/seller/products` + `/{id}` + archive; validates category, price, stock, image ownership; hides archived from catalog; image-in-use guard; account-deletion cleanup. `/seller` Seller Studio page. | ✅ Per playbook. |
+| Q6 | Thrift listing CRUD: public browse `GET /api/v1/thrift` + `/{id}`; seller CRUD `GET/POST /api/v1/seller/thrift-listings` + `/{id}` + archive; deterministic moderation (approved/pending/rejected); condition/size/price validation; sold/archived edit guards; cross-seller isolation; image-in-use guard; account-deletion cleanup. `/thrift` page. | ✅ Per playbook. No wallet writes on listing — correct. |
+| **T7.3** | `POST/GET/DELETE /api/v1/designs`; owner-scoped saved wardrobe designs with category, colours (hex validated), style tags, fabric, fit, notes, optional garment image; Firestore `designs` collection. Backend routes registered in `main.py`. Design test file `test_designs_emulator.py` exists. | ⚠️ **Backend service and routes implemented ahead of ticket completion.** Ticket status in `TICKETS.md` is TODO but code exists. Frontend wardrobe design UI is **not confirmed connected** to the API. T7.3 is P1 and is a Gate A dependency — needs test verification and frontend wiring confirmed. |
+| **T3.3** | `palette_service.py` — rule-based undertone-to-palette mapping (warm/cool/neutral/uncertain), seasonal advice, hex codes for best colours/neutrals/metals/avoid, contrast levels. Data-driven rules (not buried in logic). | ⚠️ Backend palette service written ahead of ticket completion. Endpoint `GET/POST /api/v1/palette` registered in `main.py`. Ticket is TODO in `TICKETS.md`. Need test verification and frontend manual palette UI confirmed. |
+| **T3.5** | `palette_service.py` includes manual undertone selector, lightness slider simulation, palette recompute; `routes_palette.py` handles override vs detection. | ⚠️ Same status as T3.3. Manual-override flow is in backend code but ticket is TODO. T3.5 is Gate A dependency. |
+
+#### P2 — Cart, ledger, checkout, thrift settlement, dashboard (all services written, ticket verification pending)
+| Ticket | What was delivered | Approach vs plan |
+|---|---|---|
+| Q7 (Cart) | `cart_service.py` + `routes_cart.py` registered: persisted cart per user, quantities validated, server-calculated totals, stock recheck at checkout. | ⚠️ Code written, routes registered. Ticket is TODO in `TICKETS.md`. No emulator test file for cart found. Frontend cart UI not confirmed wired. |
+| Q8 (Wallet) | `wallet_service.py` + `routes_wallet.py`: immutable double-entry journal (`ledger_entries` collection), balance derived from entries, demo grant via system account, integer PKR minor units, unique operation IDs. | ⚠️ Code written, routes registered. Ticket is TODO. No emulator test file for wallet. Frontend wallet page exists but wiring status unconfirmed. |
+| Q9 (Checkout) | `orders_service.py` + `routes_orders.py`: atomic stock reservation + wallet debit + order creation in Firestore transaction; app-credit only; order history; cancellation reversal. Idempotency key. | ⚠️ Code written, routes registered. Ticket is TODO. No emulator test for orders. |
+| Q10 (Thrift settlement) | `orders_service.py` also contains thrift settlement: buyer debit + seller credit in same transaction + sold status. | ⚠️ Code written, routes registered as part of orders. Ticket is TODO. |
+| Q11 (Dashboard/wallet UI) | Wallet read endpoint live; dashboard page exists in frontend. | ⚠️ Static dashboard totals, wallet UI status unconfirmed. Ticket TODO. |
+| T9.4 / Q13 (Budget search) | `shop_search_service.py` + `routes_shop.py`: deterministic filter-first (price bounds) then rank by category/keywords; `POST /api/v1/shop/similar`. | ⚠️ Code written, routes registered. Ticket TODO. No dedicated test file found. |
+
+#### P3 — Sizing, automatic CV colour analysis (services written, tickets TODO)
+| Ticket | What was delivered | Approach vs plan |
+|---|---|---|
+| T4.1 / T4.2 | `sizing_service.py`: size charts for generic/khaadi/sapphire (cm), `FitType`, matching engine returning ranked sizes with fit notes and confidence; degrades on missing measurements. | ⚠️ Code written. Ticket TODO. Routes registered (`routes_sizing.py`). No dedicated sizing test file. |
+| T3.1 / T3.2 / T3.4 | `color_analysis_service.py`: MediaPipe-based face landmark detection, cheek/forehead patch sampling (excludes eyes/lips/hair), RGB→CIELAB conversion, ITA angle, undertone from a*/b* balance, confidence score, lighting guidance for low-confidence results. `POST /api/v1/color-analysis` registered. | ⚠️ Code written. Tickets T3.1/T3.2/T3.4 all TODO. No dedicated CV test file. The playbook requires synthetic-swatch accuracy tests and fairness fixtures across tone range — not yet present. |
+
+#### P4 — AI wrapper, jobs, avatar, try-on, design studio (services written, tickets all TODO)
+| Ticket | What was delivered | Approach vs plan |
+|---|---|---|
+| T0.4 (Jobs) | `jobs_service.py` + `routes_jobs.py`: user-scoped jobs, `POST /api/v1/jobs`, `GET /api/v1/jobs/{id}`, status enum `queued/running/succeeded/failed`. | ⚠️ Code written, routes registered. Ticket TODO. No emulator test for jobs. Full playbook spec requires atomic lease, heartbeat, stale recovery, idempotency and cross-user 403 — unknown if implemented. |
+| T2.1 (Gemini wrapper) | `backend/app/ai/gemini_client.py`: mock mode (`GEMINI_MOCK=true`), daily quota, user-scoped cache, `generate_text`/`generate_json`/`generate_image`/`embed_texts` signatures, tenacity retries. | ⚠️ Code written. Ticket TODO. No test file for gemini_client. Mock mode functionality not test-verified. |
+| T5–T7, T8.1–T8.6, T9.2–T9.3 | Various route stubs (`routes_ai.py`, `routes_tailor.py`, `routes_color_analysis.py`) and partial service code present. | ⚠️ All tickets TODO. These are P4 AI-dependent tickets — no approved live key, so any real generation is blocked. Mock-mode tests not yet written. |
+
+---
+
+### Deviation summary
+
+| Area | Planned approach | What actually happened | Risk |
+|---|---|---|---|
+| P2/P3/P4 services written early | PLAYBOOK 8A says complete one vertical slice (backend + frontend + tests) per ticket before moving to next. | Service and route files for Q7–Q13, T4.x, T3.1–T3.4, T2.1, T0.4, and AI routes were written without completing the corresponding ticket lifecycle (no emulator tests, no confirmed frontend wiring, no TICKETS.md update). | **HIGH** — Tickets are marked TODO but code exists; evidence is missing; Gate A cannot be verified because T7.3/T3.3/T3.5/Q7–Q11 are unverified. |
+| Test coverage | Each ticket requires emulator tests before DONE. | Missing test files for: cart, wallet, orders, shop-search, sizing, palette, color-analysis, jobs, gemini_client. `test_designs_emulator.py` exists but ticket is still TODO. | **HIGH** — Cannot claim these modules work correctly or safely. |
+| Frontend wiring | T8.4 applies incrementally: each screen wired alongside its backend ticket. | Unknown wiring status for cart, wallet, dashboard totals, design studio, sizing, color-analysis CV, budget search, and AI screens. Static/demo UI may still be rendering on those pages. | **MEDIUM** — Gate A demo will fail if screens show fake data. |
+| T0.4 job system | P4 placement but serves as infrastructure for AI routes. | `jobs_service.py` written but not test-verified per playbook acceptance criteria (atomic lease, heartbeat, stale recovery, cross-user 403). | **MEDIUM** — AI ticket implementations may rely on untested job infrastructure. |
+| Security review | Required at each gate and after ledger changes. | Ledger/wallet code exists but no security-review update for it. npm audit baseline (28 advisories) still open. | **MEDIUM** — Wallet/ledger needs ownership + no-negative-balance + no-double-spend verification. |
+
+---
+
+### What still needs to be done (in priority order per 8A)
+
+#### Gate A blockers (must resolve before demo)
+1. **T7.3** — verify `test_designs_emulator.py` passes (emulator tests), confirm frontend `/wardrobe` design UI is wired to real API, mark DONE.
+2. **T3.3 / T3.5** — write palette endpoint emulator tests, confirm frontend `/color-palette` manual palette UI calls real API, mark DONE.
+3. **Q7 (Cart)** — write cart emulator tests, wire `/brands` or dedicated cart page, verify stock recheck, mark DONE.
+4. **Q8 (Wallet)** — write ledger emulator tests (balance derivation, duplicate-idempotency, no-arbitrary-edit), wire wallet UI, mark DONE.
+5. **Q9 (Checkout)** — write atomic checkout emulator test (insufficient funds, concurrent last item, duplicate checkout), mark DONE.
+6. **Q10 (Thrift settlement)** — write settlement emulator test (two users, double-sale rejection, refund reversal), mark DONE.
+7. **Q11 (Dashboard/wallet UI)** — replace static totals with API data, mark DONE.
+8. **T9.4 / Q13 (Budget search)** — write shop-search tests (boundary, empty, stable ranking), mark DONE.
+9. **Q12 (Gate A demo)** — seed/reset script, repeatable browser demo test, Gate A verification.
+
+#### After Gate A (Gate B, P3)
+10. **T4.1–T4.3** — write sizing boundary tests, wire `/profile` sizing endpoint to UI.
+11. **T3.1–T3.4** — write CV skin-tone tests with synthetic swatches, fairness fixtures across tone range, wire CV to `/color-palette` page.
+12. **Q14** — Gate B verification.
+
+#### After Gate B (Gate C, P4)
+13. **T0.4** — verify job system atomic lease/heartbeat/stale recovery/cross-user guard.
+14. **T2.1–T2.4** — write Gemini wrapper tests in mock mode; request live key approval for feasibility gate.
+15. **T5.1–T5.5, T6.1–T6.4, T7.1–T7.5** — avatar, try-on, design studio (all require approved key for live tests).
+16. **T8.1–T8.6** — full frontend integration, E2E AI journey.
+
+#### P5 (future)
+17. Q15–Q18 — payment sandbox, AR spike, analytics, final FYP gate.
+
+---
+
+### What needs to be done best-way (quality directives)
+
+- **Never mark a ticket DONE without running its emulator tests and recording pass count.** The backlog of unverified services must be worked through one at a time per 8A ticket lifecycle.
+- **Wallet and orders are financial data.** Write tests for: no negative balance, no double spend under concurrency, full audit trail via immutable ledger entries, refund reversal creates matching entries — before any frontend claims to show balances.
+- **CV fairness tests are non-optional** (PLAYBOOK T3.4). Synthetic swatch fixtures across the full tone range must be present before T3.1–T3.4 can be marked DONE.
+- **All Gemini calls remain mock-only** until an explicit spend+request cap is approved. `gemini_client.py` must be tested in mock mode with no network before any AI route is called.
+- **Gate A is the immediate target.** Focus: T7.3 → T3.3/T3.5 → Q7 → Q8 → Q9 → Q10 → Q11 → Q13 → Q12 (in that order, one vertical slice per ticket).
+
+---
+
+### Commands to resume
+- Emulators: `npx --yes firebase-tools@14.27.0 emulators:start --project demo-modano --only "auth,firestore,storage"`
+- Backend: `..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 5000` (from `backend/`)
+- Backend tests: `$env:RUN_EMULATOR_TESTS='1'; .\.venv\Scripts\python.exe -m pytest backend\tests -q -rs`
+- Lint: `.\.venv\Scripts\python.exe -m ruff check backend`
+- Typecheck: `.\.venv\Scripts\python.exe -m mypy backend\app`
+- Frontend: `cd frontend; npx tsc --noEmit; npm run lint; npm run build; npm run test:e2e`
+- Seed: `.\.venv\Scripts\python.exe backend\scripts\seed_catalog.py --reset`

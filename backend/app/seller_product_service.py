@@ -28,7 +28,19 @@ from app.garment_service import (
 )
 from app.sample_catalog import PRODUCTS_COLLECTION
 
-SELLER_CATEGORIES = ("Dresses", "Tops", "Outerwear", "Bottoms", "Knitwear", "Co-ords")
+SELLER_CATEGORIES = (
+    "Dresses",
+    "Tops",
+    "Outerwear",
+    "Bottoms",
+    "Knitwear",
+    "Co-ords",
+    "Menswear",
+    "Suiting",
+    "Kurta & Shalwar",
+    "Formal",
+    "Accessories",
+)
 ALLOWED_STYLE_TAGS = ("Casual", "Formal", "Streetwear", "Couture")
 ALLOWED_SIZES = ("XS", "S", "M", "L", "XL", "28", "30", "32", "34", "36")
 MAX_PRICE_MINOR = 1_000_000_000

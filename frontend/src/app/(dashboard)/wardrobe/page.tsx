@@ -2,8 +2,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImageIcon, Loader2, Shirt, Trash2, Upload } from "lucide-react";
+import {
+  ImageIcon,
+  Loader2,
+  Palette,
+  Plus,
+  Shirt,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { getApiErrorMessage } from "@/config/ApiConfig";
+import {
+  createDesign,
+  deleteDesign,
+  listDesigns,
+  type DesignRecord,
+} from "@/lib/designApi";
 import {
   deleteGarmentImage,
   listGarmentImages,
@@ -28,6 +42,95 @@ export default function WardrobePage() {
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  // Saved Designs (T7.3)
+  const [designs, setDesigns] = useState<DesignRecord[]>([]);
+  const [designsLoading, setDesignsLoading] = useState(true);
+  const [designsError, setDesignsError] = useState("");
+  const [designTitle, setDesignTitle] = useState("");
+  const [designCategory, setDesignCategory] = useState("Tops");
+  const [designFabric, setDesignFabric] = useState("");
+  const [designFit, setDesignFit] = useState("");
+  const [designColours, setDesignColours] = useState("#6B705C, #FFE8D6");
+  const [designNotes, setDesignNotes] = useState("");
+  const [designImageId, setDesignImageId] = useState("");
+  const [savingDesign, setSavingDesign] = useState(false);
+  const [designActionError, setDesignActionError] = useState("");
+  const [deletingDesignId, setDeletingDesignId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listDesigns()
+      .then((items) => {
+        if (!cancelled) setDesigns(items);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setDesignsError(
+            getApiErrorMessage(err, "Could not load your saved designs."),
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDesignsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  async function handleSaveDesign(e: React.FormEvent) {
+    e.preventDefault();
+    setDesignActionError("");
+    const title = designTitle.trim();
+    if (title.length < 3) {
+      setDesignActionError("Design title must be at least 3 characters.");
+      return;
+    }
+    const colours = designColours
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean);
+    setSavingDesign(true);
+    try {
+      const saved = await createDesign({
+        title,
+        category: designCategory,
+        colours,
+        fabric: designFabric.trim(),
+        fit: designFit.trim(),
+        notes: designNotes.trim(),
+        garment_image_id: designImageId || null,
+      });
+      setDesigns((current) => [saved, ...current]);
+      setDesignTitle("");
+      setDesignFabric("");
+      setDesignFit("");
+      setDesignNotes("");
+      setDesignImageId("");
+    } catch (err) {
+      setDesignActionError(
+        getApiErrorMessage(err, "Could not save design."),
+      );
+    } finally {
+      setSavingDesign(false);
+    }
+  }
+
+  async function handleDeleteDesign(id: string) {
+    setDesignActionError("");
+    setDeletingDesignId(id);
+    try {
+      await deleteDesign(id);
+      setDesigns((current) => current.filter((d) => d.id !== id));
+    } catch (err) {
+      setDesignActionError(
+        getApiErrorMessage(err, "Could not delete design."),
+      );
+    } finally {
+      setDeletingDesignId(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +189,7 @@ export default function WardrobePage() {
   }
 
   return (
-    <main className="bg-[#9CAF8820] rounded-md min-h-screen px-4 py-5 pb-16 sm:px-8 sm:py-7">
+    <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 pb-16 sm:px-8 sm:py-7">
       <div className="mx-auto max-w-5xl">
         <div className="mb-5 flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9CAF88]/20">
@@ -262,6 +365,236 @@ export default function WardrobePage() {
                         {deletingId === image.id ? "Deleting…" : "Delete"}
                       </button>
                     </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Saved Designs (T7.3) */}
+          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-6 shadow-xs">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF8F4] text-[#8E6A4E] ring-1 ring-[#E7E3DC]">
+                  <Palette className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-[14px] font-semibold text-[#1E1E1E]">
+                    Saved Designs
+                  </h2>
+                  <p className="text-[11.5px] text-[#9B9690]">
+                    Save custom outfit specs and optionally link a wardrobe garment image.
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-semibold text-[#9B9690]">
+                {designs.length} saved
+              </span>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                void handleSaveDesign(e);
+              }}
+              className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-4 sm:grid-cols-2"
+            >
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Design Title
+                </label>
+                <input
+                  type="text"
+                  value={designTitle}
+                  onChange={(e) => setDesignTitle(e.target.value)}
+                  placeholder="e.g. Olive Linen Kurta"
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Category
+                </label>
+                <select
+                  value={designCategory}
+                  onChange={(e) => setDesignCategory(e.target.value)}
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                >
+                  {[
+                    "Tops",
+                    "Bottoms",
+                    "Dresses",
+                    "Outerwear",
+                    "Formal",
+                    "Menswear",
+                    "Suiting",
+                    "Kurta & Shalwar",
+                    "Knitwear",
+                    "Co-ords",
+                    "Accessories",
+                  ].map(
+                    (cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Fabric
+                </label>
+                <input
+                  type="text"
+                  value={designFabric}
+                  onChange={(e) => setDesignFabric(e.target.value)}
+                  placeholder="e.g. Linen, Raw Silk"
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Fit
+                </label>
+                <input
+                  type="text"
+                  value={designFit}
+                  onChange={(e) => setDesignFit(e.target.value)}
+                  placeholder="e.g. Relaxed, Tailored"
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Colours (comma-separated hex)
+                </label>
+                <input
+                  type="text"
+                  value={designColours}
+                  onChange={(e) => setDesignColours(e.target.value)}
+                  placeholder="#6B705C, #FFE8D6"
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Linked Garment Image (optional)
+                </label>
+                <select
+                  value={designImageId}
+                  onChange={(e) => setDesignImageId(e.target.value)}
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                >
+                  <option value="">None</option>
+                  {images.map((img) => (
+                    <option key={img.id} value={img.id}>
+                      {img.id} ({img.width}×{img.height})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                  Notes
+                </label>
+                <input
+                  type="text"
+                  value={designNotes}
+                  onChange={(e) => setDesignNotes(e.target.value)}
+                  placeholder="Collar, sleeve, or tailoring notes..."
+                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                />
+              </div>
+              {designActionError && (
+                <p className="sm:col-span-2 text-[12px] text-red-600">
+                  {designActionError}
+                </p>
+              )}
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingDesign}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#333] disabled:opacity-60"
+                >
+                  {savingDesign ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  {savingDesign ? "Saving…" : "Save Design"}
+                </button>
+              </div>
+            </form>
+
+            {designsLoading ? (
+              <p className="text-[12.5px] text-[#9B9690]">Loading saved designs…</p>
+            ) : designsError ? (
+              <p className="text-[12.5px] text-red-600">{designsError}</p>
+            ) : designs.length === 0 ? (
+              <p className="text-[12.5px] text-[#9B9690]">
+                No saved designs yet. Create your first outfit spec above.
+              </p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {designs.map((design) => (
+                  <li
+                    key={design.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-semibold text-[#1E1E1E]">
+                          {design.title}
+                        </p>
+                        <p className="text-[11.5px] text-[#6A6A66]">
+                          {design.category}
+                          {design.fabric ? ` · ${design.fabric}` : ""}
+                          {design.fit ? ` · ${design.fit}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleDeleteDesign(design.id);
+                        }}
+                        disabled={deletingDesignId === design.id}
+                        className="flex shrink-0 items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#6A6A66] hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                      >
+                        {deletingDesignId === design.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
+                        Delete
+                      </button>
+                    </div>
+                    {design.colours.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {design.colours.map((hex) => (
+                          <span
+                            key={hex}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#E7E3DC] bg-white px-2 py-0.5 text-[10.5px] text-[#6A6A66]"
+                          >
+                            <span
+                              className="h-2.5 w-2.5 rounded-full border border-black/10"
+                              style={{ backgroundColor: hex }}
+                            />
+                            {hex}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {design.notes && (
+                      <p className="text-[12px] text-[#6A6A66]">{design.notes}</p>
+                    )}
+                    {design.image_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={design.image_url}
+                        alt={design.title}
+                        className="h-32 w-full rounded-lg object-cover"
+                      />
+                    )}
                   </li>
                 ))}
               </ul>

@@ -1,33 +1,54 @@
-const PALETTE = [
-  { hex: "#9CAF88", name: "Burnt sienna", sub: "Primary · most worn", width: 82 },
-  { hex: "#9CAF88", name: "Sage green", sub: "Accent · well balanced", width: 61 },
-  { hex: "#9CAF88", name: "Warm ochre", sub: "Neutral base", width: 48 },
-  { hex: "#9CAF88", name: "Dusty plum", sub: "Evening · rarely used", width: 22 },
-];
+"use client";
 
-export default function PalettePanel() {
+import Link from "next/link";
+import type { PaletteResponse } from "@/lib/paletteApi";
+
+export default function PalettePanel({
+  palette,
+  loading,
+}: {
+  palette: PaletteResponse | null;
+  loading: boolean;
+}) {
   return (
-    <div className="bg-white border border-black/[0.06] rounded-[20px] p-[22px] flex-1">
-      <div className="flex items-center justify-between mb-[18px]">
-        <span className="text-[13px] font-bold text-[#111110] tracking-[-0.01em]">Warm Autumn palette</span>
-        <button className="text-[10px] font-bold tracking-[0.13em] uppercase text-[#9CAF88] hover:text-[#6A8A5A] transition-colors">
-          Edit
-        </button>
+    <section>
+      <div className="mb-4 flex items-baseline justify-between border-b border-[#E7E3DC] pb-2.5">
+        <h2 className="font-serif text-[19px] font-medium text-[#1E1E1E]">
+          {palette ? palette.season : "Personal Palette"}
+        </h2>
+        <Link
+          href="/color-palette"
+          className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#5C7A4E] hover:text-[#3D4A35]"
+        >
+          Refine
+        </Link>
       </div>
-      <div className="flex flex-col gap-3.5">
-        {PALETTE.map((p) => (
-          <div key={p.name} className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-[8px] shrink-0" style={{ background: p.hex }} />
-            <div className="flex-1">
-              <p className="text-[12px] font-semibold text-[#1a1a18]">{p.name}</p>
-              <p className="text-[11px] text-[#9B9690]">{p.sub}</p>
-              <div className="h-1 bg-[#EBE8E2] rounded-sm mt-1.5 overflow-hidden">
-                <div className="h-full rounded-sm" style={{ width: `${p.width}%`, background: p.hex }} />
+
+      {loading ? (
+        <p className="py-4 text-[13px] text-[#9B9690]">Loading palette…</p>
+      ) : !palette ? (
+        <p className="py-4 text-[13px] text-[#6A6A66]">
+          Visit Colour Palette to set your undertone and seasonal swatches.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[12px] text-[#6A6A66]">
+            Undertone: <span className="font-medium capitalize text-[#1E1E1E]">{palette.undertone}</span> · Contrast:{" "}
+            <span className="font-medium capitalize text-[#1E1E1E]">{palette.contrast}</span>
+          </p>
+          <div className="grid grid-cols-3 gap-2.5">
+            {palette.best_colours.slice(0, 6).map((c) => (
+              <div key={c.hex} className="flex items-center gap-2 py-1">
+                <span
+                  className="h-5 w-5 shrink-0 border border-black/10"
+                  style={{ backgroundColor: c.hex }}
+                />
+                <span className="truncate text-[12px] text-[#1E1E1E]">{c.name}</span>
               </div>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
-    </div>
+        </div>
+      )}
+    </section>
   );
 }

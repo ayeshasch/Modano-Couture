@@ -17,3 +17,10 @@ firestore-debug.log*
 database-debug.log*
 ui-debug.log*
 pubsub-debug.log*
+
+# Downloaded reference repositories (not part of this project)
+/InstantID/
+/Seasonal-Color-Analysis/
+/fashn-vton-1.5/
+/skills/
+/ui-ux-pro-max-skill/

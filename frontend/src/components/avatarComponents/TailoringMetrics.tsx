@@ -21,9 +21,11 @@ function toCm(i: number) { return Math.round(i * 2.54); }
 
 interface Props {
   onChange?: (v: typeof CM_DEFAULTS) => void;
+  onGenerate?: () => Promise<void> | void;
+  generating?: boolean;
 }
 
-export default function TailoringMetrics({ onChange }: Props) {
+export default function TailoringMetrics({ onChange, onGenerate, generating = false }: Props) {
   const [unit, setUnit] = useState<Unit>("CM");
   const [vals, setVals] = useState(CM_DEFAULTS);
   const [ctaState, setCtaState] = useState<"idle" | "loading" | "done">("idle");
@@ -45,13 +47,16 @@ export default function TailoringMetrics({ onChange }: Props) {
     onChange?.(next);
   };
 
-  const handleCTA = () => {
-    if (ctaState !== "idle") return;
+  const handleCTA = async () => {
+    if (ctaState === "loading" || generating) return;
     setCtaState("loading");
-    setTimeout(() => {
+    try {
+      await onGenerate?.();
       setCtaState("done");
       setTimeout(() => setCtaState("idle"), 2400);
-    }, 1700);
+    } catch {
+      setCtaState("idle");
+    }
   };
 
   return (

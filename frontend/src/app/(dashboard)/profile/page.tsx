@@ -83,7 +83,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="bg-[#9CAF8820] rounded-md min-h-screen px-4 py-5 md:px-8 md:py-7 pb-16">
+    <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 md:px-8 md:py-7 pb-16">
       <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
         {/* LEFT SIDEBAR */}
         <aside className="flex flex-col gap-3">

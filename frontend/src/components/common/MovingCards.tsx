@@ -5,29 +5,29 @@ import { cn } from "@/lib/cn";
 import { Sparkles } from "lucide-react";
 
 const productImages = [
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
+  "/img/fashion-woman-3.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
 
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
+  "/img/fashion-woman-3.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
+  "/img/fashion-woman-3.png",
+  "/img/fashion-woman-1.png",
 
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
+  "/img/fashion-woman-2.png",
+  "/img/fashion-woman-3.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
+  "/img/fashion-woman-3.png",
 
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
-  "/img/one.png",
-  "/img/two.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
+  "/img/fashion-woman-3.png",
+  "/img/fashion-woman-1.png",
+  "/img/fashion-woman-2.png",
 ];
 
 function getColumnImages(columnIndex: number) {
