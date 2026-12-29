@@ -1,197 +1,150 @@
-"""Single Gemini API wrapper with mock mode, live google-genai SDK, cache, and quotas."""
+"""Single Gemini API wrapper: mock by default, live only for allowed features.
+
+``GEMINI_MOCK=true`` keeps everything offline. When it is false, only features
+named in ``GEMINI_LIVE_FEATURES`` may call Google, and each call must first get
+past ``spend_guard``. Everything else keeps returning labelled sample output.
+"""
 
 from __future__ import annotations
 
-import base64
 import hashlib
-import json
-import os
-from datetime import UTC, datetime
+import logging
+from dataclasses import dataclass
 from typing import Any
 
+from app.ai import spend_guard
 from app.config import get_settings
 from app.errors import AppError
 
-_DAILY_QUOTA_DEFAULT = int(os.getenv("GEMINI_DAILY_QUOTA", "50"))
-_USER_CACHE: dict[str, Any] = {}
-_USER_DAILY_COUNTS: dict[tuple[str, str], int] = {}
+logger = logging.getLogger("modano.ai")
+
+LIVE_FEATURES = ("avatar", "tryon")
+MOCK_IMAGE_MODEL = "sample-preview"
 
 
-def is_mock_mode() -> bool:
-    return get_settings().gemini_mock
+@dataclass(frozen=True)
+class ReferenceImage:
+    data: bytes
+    mime_type: str
 
 
-def _get_api_key() -> str:
-    return get_settings().gemini_api_key.strip()
+@dataclass(frozen=True)
+class GeneratedImage:
+    data: bytes
+    mime_type: str
+    model: str
 
 
-def _today_key() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%d")
+def is_live(feature: str) -> bool:
+    settings = get_settings()
+    return (
+        not settings.gemini_mock
+        and feature in LIVE_FEATURES
+        and feature in settings.gemini_live_feature_list
+    )
 
 
-def _check_and_increment_quota(uid: str) -> None:
-    key = (uid, _today_key())
-    count = _USER_DAILY_COUNTS.get(key, 0)
-    if count >= _DAILY_QUOTA_DEFAULT:
+def image_model(feature: str) -> str:
+    return get_settings().gemini_image_model if is_live(feature) else MOCK_IMAGE_MODEL
+
+
+def _live_client() -> Any:
+    settings = get_settings()
+    if not settings.gemini_api_key.strip() or not settings.gemini_image_model.strip():
         raise AppError(
-            status_code=429,
-            code="ai_quota_exceeded",
-            message="Daily AI generation quota exceeded. Please try again tomorrow.",
-        )
-    _USER_DAILY_COUNTS[key] = count + 1
-
-
-def _cache_key(uid: str, op: str, payload: dict[str, Any]) -> str:
-    raw = json.dumps({"uid": uid, "op": op, "payload": payload}, sort_keys=True)
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def _get_live_client() -> Any:
-    api_key = _get_api_key()
-    if not api_key:
-        raise AppError(
-            status_code=503,
-            code="missing_gemini_key",
-            message="GEMINI_API_KEY is not set in backend/.env.",
+            503,
+            "ai_not_configured",
+            "AI images are not set up on this server yet.",
         )
     import ssl
 
-    from google import genai  # type: ignore[import-untyped]
-    from google.genai import types  # type: ignore[import-untyped]
+    from google import genai
+    from google.genai import types
 
-    ctx = ssl.create_default_context()
     return genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(client_args={"verify": ctx}),
+        api_key=settings.gemini_api_key.strip(),
+        http_options=types.HttpOptions(
+            timeout=settings.gemini_timeout_seconds * 1000,
+            # One attempt per reservation: silent retries could be billed twice.
+            retry_options=types.HttpRetryOptions(attempts=1),
+            # The Windows certificate store is needed behind some antivirus proxies.
+            client_args={"verify": ssl.create_default_context()},
+        ),
     )
 
 
-def generate_text(*, uid: str, prompt: str, prompt_version: str = "v1") -> dict[str, Any]:
-    ck = _cache_key(uid, "text", {"prompt": prompt, "v": prompt_version})
-    if ck in _USER_CACHE:
-        return {**_USER_CACHE[ck], "cached": True}
-
-    _check_and_increment_quota(uid)
-    if is_mock_mode():
-        result = {
-            "text": f"[Mock {prompt_version}] Tailored styling note for: {prompt[:80]}",
-            "model": "mock-gemini-text",
-            "prompt_version": prompt_version,
-            "cached": False,
-        }
-        _USER_CACHE[ck] = result
-        return result
-
-    model = get_settings().gemini_text_model or "gemini-3.5-flash-lite"
-    client = _get_live_client()
-    response = client.models.generate_content(model=model, contents=prompt)
-    text = getattr(response, "text", "") or ""
-    if not text:
-        raise AppError(status_code=502, code="empty_ai_response", message="Gemini returned an empty response.")
-    result = {
-        "text": text,
-        "model": model,
-        "prompt_version": prompt_version,
-        "cached": False,
-    }
-    _USER_CACHE[ck] = result
-    return result
-
-
-def generate_json(*, uid: str, prompt: str, prompt_version: str = "v1") -> dict[str, Any]:
-    ck = _cache_key(uid, "json", {"prompt": prompt, "v": prompt_version})
-    if ck in _USER_CACHE:
-        return {**_USER_CACHE[ck], "cached": True}
-
-    _check_and_increment_quota(uid)
-    if is_mock_mode():
-        result = {
-            "data": {
-                "category": "Tops",
-                "colours": ["#6B705C", "#FFE8D6"],
-                "fabric": "Linen",
-                "fit": "Relaxed",
-                "details": prompt[:120],
-            },
-            "model": "mock-gemini-json",
-            "prompt_version": prompt_version,
-            "cached": False,
-        }
-        _USER_CACHE[ck] = result
-        return result
-
-    model = get_settings().gemini_text_model or "gemini-3.5-flash-lite"
-    client = _get_live_client()
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config={"response_mime_type": "application/json"},
-    )
-    raw = getattr(response, "text", "") or "{}"
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        raise AppError(status_code=502, code="invalid_ai_json", message="Gemini returned invalid JSON.") from exc
-    result = {
-        "data": parsed,
-        "model": model,
-        "prompt_version": prompt_version,
-        "cached": False,
-    }
-    _USER_CACHE[ck] = result
-    return result
-
-
-def embed_texts(*, texts: list[str]) -> list[list[float]]:
-    if is_mock_mode():
-        vectors: list[list[float]] = []
-        for t in texts:
-            h = hashlib.sha256(t.lower().encode("utf-8")).digest()
-            vec = [((b / 255.0) * 2.0 - 1.0) for b in h[:16]]
-            vectors.append(vec)
-        return vectors
-
-    model = get_settings().gemini_embedding_model or "gemini-embedding-001"
-    client = _get_live_client()
-    vectors = []
-    for t in texts:
-        res = client.models.embed_content(model=model, contents=t)
-        emb = res.embeddings[0].values
-        vectors.append(list(emb))
-    return vectors
-
-
-def generate_image(
+def generate_live_image(
     *,
     uid: str,
+    feature: str,
     prompt: str,
-    prompt_version: str = "v1",
-) -> dict[str, Any]:
-    _check_and_increment_quota(uid)
-    if is_mock_mode():
-        return {
-            "image_base64": None,
-            "mime_type": "image/png",
-            "model": "mock-gemini-image",
-            "prompt_version": prompt_version,
-            "note": "Mock mode active; set GEMINI_MOCK=false and GEMINI_API_KEY for live images.",
-        }
+    references: list[ReferenceImage],
+    aspect_ratio: str = "3:4",
+) -> GeneratedImage:
+    """Make one paid image call. Callers must handle mock mode themselves."""
+    if not is_live(feature):
+        raise AppError(503, "ai_not_live", "Live AI images are switched off for this feature.")
 
-    model = get_settings().gemini_image_model or "gemini-3.1-flash-image"
-    client = _get_live_client()
-    response = client.models.generate_content(model=model, contents=prompt)
-    for part in getattr(response, "parts", []) or []:
-        inline = getattr(part, "inline_data", None)
-        if inline and getattr(inline, "data", None):
-            b64 = base64.b64encode(inline.data).decode("ascii")
-            return {
-                "image_base64": b64,
-                "mime_type": getattr(inline, "mime_type", "image/png"),
-                "model": model,
-                "prompt_version": prompt_version,
-            }
-    raise AppError(
-        status_code=502,
-        code="empty_ai_image",
-        message="Gemini did not return an image.",
+    import httpx
+    from google.genai import errors, types
+
+    client = _live_client()
+    model = get_settings().gemini_image_model
+    contents: list[Any] = [
+        types.Part.from_bytes(data=ref.data, mime_type=ref.mime_type) for ref in references
+    ]
+    contents.append(prompt)
+
+    call_id = spend_guard.reserve(uid, feature)
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE"],
+                image_config=types.ImageConfig(aspect_ratio=aspect_ratio, image_size="1K"),
+            ),
+        )
+    except (errors.APIError, httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        # Google does not bill requests that fail with an error status, and a
+        # failed connection never delivered the request.
+        spend_guard.release(call_id)
+        status = getattr(exc, "code", None)
+        logger.warning("gemini_rejected code=%s feature=%s", status, feature)
+        if status == 400 or status == 404:
+            raise AppError(
+                502, "ai_rejected", "The AI service did not accept this request."
+            ) from exc
+        if status in (401, 403):
+            raise AppError(
+                503, "ai_not_configured", "The AI service refused this server's access key."
+            ) from exc
+        if status == 429:
+            raise AppError(
+                429, "ai_busy", "The AI service is busy or out of quota. Please try again shortly."
+            ) from exc
+        raise AppError(
+            503, "ai_unavailable", "The AI service cannot be reached right now. Please try again."
+        ) from exc
+    except Exception as exc:
+        logger.warning("gemini_failed type=%s feature=%s", type(exc).__name__, feature)
+        raise AppError(
+            504, "ai_unavailable", "The AI service did not answer in time. Please try again."
+        ) from exc
+
+    spend_guard.settle(
+        call_id, spend_guard.cost_from_usage(getattr(response, "usage_metadata", None))
     )
+    for part in response.parts or []:
+        inline = part.inline_data
+        if inline and inline.data and not getattr(part, "thought", False):
+            return GeneratedImage(inline.data, inline.mime_type or "image/png", model)
+    raise AppError(
+        422,
+        "ai_no_image",
+        "The AI could not make an image from this photo. Try a clear, front-facing photo.",
+    )
+
+
+def request_fingerprint(*parts: str) -> str:
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()

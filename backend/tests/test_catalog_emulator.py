@@ -27,15 +27,20 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     assert body["total"] == seeded
     assert len(body["items"]) == seeded
     assert body["is_sample_catalog"] is True
-    assert len(body["facets"]["brands"]) == 5
-    assert len(body["facets"]["categories"]) == 6
+    # Five sample brands plus Modano's own merch.
+    assert len(body["facets"]["brands"]) == 6
+    assert len(body["facets"]["categories"]) == 7
     assert body["facets"]["max_price_minor"] == max(
         item["price_minor"] for item in body["items"]
     )
     for item in body["items"]:
         assert item["is_sample"] is True
-        assert "not live brand inventory" in item["sample_notice"].lower()
-        assert item["brand"].endswith("Sample Atelier") or "Sample Atelier" in item["brand"]
+        if item.get("is_exclusive"):
+            assert item["brand_id"] == "modano-exclusive"
+            assert "nothing is shipped" in item["sample_notice"].lower()
+        else:
+            assert "Sample Atelier" in item["brand"]
+            assert "not live brand inventory" in item["sample_notice"].lower()
         assert isinstance(item["price_minor"], int) and item["price_minor"] > 0
         assert item["currency"] == "PKR"
         assert item["sizes"]
@@ -63,6 +68,9 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     assert knitwear["total"] == 10
     assert all(item["category"] == "Knitwear" for item in knitwear["items"])
 
+    brand_id = next(
+        item["brand_id"] for item in body["items"] if item["category"] == "Dresses"
+    )
     combined = client.get(
         "/api/v1/products",
         params={
@@ -70,7 +78,7 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
             "style": "Formal",
             "colour": "sage",
             "size": "m",
-            "brand_id": body["facets"]["brands"][0]["id"],
+            "brand_id": brand_id,
         },
     ).json()
     assert combined["total"] >= 1
@@ -79,7 +87,7 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
         assert "Formal" in item["style_tags"]
         assert any(colour["name"].lower() == "sage" for colour in item["colours"])
         assert "M" in item["sizes"]
-        assert item["brand_id"] == body["facets"]["brands"][0]["id"]
+        assert item["brand_id"] == brand_id
 
     outlet_item = body["items"][0]
     outlet_filtered = client.get(
@@ -141,7 +149,7 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     # Public detail read and missing product error envelope.
     detail = client.get("/api/v1/products/sample-001")
     assert detail.status_code == 200
-    assert detail.json() == body["items"][0]
+    assert detail.json() == next(i for i in body["items"] if i["id"] == "sample-001")
     missing = client.get("/api/v1/products/sample-does-not-exist")
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "not_found"

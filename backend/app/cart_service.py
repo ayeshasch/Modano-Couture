@@ -1,12 +1,20 @@
-"""Persisted per-user shopping cart service (Q7)."""
+"""Persisted per-user shopping cart service (Q7).
+
+A cart line is one product in one size. Stock is shared by all sizes of a
+product, so limits always apply to the product's total quantity.
+"""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
 
+from fastapi import Request
+from google.cloud import firestore
+from google.cloud.firestore import Transaction
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.catalog_service import catalog_view
 from app.errors import AppError
 from app.firebase import get_db
 
@@ -18,15 +26,15 @@ class CartItemRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: str = Field(min_length=1, max_length=128)
-    size: str = Field(default="M", min_length=1, max_length=20)
+    size: str = Field(min_length=1, max_length=20)
     quantity: int = Field(default=1, ge=1, le=20)
 
 
 class CartItemUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    size: str = Field(min_length=1, max_length=20)
     quantity: int = Field(ge=1, le=20)
-    size: str | None = Field(default=None, min_length=1, max_length=20)
 
 
 class CartItemView(BaseModel):
@@ -40,6 +48,7 @@ class CartItemView(BaseModel):
     stock_available: int
     currency: str = "PKR"
     image_url: str | None = None
+    available: bool = True
 
 
 class CartResponse(BaseModel):
@@ -50,171 +59,139 @@ class CartResponse(BaseModel):
     updated_at: str
 
 
-def _load_product(product_id: str) -> dict[str, Any]:
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def _stock_error(stock: int) -> AppError:
+    message = "This item is sold out." if stock <= 0 else f"Only {stock} left in stock."
+    return AppError(409, "insufficient_stock", message)
+
+
+def _response(request: Request, items: list[dict[str, Any]], updated_at: str) -> CartResponse:
     db = get_db()
-    snap = db.collection(PRODUCTS_COLLECTION).document(product_id).get()
-    if not snap.exists:
-        raise AppError(status_code=404, code="product_not_found", message="Product not found.")
-    data = snap.to_dict() or {}
-    if data.get("status") == "archived":
-        raise AppError(status_code=409, code="product_archived", message="Product is archived.")
-    return data
+    ids = list({str(item["product_id"]) for item in items})
+    refs = [db.collection(PRODUCTS_COLLECTION).document(pid) for pid in ids]
+    products = {snap.id: snap.to_dict() or {} for snap in db.get_all(refs)} if refs else {}
+    wanted: dict[str, int] = {}
+    for item in items:
+        pid = str(item["product_id"])
+        wanted[pid] = wanted.get(pid, 0) + int(item["quantity"])
 
-
-def _build_cart_response(raw_items: list[dict[str, Any]], updated_at: str) -> CartResponse:
     views: list[CartItemView] = []
-    subtotal = 0
-    total_qty = 0
-    for entry in raw_items:
-        pid = str(entry.get("product_id", ""))
-        if not pid:
-            continue
-        db = get_db()
-        snap = db.collection(PRODUCTS_COLLECTION).document(pid).get()
-        if not snap.exists:
-            continue
-        prod = snap.to_dict() or {}
-        if prod.get("status") == "archived":
-            continue
-        unit_price = int(prod.get("price_minor", 0))
-        qty = int(entry.get("quantity", 1))
-        stock = int(prod.get("stock", 0))
-        line_total = unit_price * qty
-        subtotal += line_total
-        total_qty += qty
+    for item in items:
+        pid = str(item["product_id"])
+        product = products.get(pid) or {}
+        quantity = int(item["quantity"])
+        price = int(product.get("price_minor", 0))
+        stock = int(product.get("stock", 0))
+        listed = bool(product) and product.get("status") != "archived"
         views.append(
             CartItemView(
                 product_id=pid,
-                title=str(prod.get("name") or prod.get("title") or pid),
-                brand=str(prod.get("brand") or prod.get("seller_name") or "MODANO"),
-                size=str(entry.get("size", "M")),
-                quantity=qty,
-                unit_price_minor=unit_price,
-                line_total_minor=line_total,
+                title=str(product.get("name") or "Item no longer sold"),
+                brand=str(product.get("brand") or product.get("seller_name") or ""),
+                size=str(item["size"]),
+                quantity=quantity,
+                unit_price_minor=price,
+                line_total_minor=price * quantity,
                 stock_available=stock,
-                image_url=prod.get("image_url"),
+                image_url=catalog_view(request, product).get("image_url") if listed else None,
+                available=listed and stock >= wanted[pid],
             )
         )
     return CartResponse(
         items=views,
-        item_count=total_qty,
-        subtotal_minor=subtotal,
+        item_count=sum(view.quantity for view in views),
+        subtotal_minor=sum(view.line_total_minor for view in views),
         updated_at=updated_at,
     )
 
 
-def get_cart(uid: str) -> CartResponse:
+def get_cart(request: Request, uid: str) -> CartResponse:
+    snap = get_db().collection(CARTS_COLLECTION).document(uid).get()
+    data = (snap.to_dict() or {}) if snap.exists else {}
+    return _response(request, list(data.get("items") or []), str(data.get("updated_at") or _now()))
+
+
+def _set_quantity(
+    request: Request, uid: str, product_id: str, size: str, quantity: int, *, add: bool
+) -> CartResponse:
     db = get_db()
-    snap = db.collection(CARTS_COLLECTION).document(uid).get()
-    if not snap.exists:
-        return CartResponse(
-            items=[],
-            item_count=0,
-            subtotal_minor=0,
-            updated_at=datetime.now(UTC).isoformat(),
+    cart_ref = db.collection(CARTS_COLLECTION).document(uid)
+    product_ref = db.collection(PRODUCTS_COLLECTION).document(product_id)
+
+    @firestore.transactional
+    def _run(tx: Transaction) -> tuple[list[dict[str, Any]], str]:
+        product_snap = product_ref.get(transaction=tx)
+        cart_snap = cart_ref.get(transaction=tx)
+        product = (product_snap.to_dict() or {}) if product_snap.exists else {}
+        if not product or product.get("status") == "archived":
+            raise AppError(404, "product_not_found", "This item is no longer sold.")
+        sizes = [str(value) for value in product.get("sizes") or []]
+        if size not in sizes:
+            raise AppError(
+                422, "invalid_size", "Choose one of these sizes: " + ", ".join(sizes) + "."
+            )
+        if product.get("owner_uid") == uid:
+            raise AppError(409, "self_purchase", "You cannot buy your own product.")
+
+        items = list((cart_snap.to_dict() or {}).get("items") or []) if cart_snap.exists else []
+        line = next(
+            (i for i in items if i["product_id"] == product_id and i["size"] == size), None
         )
-    data = snap.to_dict() or {}
-    return _build_cart_response(
-        list(data.get("items") or []),
-        str(data.get("updated_at") or datetime.now(UTC).isoformat()),
+        if line is None:
+            if not add:
+                raise AppError(404, "cart_item_not_found", "That item is not in your cart.")
+            line = {"product_id": product_id, "size": size, "quantity": 0}
+            items.append(line)
+        line["quantity"] = int(line["quantity"]) + quantity if add else quantity
+        stock = int(product.get("stock", 0))
+        if sum(int(i["quantity"]) for i in items if i["product_id"] == product_id) > stock:
+            raise _stock_error(stock)
+        now = _now()
+        tx.set(cart_ref, {"uid": uid, "items": items, "updated_at": now})
+        return items, now
+
+    items, now = _run(db.transaction())
+    return _response(request, items, now)
+
+
+def add_cart_item(request: Request, uid: str, payload: CartItemRequest) -> CartResponse:
+    return _set_quantity(
+        request, uid, payload.product_id, payload.size, payload.quantity, add=True
     )
 
 
-def add_cart_item(uid: str, payload: CartItemRequest) -> CartResponse:
-    prod = _load_product(payload.product_id)
-    stock = int(prod.get("stock", 0))
-    if stock < payload.quantity:
-        raise AppError(
-            status_code=409,
-            code="insufficient_stock",
-            message=f"Only {stock} item(s) available in stock.",
-        )
+def update_cart_item(
+    request: Request, uid: str, product_id: str, payload: CartItemUpdateRequest
+) -> CartResponse:
+    return _set_quantity(request, uid, product_id, payload.size, payload.quantity, add=False)
 
+
+def remove_cart_item(request: Request, uid: str, product_id: str, size: str) -> CartResponse:
     db = get_db()
     ref = db.collection(CARTS_COLLECTION).document(uid)
-    snap = ref.get()
-    items: list[dict[str, Any]] = list((snap.to_dict() or {}).get("items") or []) if snap.exists else []
 
-    updated = False
-    for item in items:
-        if item.get("product_id") == payload.product_id and item.get("size") == payload.size:
-            new_qty = int(item.get("quantity", 0)) + payload.quantity
-            if new_qty > stock:
-                raise AppError(
-                    status_code=409,
-                    code="insufficient_stock",
-                    message=f"Only {stock} item(s) available in stock.",
-                )
-            item["quantity"] = new_qty
-            updated = True
-            break
+    @firestore.transactional
+    def _run(tx: Transaction) -> tuple[list[dict[str, Any]], str]:
+        snap = ref.get(transaction=tx)
+        items = [
+            item
+            for item in list((snap.to_dict() or {}).get("items") or [])
+            if not (item["product_id"] == product_id and item["size"] == size)
+        ]
+        now = _now()
+        tx.set(ref, {"uid": uid, "items": items, "updated_at": now})
+        return items, now
 
-    if not updated:
-        items.append(
-            {
-                "product_id": payload.product_id,
-                "size": payload.size,
-                "quantity": payload.quantity,
-            }
-        )
-
-    now = datetime.now(UTC).isoformat()
-    ref.set({"uid": uid, "items": items, "updated_at": now})
-    return _build_cart_response(items, now)
-
-
-def update_cart_item(uid: str, product_id: str, payload: CartItemUpdateRequest) -> CartResponse:
-    prod = _load_product(product_id)
-    stock = int(prod.get("stock", 0))
-    if stock < payload.quantity:
-        raise AppError(
-            status_code=409,
-            code="insufficient_stock",
-            message=f"Only {stock} item(s) available in stock.",
-        )
-
-    db = get_db()
-    ref = db.collection(CARTS_COLLECTION).document(uid)
-    snap = ref.get()
-    if not snap.exists:
-        raise AppError(status_code=404, code="cart_item_not_found", message="Cart item not found.")
-
-    items: list[dict[str, Any]] = list((snap.to_dict() or {}).get("items") or [])
-    found = False
-    for item in items:
-        if item.get("product_id") == product_id:
-            item["quantity"] = payload.quantity
-            if payload.size:
-                item["size"] = payload.size
-            found = True
-            break
-
-    if not found:
-        raise AppError(status_code=404, code="cart_item_not_found", message="Cart item not found.")
-
-    now = datetime.now(UTC).isoformat()
-    ref.set({"uid": uid, "items": items, "updated_at": now})
-    return _build_cart_response(items, now)
-
-
-def remove_cart_item(uid: str, product_id: str) -> CartResponse:
-    db = get_db()
-    ref = db.collection(CARTS_COLLECTION).document(uid)
-    snap = ref.get()
-    if not snap.exists:
-        return get_cart(uid)
-    items = [
-        item
-        for item in list((snap.to_dict() or {}).get("items") or [])
-        if item.get("product_id") != product_id
-    ]
-    now = datetime.now(UTC).isoformat()
-    ref.set({"uid": uid, "items": items, "updated_at": now})
-    return _build_cart_response(items, now)
+    items, now = _run(db.transaction())
+    return _response(request, items, now)
 
 
 def clear_cart(uid: str) -> CartResponse:
-    db = get_db()
-    now = datetime.now(UTC).isoformat()
-    db.collection(CARTS_COLLECTION).document(uid).set({"uid": uid, "items": [], "updated_at": now})
+    now = _now()
+    get_db().collection(CARTS_COLLECTION).document(uid).set(
+        {"uid": uid, "items": [], "updated_at": now}
+    )
     return CartResponse(items=[], item_count=0, subtotal_minor=0, updated_at=now)

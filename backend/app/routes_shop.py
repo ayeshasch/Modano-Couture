@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.shop_search_service import (
     BudgetSearchRequest,
@@ -14,5 +14,7 @@ shop_router = APIRouter(prefix="/shop", tags=["shop"])
 
 
 @shop_router.post("/similar", response_model=BudgetSearchResponse)
-def post_shop_similar(payload: BudgetSearchRequest) -> BudgetSearchResponse:
-    return search_within_budget(payload)
+def post_shop_similar(
+    payload: BudgetSearchRequest, request: Request
+) -> BudgetSearchResponse:
+    return search_within_budget(request, payload)

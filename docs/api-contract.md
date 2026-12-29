@@ -10,13 +10,38 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | Method | Path | Auth | Summary |
 |---|---|---|---|
 | DELETE | `/api/v1/account` | Bearer | Delete Current Account |
+| GET | `/api/v1/ai-images` | Bearer | Get Ai Images |
+| DELETE | `/api/v1/ai-images/{image_id}` | Bearer | Remove Ai Image |
+| GET | `/api/v1/ai/status` | Bearer | Get Ai Status |
+| POST | `/api/v1/avatar` | Bearer | Post Avatar |
+| DELETE | `/api/v1/cart` | Bearer | Empty Cart |
+| GET | `/api/v1/cart` | Bearer | Read Cart |
+| POST | `/api/v1/cart/items` | Bearer | Post Cart Item |
+| DELETE | `/api/v1/cart/items/{product_id}` | Bearer | Delete Cart Item |
+| PATCH | `/api/v1/cart/items/{product_id}` | Bearer | Patch Cart Item |
+| POST | `/api/v1/color-analysis` | Bearer | Post Color Analysis |
+| POST | `/api/v1/design/generate` | Bearer | Post Design Generate |
+| GET | `/api/v1/designs` | Bearer | Get Designs |
+| POST | `/api/v1/designs` | Bearer | Post Design |
+| DELETE | `/api/v1/designs/{design_id}` | Bearer | Remove Design |
 | GET | `/api/v1/garment-images` | Bearer | Read Garment Images |
 | POST | `/api/v1/garment-images` | Bearer | Upload Garment Image |
 | DELETE | `/api/v1/garment-images/{image_id}` | Bearer | Remove Garment Image |
 | GET | `/api/v1/me` | Bearer | Read Me |
+| GET | `/api/v1/media/ai-images/{image_id}` | Public | Read Ai Image Media |
 | GET | `/api/v1/media/garment-images/{image_id}` | Public | Read Garment Image Media |
 | GET | `/api/v1/media/photos/{photo_id}` | Public | Read Photo Media |
+| GET | `/api/v1/orders` | Bearer | Get Orders |
+| POST | `/api/v1/orders/checkout` | Bearer | Post Checkout |
+| POST | `/api/v1/orders/{order_id}/cancel` | Bearer | Post Cancel Order |
+| POST | `/api/v1/orders/{order_id}/refund` | Bearer | Post Refund Order |
+| GET | `/api/v1/palette` | Bearer | Read Palette |
+| PUT | `/api/v1/palette` | Bearer | Update Palette |
+| POST | `/api/v1/palette/preview` | Bearer | Preview Palette |
+| POST | `/api/v1/palette/reset` | Bearer | Reset Palette |
+| GET | `/api/v1/photos` | Bearer | Get Photos |
 | POST | `/api/v1/photos` | Bearer | Upload Photo |
+| DELETE | `/api/v1/photos/{photo_id}` | Bearer | Remove Photo |
 | GET | `/api/v1/products` | Public | Browse Catalog |
 | GET | `/api/v1/products/{product_id}` | Public | Read Catalog Product |
 | GET | `/api/v1/profile` | Bearer | Read Profile |
@@ -31,8 +56,18 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | GET | `/api/v1/seller/thrift-listings/{listing_id}` | Bearer | Read My Thrift Listing |
 | PUT | `/api/v1/seller/thrift-listings/{listing_id}` | Bearer | Update My Thrift Listing |
 | POST | `/api/v1/seller/thrift-listings/{listing_id}/archive` | Bearer | Archive My Thrift Listing |
+| POST | `/api/v1/shop/similar` | Public | Post Shop Similar |
+| GET | `/api/v1/size-recommendation` | Bearer | Get Size Recommendation |
+| POST | `/api/v1/stylist` | Bearer | Post Stylist |
+| GET | `/api/v1/tailor-requests` | Bearer | List Tailor Requests |
+| POST | `/api/v1/tailor-requests` | Bearer | Create Tailor Request |
 | GET | `/api/v1/thrift` | Public | Browse Thrift |
 | GET | `/api/v1/thrift/{listing_id}` | Public | Read Thrift Listing |
+| POST | `/api/v1/thrift/{listing_id}/buy` | Bearer | Post Buy Thrift |
+| POST | `/api/v1/tryon` | Bearer | Post Tryon |
+| GET | `/api/v1/wallet` | Bearer | Read Wallet |
+| POST | `/api/v1/wallet/demo-grant` | Bearer | Post Demo Grant |
+| GET | `/api/v1/wallet/transactions` | Bearer | Read Wallet Transactions |
 | GET | `/health` | Public | Health |
 
 ## Schemas
@@ -81,6 +116,224 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "blobs_deleted"
   ],
   "title": "AccountDeletionResponse",
+  "type": "object"
+}
+```
+
+### AiImageDeleteResponse
+
+```json
+{
+  "properties": {
+    "deleted": {
+      "title": "Deleted",
+      "type": "boolean"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "deleted",
+    "id"
+  ],
+  "title": "AiImageDeleteResponse",
+  "type": "object"
+}
+```
+
+### AiImageListResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/AiImageRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "AiImageListResponse",
+  "type": "object"
+}
+```
+
+### AiImageRecord
+
+```json
+{
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    },
+    "garment_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Garment Id"
+    },
+    "garment_source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Garment Source"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "is_sample": {
+      "title": "Is Sample",
+      "type": "boolean"
+    },
+    "kind": {
+      "title": "Kind",
+      "type": "string"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "reused": {
+      "default": false,
+      "title": "Reused",
+      "type": "boolean"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "url": {
+      "title": "Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "title",
+    "url",
+    "expires_at",
+    "is_sample",
+    "model",
+    "created_at"
+  ],
+  "title": "AiImageRecord",
+  "type": "object"
+}
+```
+
+### AiStatusResponse
+
+```json
+{
+  "properties": {
+    "avatar_live": {
+      "title": "Avatar Live",
+      "type": "boolean"
+    },
+    "tryon_live": {
+      "title": "Tryon Live",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "avatar_live",
+    "tryon_live"
+  ],
+  "title": "AiStatusResponse",
+  "type": "object"
+}
+```
+
+### AvatarRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "adult_confirmed": {
+      "default": false,
+      "title": "Adult Confirmed",
+      "type": "boolean"
+    },
+    "chest_cm": {
+      "maximum": 200.0,
+      "minimum": 50.0,
+      "title": "Chest Cm",
+      "type": "integer"
+    },
+    "frame": {
+      "default": "neutral",
+      "enum": [
+        "women",
+        "men",
+        "neutral"
+      ],
+      "title": "Frame",
+      "type": "string"
+    },
+    "height_cm": {
+      "maximum": 250.0,
+      "minimum": 100.0,
+      "title": "Height Cm",
+      "type": "integer"
+    },
+    "hips_cm": {
+      "maximum": 220.0,
+      "minimum": 50.0,
+      "title": "Hips Cm",
+      "type": "integer"
+    },
+    "photo_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Photo Id",
+      "type": "string"
+    },
+    "regenerate": {
+      "default": false,
+      "title": "Regenerate",
+      "type": "boolean"
+    },
+    "waist_cm": {
+      "maximum": 200.0,
+      "minimum": 40.0,
+      "title": "Waist Cm",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "photo_id",
+    "height_cm",
+    "chest_cm",
+    "waist_cm",
+    "hips_cm"
+  ],
+  "title": "AvatarRequest",
   "type": "object"
 }
 ```
@@ -154,6 +407,362 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "tagline"
   ],
   "title": "BrandFacet",
+  "type": "object"
+}
+```
+
+### BudgetSearchItem
+
+```json
+{
+  "properties": {
+    "brand": {
+      "title": "Brand",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colour": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Colour"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Image Url"
+    },
+    "is_sample": {
+      "default": false,
+      "title": "Is Sample",
+      "type": "boolean"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "price_minor": {
+      "title": "Price Minor",
+      "type": "integer"
+    },
+    "score": {
+      "title": "Score",
+      "type": "number"
+    },
+    "stock": {
+      "title": "Stock",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "brand",
+    "category",
+    "price_minor",
+    "stock",
+    "score"
+  ],
+  "title": "BudgetSearchItem",
+  "type": "object"
+}
+```
+
+### BudgetSearchRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "anyOf": [
+        {
+          "maxLength": 60,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Category"
+    },
+    "colour": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Colour"
+    },
+    "limit": {
+      "default": 12,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "max_price_minor": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 100000000.0,
+      "title": "Max Price Minor",
+      "type": "integer"
+    },
+    "min_price_minor": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Min Price Minor",
+      "type": "integer"
+    },
+    "query": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Query",
+      "type": "string"
+    }
+  },
+  "required": [
+    "max_price_minor"
+  ],
+  "title": "BudgetSearchRequest",
+  "type": "object"
+}
+```
+
+### BudgetSearchResponse
+
+```json
+{
+  "properties": {
+    "above_budget": {
+      "items": {
+        "$ref": "#/components/schemas/BudgetSearchItem"
+      },
+      "title": "Above Budget",
+      "type": "array"
+    },
+    "total_within_budget": {
+      "title": "Total Within Budget",
+      "type": "integer"
+    },
+    "within_budget": {
+      "items": {
+        "$ref": "#/components/schemas/BudgetSearchItem"
+      },
+      "title": "Within Budget",
+      "type": "array"
+    }
+  },
+  "required": [
+    "within_budget",
+    "above_budget",
+    "total_within_budget"
+  ],
+  "title": "BudgetSearchResponse",
+  "type": "object"
+}
+```
+
+### CartItemRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "product_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Product Id",
+      "type": "string"
+    },
+    "quantity": {
+      "default": 1,
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "size": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Size",
+      "type": "string"
+    }
+  },
+  "required": [
+    "product_id",
+    "size"
+  ],
+  "title": "CartItemRequest",
+  "type": "object"
+}
+```
+
+### CartItemUpdateRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "quantity": {
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "size": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Size",
+      "type": "string"
+    }
+  },
+  "required": [
+    "size",
+    "quantity"
+  ],
+  "title": "CartItemUpdateRequest",
+  "type": "object"
+}
+```
+
+### CartItemView
+
+```json
+{
+  "properties": {
+    "available": {
+      "default": true,
+      "title": "Available",
+      "type": "boolean"
+    },
+    "brand": {
+      "title": "Brand",
+      "type": "string"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "image_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Image Url"
+    },
+    "line_total_minor": {
+      "title": "Line Total Minor",
+      "type": "integer"
+    },
+    "product_id": {
+      "title": "Product Id",
+      "type": "string"
+    },
+    "quantity": {
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "size": {
+      "title": "Size",
+      "type": "string"
+    },
+    "stock_available": {
+      "title": "Stock Available",
+      "type": "integer"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "unit_price_minor": {
+      "title": "Unit Price Minor",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "product_id",
+    "title",
+    "brand",
+    "size",
+    "quantity",
+    "unit_price_minor",
+    "line_total_minor",
+    "stock_available"
+  ],
+  "title": "CartItemView",
+  "type": "object"
+}
+```
+
+### CartResponse
+
+```json
+{
+  "properties": {
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "item_count": {
+      "title": "Item Count",
+      "type": "integer"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/CartItemView"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "subtotal_minor": {
+      "title": "Subtotal Minor",
+      "type": "integer"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "items",
+    "item_count",
+    "subtotal_minor",
+    "updated_at"
+  ],
+  "title": "CartResponse",
   "type": "object"
 }
 ```
@@ -272,6 +881,106 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### CheckoutRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "idempotency_key": {
+      "maxLength": 128,
+      "minLength": 4,
+      "title": "Idempotency Key",
+      "type": "string"
+    }
+  },
+  "required": [
+    "idempotency_key"
+  ],
+  "title": "CheckoutRequest",
+  "type": "object"
+}
+```
+
+### ColorAnalysisRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "photo_id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Photo Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "photo_id"
+  ],
+  "title": "ColorAnalysisRequest",
+  "type": "object"
+}
+```
+
+### ColorAnalysisResponse
+
+```json
+{
+  "properties": {
+    "confidence": {
+      "title": "Confidence",
+      "type": "number"
+    },
+    "guidance": {
+      "title": "Guidance",
+      "type": "string"
+    },
+    "ita_angle": {
+      "title": "Ita Angle",
+      "type": "number"
+    },
+    "lightness": {
+      "title": "Lightness",
+      "type": "integer"
+    },
+    "palette": {
+      "$ref": "#/components/schemas/PaletteResponse"
+    },
+    "skin_hex": {
+      "title": "Skin Hex",
+      "type": "string"
+    },
+    "tone_bucket": {
+      "title": "Tone Bucket",
+      "type": "string"
+    },
+    "undertone": {
+      "enum": [
+        "warm",
+        "cool",
+        "neutral",
+        "uncertain"
+      ],
+      "title": "Undertone",
+      "type": "string"
+    }
+  },
+  "required": [
+    "ita_angle",
+    "tone_bucket",
+    "undertone",
+    "lightness",
+    "skin_hex",
+    "confidence",
+    "guidance",
+    "palette"
+  ],
+  "title": "ColorAnalysisResponse",
+  "type": "object"
+}
+```
+
 ### ColourInput
 
 ```json
@@ -318,6 +1027,302 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "hex"
   ],
   "title": "ColourResponse",
+  "type": "object"
+}
+```
+
+### DesignColour
+
+```json
+{
+  "properties": {
+    "hex": {
+      "title": "Hex",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "hex"
+  ],
+  "title": "DesignColour",
+  "type": "object"
+}
+```
+
+### DesignCreateRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colours": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 4,
+      "title": "Colours",
+      "type": "array"
+    },
+    "fabric": {
+      "default": "",
+      "maxLength": 60,
+      "title": "Fabric",
+      "type": "string"
+    },
+    "fit": {
+      "default": "",
+      "maxLength": 40,
+      "title": "Fit",
+      "type": "string"
+    },
+    "garment_image_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Garment Image Id"
+    },
+    "notes": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Notes",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "category"
+  ],
+  "title": "DesignCreateRequest",
+  "type": "object"
+}
+```
+
+### DesignDeleteResponse
+
+```json
+{
+  "properties": {
+    "deleted": {
+      "title": "Deleted",
+      "type": "boolean"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "deleted",
+    "id"
+  ],
+  "title": "DesignDeleteResponse",
+  "type": "object"
+}
+```
+
+### DesignGenerateRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "prompt": {
+      "maxLength": 400,
+      "minLength": 3,
+      "title": "Prompt",
+      "type": "string"
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "title": "DesignGenerateRequest",
+  "type": "object"
+}
+```
+
+### DesignListResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/DesignRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "DesignListResponse",
+  "type": "object"
+}
+```
+
+### DesignRecord
+
+```json
+{
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colours": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Colours",
+      "type": "array"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "fabric": {
+      "title": "Fabric",
+      "type": "string"
+    },
+    "fit": {
+      "title": "Fit",
+      "type": "string"
+    },
+    "garment_image_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Garment Image Id"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Image Url"
+    },
+    "notes": {
+      "title": "Notes",
+      "type": "string"
+    },
+    "owner_uid": {
+      "title": "Owner Uid",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "owner_uid",
+    "title",
+    "category",
+    "colours",
+    "fabric",
+    "fit",
+    "notes",
+    "source",
+    "created_at"
+  ],
+  "title": "DesignRecord",
+  "type": "object"
+}
+```
+
+### DesignSketchResponse
+
+```json
+{
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colours": {
+      "items": {
+        "$ref": "#/components/schemas/DesignColour"
+      },
+      "title": "Colours",
+      "type": "array"
+    },
+    "fabric": {
+      "title": "Fabric",
+      "type": "string"
+    },
+    "fit": {
+      "title": "Fit",
+      "type": "string"
+    },
+    "image_data_url": {
+      "title": "Image Data Url",
+      "type": "string"
+    },
+    "is_sample": {
+      "default": true,
+      "title": "Is Sample",
+      "type": "boolean"
+    },
+    "notes": {
+      "title": "Notes",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "category",
+    "colours",
+    "fabric",
+    "fit",
+    "notes",
+    "image_data_url"
+  ],
+  "title": "DesignSketchResponse",
   "type": "object"
 }
 ```
@@ -449,6 +1454,69 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### LedgerEntryView
+
+```json
+{
+  "properties": {
+    "amount_minor": {
+      "title": "Amount Minor",
+      "type": "integer"
+    },
+    "counterparty": {
+      "title": "Counterparty",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "direction": {
+      "title": "Direction",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "operation_id": {
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "reference_id": {
+      "title": "Reference Id",
+      "type": "string"
+    },
+    "reference_type": {
+      "title": "Reference Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "operation_id",
+    "direction",
+    "amount_minor",
+    "counterparty",
+    "description",
+    "reference_type",
+    "reference_id",
+    "created_at"
+  ],
+  "title": "LedgerEntryView",
+  "type": "object"
+}
+```
+
 ### MeResponse
 
 ```json
@@ -492,6 +1560,349 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "email_verified"
   ],
   "title": "MeResponse",
+  "type": "object"
+}
+```
+
+### OrderItemRecord
+
+```json
+{
+  "properties": {
+    "line_total_minor": {
+      "title": "Line Total Minor",
+      "type": "integer"
+    },
+    "product_id": {
+      "title": "Product Id",
+      "type": "string"
+    },
+    "quantity": {
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "size": {
+      "title": "Size",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "unit_price_minor": {
+      "title": "Unit Price Minor",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "product_id",
+    "title",
+    "size",
+    "quantity",
+    "unit_price_minor",
+    "line_total_minor"
+  ],
+  "title": "OrderItemRecord",
+  "type": "object"
+}
+```
+
+### OrderListResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/OrderRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "OrderListResponse",
+  "type": "object"
+}
+```
+
+### OrderRecord
+
+```json
+{
+  "properties": {
+    "buyer_uid": {
+      "title": "Buyer Uid",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/OrderItemRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "order_type": {
+      "title": "Order Type",
+      "type": "string"
+    },
+    "seller_uid": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Seller Uid"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "total_minor": {
+      "title": "Total Minor",
+      "type": "integer"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "buyer_uid",
+    "order_type",
+    "status",
+    "items",
+    "total_minor",
+    "created_at",
+    "updated_at"
+  ],
+  "title": "OrderRecord",
+  "type": "object"
+}
+```
+
+### PaletteResponse
+
+```json
+{
+  "properties": {
+    "avoid_colours": {
+      "items": {
+        "$ref": "#/components/schemas/PaletteSwatch"
+      },
+      "title": "Avoid Colours",
+      "type": "array"
+    },
+    "best_colours": {
+      "items": {
+        "$ref": "#/components/schemas/PaletteSwatch"
+      },
+      "title": "Best Colours",
+      "type": "array"
+    },
+    "contrast": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Contrast",
+      "type": "string"
+    },
+    "lightness": {
+      "title": "Lightness",
+      "type": "integer"
+    },
+    "metals": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Metals",
+      "type": "array"
+    },
+    "neutrals": {
+      "items": {
+        "$ref": "#/components/schemas/PaletteSwatch"
+      },
+      "title": "Neutrals",
+      "type": "array"
+    },
+    "season": {
+      "title": "Season",
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "default",
+        "manual",
+        "photo"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "undertone": {
+      "enum": [
+        "warm",
+        "cool",
+        "neutral",
+        "uncertain"
+      ],
+      "title": "Undertone",
+      "type": "string"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "undertone",
+    "lightness",
+    "contrast",
+    "season",
+    "best_colours",
+    "neutrals",
+    "avoid_colours",
+    "metals",
+    "source",
+    "updated_at"
+  ],
+  "title": "PaletteResponse",
+  "type": "object"
+}
+```
+
+### PaletteSwatch
+
+```json
+{
+  "properties": {
+    "hex": {
+      "title": "Hex",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "hex"
+  ],
+  "title": "PaletteSwatch",
+  "type": "object"
+}
+```
+
+### PaletteUpdateRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "contrast": {
+      "default": "medium",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Contrast",
+      "type": "string"
+    },
+    "lightness": {
+      "default": 50,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Lightness",
+      "type": "integer"
+    },
+    "source": {
+      "default": "manual",
+      "enum": [
+        "manual",
+        "photo"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "undertone": {
+      "default": "neutral",
+      "enum": [
+        "warm",
+        "cool",
+        "neutral",
+        "uncertain"
+      ],
+      "title": "Undertone",
+      "type": "string"
+    }
+  },
+  "title": "PaletteUpdateRequest",
+  "type": "object"
+}
+```
+
+### PhotoDeleteResponse
+
+```json
+{
+  "properties": {
+    "deleted": {
+      "title": "Deleted",
+      "type": "boolean"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "deleted",
+    "id"
+  ],
+  "title": "PhotoDeleteResponse",
+  "type": "object"
+}
+```
+
+### PhotoListResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/PhotoResponse"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "PhotoListResponse",
   "type": "object"
 }
 ```
@@ -591,6 +2002,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "image_url": {
       "title": "Image Url",
       "type": "string"
+    },
+    "is_exclusive": {
+      "default": false,
+      "title": "Is Exclusive",
+      "type": "boolean"
     },
     "is_sample": {
       "title": "Is Sample",
@@ -1198,6 +2614,29 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### RankedSize
+
+```json
+{
+  "properties": {
+    "score": {
+      "title": "Score",
+      "type": "number"
+    },
+    "size": {
+      "title": "Size",
+      "type": "string"
+    }
+  },
+  "required": [
+    "size",
+    "score"
+  ],
+  "title": "RankedSize",
+  "type": "object"
+}
+```
+
 ### SellerProductListResponse
 
 ```json
@@ -1279,6 +2718,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "image_url": {
       "title": "Image Url",
       "type": "string"
+    },
+    "is_exclusive": {
+      "default": false,
+      "title": "Is Exclusive",
+      "type": "boolean"
     },
     "is_sample": {
       "title": "Is Sample",
@@ -1366,6 +2810,347 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "updated_at"
   ],
   "title": "SellerProductResponse",
+  "type": "object"
+}
+```
+
+### SizeRecommendationResponse
+
+```json
+{
+  "properties": {
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "chart_note": {
+      "default": "Based on a general size guide, not a brand's official chart.",
+      "title": "Chart Note",
+      "type": "string"
+    },
+    "confidence": {
+      "title": "Confidence",
+      "type": "number"
+    },
+    "fit_note": {
+      "title": "Fit Note",
+      "type": "string"
+    },
+    "fit_type": {
+      "enum": [
+        "slim",
+        "regular",
+        "relaxed"
+      ],
+      "title": "Fit Type",
+      "type": "string"
+    },
+    "missing_measurements": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Measurements",
+      "type": "array"
+    },
+    "ranked_sizes": {
+      "items": {
+        "$ref": "#/components/schemas/RankedSize"
+      },
+      "title": "Ranked Sizes",
+      "type": "array"
+    },
+    "recommended_size": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Recommended Size"
+    }
+  },
+  "required": [
+    "category",
+    "fit_type",
+    "recommended_size",
+    "ranked_sizes",
+    "fit_note",
+    "confidence",
+    "missing_measurements"
+  ],
+  "title": "SizeRecommendationResponse",
+  "type": "object"
+}
+```
+
+### StylistItem
+
+```json
+{
+  "properties": {
+    "brand": {
+      "title": "Brand",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colours": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Colours",
+      "type": "array"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "title": "Image Url",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "price_minor": {
+      "title": "Price Minor",
+      "type": "integer"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "sizes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sizes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "brand",
+    "category",
+    "price_minor",
+    "image_url",
+    "colours",
+    "sizes",
+    "reason"
+  ],
+  "title": "StylistItem",
+  "type": "object"
+}
+```
+
+### StylistRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "max_price_minor": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Max Price Minor"
+    },
+    "message": {
+      "maxLength": 500,
+      "minLength": 2,
+      "title": "Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "message"
+  ],
+  "title": "StylistRequest",
+  "type": "object"
+}
+```
+
+### StylistResponse
+
+```json
+{
+  "properties": {
+    "advice": {
+      "title": "Advice",
+      "type": "string"
+    },
+    "budget_minor": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Budget Minor"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/StylistItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "used_palette": {
+      "default": false,
+      "title": "Used Palette",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "advice",
+    "items"
+  ],
+  "title": "StylistResponse",
+  "type": "object"
+}
+```
+
+### TailorOrderRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "budget_pkr": {
+      "exclusiveMinimum": 0.0,
+      "maximum": 10000000.0,
+      "title": "Budget Pkr",
+      "type": "integer"
+    },
+    "garment_type": {
+      "maxLength": 100,
+      "minLength": 2,
+      "title": "Garment Type",
+      "type": "string"
+    },
+    "measurements_note": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Measurements Note",
+      "type": "string"
+    }
+  },
+  "required": [
+    "garment_type",
+    "budget_pkr"
+  ],
+  "title": "TailorOrderRequest",
+  "type": "object"
+}
+```
+
+### TailorOrderResponse
+
+```json
+{
+  "properties": {
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "email_sent": {
+      "title": "Email Sent",
+      "type": "boolean"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "status",
+    "email_sent",
+    "created_at"
+  ],
+  "title": "TailorOrderResponse",
+  "type": "object"
+}
+```
+
+### TailorRequestList
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/TailorRequestRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "TailorRequestList",
+  "type": "object"
+}
+```
+
+### TailorRequestRecord
+
+```json
+{
+  "properties": {
+    "budget_pkr": {
+      "title": "Budget Pkr",
+      "type": "integer"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "garment_type": {
+      "title": "Garment Type",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "measurements_note": {
+      "title": "Measurements Note",
+      "type": "string"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "garment_type",
+    "measurements_note",
+    "budget_pkr",
+    "status",
+    "created_at"
+  ],
+  "title": "TailorRequestRecord",
   "type": "object"
 }
 ```
@@ -1684,6 +3469,71 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### TryOnRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "adult_confirmed": {
+      "default": false,
+      "title": "Adult Confirmed",
+      "type": "boolean"
+    },
+    "avatar_id": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Avatar Id"
+    },
+    "garment_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Garment Id",
+      "type": "string"
+    },
+    "garment_source": {
+      "enum": [
+        "product",
+        "thrift",
+        "wardrobe"
+      ],
+      "title": "Garment Source",
+      "type": "string"
+    },
+    "photo_id": {
+      "anyOf": [
+        {
+          "maxLength": 80,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Photo Id"
+    },
+    "regenerate": {
+      "default": false,
+      "title": "Regenerate",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "garment_source",
+    "garment_id"
+  ],
+  "title": "TryOnRequest",
+  "type": "object"
+}
+```
+
 ### ValidationError
 
 ```json
@@ -1725,6 +3575,60 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "type"
   ],
   "title": "ValidationError",
+  "type": "object"
+}
+```
+
+### WalletSummaryResponse
+
+```json
+{
+  "properties": {
+    "balance_minor": {
+      "title": "Balance Minor",
+      "type": "integer"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "total_credits_minor": {
+      "title": "Total Credits Minor",
+      "type": "integer"
+    },
+    "total_debits_minor": {
+      "title": "Total Debits Minor",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "balance_minor",
+    "total_credits_minor",
+    "total_debits_minor"
+  ],
+  "title": "WalletSummaryResponse",
+  "type": "object"
+}
+```
+
+### WalletTransactionsResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/LedgerEntryView"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "WalletTransactionsResponse",
   "type": "object"
 }
 ```

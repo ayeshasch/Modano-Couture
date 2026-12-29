@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Sample top illustration">
-  <rect width="400" height="400" fill="#EFEAE2"/>
-  <circle cx="80" cy="320" r="58" fill="#E2DACE"/>
-  <path d="M150 112 L110 150 L136 188 L164 166 L164 322 L236 322 L236 166 L264 188 L290 150 L250 112 Q200 140 150 112 Z" fill="#C47A54"/>
-  <path d="M182 118 Q200 154 218 118" fill="none" stroke="#9E5B3B" stroke-width="6" stroke-linecap="round"/>
-  <path d="M200 150 L200 322" stroke="#A9603F" stroke-width="3"/>
-  <rect x="28" y="28" width="92" height="26" rx="13" fill="#3D5233"/>
-  <text x="74" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5" fill="#FFFFFF">SAMPLE</text>
-</svg>

@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Request
+from google.api_core.exceptions import FailedPrecondition
 from google.cloud.firestore_v1.base_query import FieldFilter
 from pydantic import BaseModel, Field, field_validator
 
@@ -161,7 +162,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
     view = {
         key: value
         for key, value in record.items()
-        if key not in ("owner_uid", "moderation_checked_at")
+        if key not in ("owner_uid", "moderation_checked_at", "buyer_uid", "order_id")
     }
     view.setdefault("description", "")
     view.setdefault("style_tags", [])
@@ -180,7 +181,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
 
 def _get_owned_listing(
     listing_id: str, user: CurrentUser
-) -> tuple[Any, dict[str, Any]]:
+) -> tuple[Any, dict[str, Any], Any]:
     ref = _collection().document(listing_id)
     snapshot = ref.get()
     if not snapshot.exists:
@@ -188,7 +189,17 @@ def _get_owned_listing(
     record = snapshot.to_dict() or {}
     if record.get("owner_uid") != user.uid:
         raise not_found("Thrift listing not found.")
-    return ref, record
+    return ref, record, snapshot.update_time
+
+
+def _update_unchanged(ref: Any, updates: dict[str, Any], update_time: Any) -> None:
+    """Save an edit only if nobody bought or changed the listing in the meantime."""
+    try:
+        ref.update(updates, option=get_db().write_option(last_update_time=update_time))
+    except FailedPrecondition:
+        raise AppError(
+            409, "listing_changed", "This listing just changed. Refresh and try again."
+        ) from None
 
 
 def _is_publicly_browsable(record: dict[str, Any]) -> bool:
@@ -246,14 +257,14 @@ def list_own_thrift_listings(
 def read_own_thrift_listing(
     request: Request, user: CurrentUser, listing_id: str
 ) -> dict[str, Any]:
-    _, record = _get_owned_listing(listing_id, user)
+    _, record, _ = _get_owned_listing(listing_id, user)
     return _view(request, record)
 
 
 def update_thrift_listing(
     request: Request, user: CurrentUser, listing_id: str, payload: ThriftListingWrite
 ) -> dict[str, Any]:
-    ref, record = _get_owned_listing(listing_id, user)
+    ref, record, update_time = _get_owned_listing(listing_id, user)
     if record.get("status") == "archived":
         raise AppError(409, "listing_archived", "Archived listings cannot be edited.")
     if record.get("status") == "sold" or int(record.get("stock", 0)) == 0:
@@ -271,21 +282,21 @@ def update_thrift_listing(
         "status": "active" if fields["stock"] == 1 else "sold",
         "sold_at": None if fields["stock"] == 1 else now,
     }
-    ref.update(updates)
+    _update_unchanged(ref, updates, update_time)
     return _view(request, {**record, **updates})
 
 
 def archive_thrift_listing(
     request: Request, user: CurrentUser, listing_id: str
 ) -> dict[str, Any]:
-    ref, record = _get_owned_listing(listing_id, user)
+    ref, record, update_time = _get_owned_listing(listing_id, user)
     if record.get("status") == "sold" or int(record.get("stock", 0)) == 0:
         raise AppError(409, "listing_sold", "Sold listings cannot be archived.")
     if record.get("status") == "archived":
         return _view(request, record)
     now = datetime.now(UTC)
     updates = {"status": "archived", "archived_at": now, "updated_at": now}
-    ref.update(updates)
+    _update_unchanged(ref, updates, update_time)
     return _view(request, {**record, **updates})
 
 

@@ -41,8 +41,13 @@ def send_tailor_order_email(
         f"Notes/Measurements: {measurements_note}\n"
     )
 
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
-        server.starttls()
-        server.login(smtp_user, smtp_pass)
-        server.send_message(msg)
+    try:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+    except (OSError, smtplib.SMTPException):
+        # The request itself is already saved, so a mail problem must not fail it.
+        logger.warning("Tailor request email could not be sent.")
+        return False
     return True

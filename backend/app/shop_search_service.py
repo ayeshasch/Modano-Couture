@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.cart_service import PRODUCTS_COLLECTION
+from app.catalog_service import catalog_view
 from app.firebase import get_db
 
 
@@ -51,7 +53,8 @@ def _score_product(
     score = 0.0
     if category and str(prod.get("category", "")).lower() == category.lower():
         score += 3.0
-    if colour and str(prod.get("colour", "")).lower() == colour.lower():
+    names = [str(c.get("name", "")).lower() for c in prod.get("colours") or []]
+    if colour and colour.lower() in names:
         score += 2.0
     haystack = " ".join(
         [
@@ -60,6 +63,7 @@ def _score_product(
             str(prod.get("brand", "")),
             str(prod.get("category", "")),
             " ".join(str(t) for t in (prod.get("style_tags") or [])),
+            " ".join(names),
         ]
     ).lower()
     for tok in tokens:
@@ -68,7 +72,9 @@ def _score_product(
     return score
 
 
-def search_within_budget(payload: BudgetSearchRequest) -> BudgetSearchResponse:
+def search_within_budget(
+    request: Request, payload: BudgetSearchRequest
+) -> BudgetSearchResponse:
     db = get_db()
     tokens = [t.strip().lower() for t in payload.query.split() if t.strip()]
 
@@ -89,6 +95,8 @@ def search_within_budget(payload: BudgetSearchRequest) -> BudgetSearchResponse:
             category=payload.category,
             colour=payload.colour,
         )
+        if score == 0 and (tokens or payload.category or payload.colour):
+            continue
         item = BudgetSearchItem(
             id=snap.id,
             name=str(prod.get("name") or prod.get("title") or snap.id),
@@ -96,8 +104,8 @@ def search_within_budget(payload: BudgetSearchRequest) -> BudgetSearchResponse:
             category=str(prod.get("category") or ""),
             price_minor=price,
             stock=int(prod.get("stock", 0)),
-            colour=prod.get("colour"),
-            image_url=prod.get("image_url"),
+            colour=next((str(c.get("name")) for c in prod.get("colours") or []), None),
+            image_url=catalog_view(request, prod).get("image_url"),
             score=score,
             is_sample=bool(prod.get("is_sample", False)),
         )

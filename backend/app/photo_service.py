@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 from fastapi import Request
 from google.api_core.exceptions import NotFound
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from app.config import get_settings
 from app.deps import CurrentUser
@@ -136,3 +137,42 @@ def read_photo_media(photo_id: str, expires: int, signature: str) -> tuple[bytes
         raise not_found("Photo not found.") from None
     content_type = str(record.get("content_type") or "application/octet-stream")
     return content, content_type
+
+
+def _view(request: Request, record: dict) -> dict:
+    url, expires_at = build_photo_access_url(request, str(record["id"]))
+    return {**record, "url": url, "expires_at": expires_at}
+
+
+def list_photos(request: Request, uid: str) -> list[dict]:
+    query = get_db().collection(PHOTOS_COLLECTION).where(filter=FieldFilter("uid", "==", uid))
+    records = [doc.to_dict() or {} for doc in query.stream()]
+    records.sort(key=lambda record: str(record.get("created_at") or ""), reverse=True)
+    return [_view(request, record) for record in records if record.get("id")]
+
+
+def owned_photo(uid: str, photo_id: str) -> dict:
+    snapshot = get_db().collection(PHOTOS_COLLECTION).document(photo_id).get()
+    record = (snapshot.to_dict() or {}) if snapshot.exists else {}
+    if not record or record.get("uid") != uid:
+        raise not_found("Photo not found.")
+    return record
+
+
+def load_owned_photo(uid: str, photo_id: str) -> tuple[bytes, str]:
+    record = owned_photo(uid, photo_id)
+    try:
+        content = get_bucket().blob(str(record["storage_path"])).download_as_bytes()
+    except NotFound:
+        raise not_found("Photo not found.") from None
+    return content, str(record.get("content_type") or "image/jpeg")
+
+
+def delete_photo(uid: str, photo_id: str) -> dict:
+    record = owned_photo(uid, photo_id)
+    try:
+        get_bucket().blob(str(record["storage_path"])).delete()
+    except NotFound:
+        pass
+    get_db().collection(PHOTOS_COLLECTION).document(photo_id).delete()
+    return {"deleted": True, "id": photo_id}

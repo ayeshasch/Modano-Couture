@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -14,14 +15,11 @@ from app.cart_service import CARTS_COLLECTION, PRODUCTS_COLLECTION
 from app.errors import AppError
 from app.firebase import get_db
 from app.thrift_service import THRIFT_COLLECTION
-from app.wallet_service import (
-    compute_account_balance,
-    post_journal_entry_in_tx,
-    user_account,
-)
+from app.wallet_service import read_spendable, user_account, write_entry
 
 ORDERS_COLLECTION = "orders"
 ORDER_OPS_COLLECTION = "order_operations"
+SHOP_ACCOUNT = "system:clearing"
 
 
 class CheckoutRequest(BaseModel):
@@ -56,167 +54,154 @@ class OrderListResponse(BaseModel):
     items: list[OrderRecord]
 
 
-def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
-    db = get_db()
-    op_key = f"checkout:{uid}:{payload.idempotency_key}"
-    existing_op = db.collection(ORDER_OPS_COLLECTION).document(op_key).get()
-    if existing_op.exists:
-        oid = str((existing_op.to_dict() or {}).get("order_id", ""))
-        snap = db.collection(ORDERS_COLLECTION).document(oid).get()
-        if snap.exists:
-            return OrderRecord(**(snap.to_dict() or {}))
+def _insufficient_funds() -> AppError:
+    return AppError(
+        409, "insufficient_funds", "Your Modano wallet does not have enough money for this."
+    )
 
-    balance, _, _ = compute_account_balance(db, user_account(uid))
-    transaction = db.transaction()
+
+def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
+    """Pay for the whole cart from the wallet, or change nothing at all."""
+    db = get_db()
+    cart_ref = db.collection(CARTS_COLLECTION).document(uid)
+    op_ref = db.collection(ORDER_OPS_COLLECTION).document(
+        "checkout:" + hashlib.sha256(f"{uid}:{payload.idempotency_key}".encode()).hexdigest()
+    )
 
     @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
-        cart_ref = db.collection(CARTS_COLLECTION).document(uid)
+        # All reads first: Firestore refuses a read that follows a write.
+        op_snap = op_ref.get(transaction=tx)
+        if op_snap.exists:
+            order_id = str((op_snap.to_dict() or {})["order_id"])
+            done = db.collection(ORDERS_COLLECTION).document(order_id).get(transaction=tx)
+            return done.to_dict() or {}
+
         cart_snap = cart_ref.get(transaction=tx)
-        raw_items: list[dict[str, Any]] = (
-            list((cart_snap.to_dict() or {}).get("items") or [])
-            if cart_snap.exists
-            else []
-        )
-        if not raw_items:
-            raise AppError(status_code=400, code="empty_cart", message="Your cart is empty.")
+        lines = list((cart_snap.to_dict() or {}).get("items") or []) if cart_snap.exists else []
+        if not lines:
+            raise AppError(400, "empty_cart", "Your cart is empty.")
+
+        wanted: dict[str, int] = {}
+        for line in lines:
+            pid = str(line["product_id"])
+            wanted[pid] = wanted.get(pid, 0) + int(line["quantity"])
+        products: dict[str, dict[str, Any]] = {}
+        for pid in sorted(wanted):
+            snap = db.collection(PRODUCTS_COLLECTION).document(pid).get(transaction=tx)
+            product = (snap.to_dict() or {}) if snap.exists else {}
+            name = str(product.get("name") or "An item in your cart")
+            if not product or product.get("status") == "archived":
+                raise AppError(409, "product_unavailable", f"{name} is no longer sold.")
+            if product.get("owner_uid") == uid:
+                raise AppError(409, "self_purchase", "You cannot buy your own product.")
+            if int(product.get("stock", 0)) < wanted[pid]:
+                raise AppError(409, "insufficient_stock", f"Not enough stock left for {name}.")
+            products[pid] = product
+        balance = read_spendable(tx, db, user_account(uid))
 
         order_items: list[dict[str, Any]] = []
-        total_minor = 0
-        prod_updates: list[tuple[Any, int]] = []
-
-        for entry in raw_items:
-            pid = str(entry.get("product_id", ""))
-            qty = int(entry.get("quantity", 1))
-            prod_ref = db.collection(PRODUCTS_COLLECTION).document(pid)
-            prod_snap = prod_ref.get(transaction=tx)
-            if not prod_snap.exists:
-                raise AppError(
-                    status_code=404,
-                    code="product_not_found",
-                    message=f"Product {pid} not found.",
-                )
-            prod = prod_snap.to_dict() or {}
-            if prod.get("status") == "archived":
-                raise AppError(
-                    status_code=409,
-                    code="product_archived",
-                    message=f"Product {pid} is archived.",
-                )
-            stock = int(prod.get("stock", 0))
-            if stock < qty:
-                raise AppError(
-                    status_code=409,
-                    code="insufficient_stock",
-                    message=f"Insufficient stock for {prod.get('name', pid)}.",
-                )
-            unit_price = int(prod.get("price_minor", 0))
-            line_total = unit_price * qty
-            total_minor += line_total
-            prod_updates.append((prod_ref, stock - qty))
+        payouts: dict[str, int] = {}
+        for line in lines:
+            pid = str(line["product_id"])
+            product = products[pid]
+            quantity = int(line["quantity"])
+            unit_price = int(product["price_minor"])
+            seller = str(product.get("owner_uid") or "")
+            account = user_account(seller) if seller else SHOP_ACCOUNT
+            payouts[account] = payouts.get(account, 0) + unit_price * quantity
             order_items.append(
                 {
                     "product_id": pid,
-                    "title": str(prod.get("name") or prod.get("title") or pid),
-                    "size": str(entry.get("size", "M")),
-                    "quantity": qty,
+                    "title": str(product.get("name") or pid),
+                    "size": str(line["size"]),
+                    "quantity": quantity,
                     "unit_price_minor": unit_price,
-                    "line_total_minor": line_total,
+                    "line_total_minor": unit_price * quantity,
                 }
             )
-
-        if balance < total_minor:
-            raise AppError(
-                status_code=409,
-                code="insufficient_funds",
-                message="Insufficient wallet balance for checkout.",
-            )
+        total = sum(payouts.values())
+        if balance < total:
+            raise _insufficient_funds()
 
         order_id = f"ord-{uuid.uuid4().hex}"
         now = datetime.now(UTC).isoformat()
-        post_journal_entry_in_tx(
-            tx,
-            db,
-            operation_id=f"order-pay:{order_id}",
-            debit_account=user_account(uid),
-            credit_account="system:clearing",
-            amount_minor=total_minor,
-            description=f"Catalog order {order_id}",
-            reference_type="order",
-            reference_id=order_id,
-        )
-
-        for prod_ref, new_stock in prod_updates:
-            tx.update(prod_ref, {"stock": new_stock})
-
-        order_doc: dict[str, Any] = {
+        for index, (account, amount) in enumerate(sorted(payouts.items())):
+            write_entry(
+                tx,
+                db,
+                operation_id=f"order-pay:{order_id}:{index}",
+                debit_account=user_account(uid),
+                credit_account=account,
+                amount_minor=amount,
+                description="Shop order " + order_id[-6:].upper(),
+                reference_type="order",
+                reference_id=order_id,
+            )
+        for pid, quantity in wanted.items():
+            tx.update(
+                db.collection(PRODUCTS_COLLECTION).document(pid),
+                {"stock": int(products[pid]["stock"]) - quantity},
+            )
+        order: dict[str, Any] = {
             "id": order_id,
             "buyer_uid": uid,
             "seller_uid": None,
             "order_type": "catalog",
             "status": "paid",
             "items": order_items,
-            "total_minor": total_minor,
+            "payouts": payouts,
+            "total_minor": total,
             "currency": "PKR",
             "created_at": now,
             "updated_at": now,
         }
-        tx.set(db.collection(ORDERS_COLLECTION).document(order_id), order_doc)
-        tx.set(
-            db.collection(ORDER_OPS_COLLECTION).document(op_key),
-            {"order_id": order_id, "created_at": now},
-        )
+        tx.set(db.collection(ORDERS_COLLECTION).document(order_id), order)
+        tx.create(op_ref, {"order_id": order_id, "created_at": now})
         tx.set(cart_ref, {"uid": uid, "items": [], "updated_at": now})
-        return order_doc
+        return order
 
-    doc = _run(transaction)
-    return OrderRecord(**doc)
+    return OrderRecord(**_run(db.transaction()))
 
 
 def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
-    """Q10: Atomic thrift sale settlement (buyer debit + seller credit + sold status)."""
+    """Q10: wallet payment, seller credit and sold status in one transaction."""
     db = get_db()
-    balance, _, _ = compute_account_balance(db, user_account(buyer_uid))
-    transaction = db.transaction()
+    listing_ref = db.collection(THRIFT_COLLECTION).document(listing_id)
 
     @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
-        listing_ref = db.collection(THRIFT_COLLECTION).document(listing_id)
         snap = listing_ref.get(transaction=tx)
-        if not snap.exists:
-            raise AppError(status_code=404, code="listing_not_found", message="Listing not found.")
-        listing = snap.to_dict() or {}
+        listing = (snap.to_dict() or {}) if snap.exists else {}
+        if not listing or listing.get("moderation_status") != "approved":
+            raise AppError(404, "listing_not_found", "Listing not found.")
+        if listing.get("status") == "sold" and listing.get("buyer_uid") == buyer_uid:
+            # The same buyer pressed Buy twice: return the order that already exists.
+            done = db.collection(ORDERS_COLLECTION).document(str(listing["order_id"]))
+            return done.get(transaction=tx).to_dict() or {}
         if listing.get("status") != "active" or int(listing.get("stock", 0)) < 1:
-            raise AppError(status_code=409, code="listing_sold", message="Listing is no longer available.")
-        if listing.get("moderation_status") != "approved":
-            raise AppError(status_code=409, code="listing_not_approved", message="Listing is not approved.")
-        seller_uid = str(listing.get("owner_uid", ""))
+            raise AppError(409, "listing_sold", "This piece has already been sold.")
+        seller_uid = str(listing["owner_uid"])
         if seller_uid == buyer_uid:
-            raise AppError(status_code=409, code="self_purchase", message="You cannot buy your own listing.")
-
-        price_minor = int(listing.get("price_minor", 0))
-        if balance < price_minor:
-            raise AppError(
-                status_code=409,
-                code="insufficient_funds",
-                message="Insufficient wallet balance.",
-            )
+            raise AppError(409, "self_purchase", "You cannot buy your own listing.")
+        price = int(listing["price_minor"])
+        if read_spendable(tx, db, user_account(buyer_uid)) < price:
+            raise _insufficient_funds()
 
         order_id = f"ord-{uuid.uuid4().hex}"
         now = datetime.now(UTC).isoformat()
-
-        post_journal_entry_in_tx(
+        title = str(listing.get("title") or listing_id)
+        write_entry(
             tx,
             db,
-            operation_id=f"thrift-sale:{listing_id}",
+            operation_id=f"thrift-pay:{order_id}",
             debit_account=user_account(buyer_uid),
             credit_account=user_account(seller_uid),
-            amount_minor=price_minor,
-            description=f"Thrift purchase: {listing.get('title', listing_id)}",
+            amount_minor=price,
+            description=f"Thrift: {title}",
             reference_type="thrift_order",
             reference_id=order_id,
         )
-
         tx.update(
             listing_ref,
             {
@@ -224,11 +209,11 @@ def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
                 "stock": 0,
                 "sold_at": now,
                 "buyer_uid": buyer_uid,
+                "order_id": order_id,
                 "updated_at": now,
             },
         )
-
-        order_doc: dict[str, Any] = {
+        order: dict[str, Any] = {
             "id": order_id,
             "buyer_uid": buyer_uid,
             "seller_uid": seller_uid,
@@ -237,23 +222,23 @@ def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
             "items": [
                 {
                     "product_id": listing_id,
-                    "title": str(listing.get("title", listing_id)),
-                    "size": str(listing.get("size", "M")),
+                    "title": title,
+                    "size": str(listing.get("size") or ""),
                     "quantity": 1,
-                    "unit_price_minor": price_minor,
-                    "line_total_minor": price_minor,
+                    "unit_price_minor": price,
+                    "line_total_minor": price,
                 }
             ],
-            "total_minor": price_minor,
+            "payouts": {user_account(seller_uid): price},
+            "total_minor": price,
             "currency": "PKR",
             "created_at": now,
             "updated_at": now,
         }
-        tx.set(db.collection(ORDERS_COLLECTION).document(order_id), order_doc)
-        return order_doc
+        tx.set(db.collection(ORDERS_COLLECTION).document(order_id), order)
+        return order
 
-    doc = _run(transaction)
-    return OrderRecord(**doc)
+    return OrderRecord(**_run(db.transaction()))
 
 
 def list_orders(uid: str) -> list[OrderRecord]:
@@ -269,57 +254,68 @@ def list_orders(uid: str) -> list[OrderRecord]:
 
 
 def cancel_or_refund_order(uid: str, order_id: str) -> OrderRecord:
+    """Return the money and the goods. Repeating it returns the closed order."""
     db = get_db()
-    transaction = db.transaction()
+    order_ref = db.collection(ORDERS_COLLECTION).document(order_id)
 
     @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
-        order_ref = db.collection(ORDERS_COLLECTION).document(order_id)
         snap = order_ref.get(transaction=tx)
-        if not snap.exists:
-            raise AppError(status_code=404, code="order_not_found", message="Order not found.")
-        order = snap.to_dict() or {}
-        if order.get("buyer_uid") != uid:
-            raise AppError(status_code=404, code="order_not_found", message="Order not found.")
-        if order.get("status") in ("cancelled", "refunded"):
+        order = (snap.to_dict() or {}) if snap.exists else {}
+        if not order or order.get("buyer_uid") != uid:
+            raise AppError(404, "order_not_found", "Order not found.")
+        if order["status"] in ("cancelled", "refunded"):
             return order
 
-        order_type = order.get("order_type", "catalog")
-        total_minor = int(order.get("total_minor", 0))
-        debit_acct = (
-            user_account(str(order.get("seller_uid")))
-            if order_type == "thrift" and order.get("seller_uid")
-            else "system:clearing"
-        )
-        new_status = "refunded" if order_type == "thrift" else "cancelled"
-
-        post_journal_entry_in_tx(
-            tx,
-            db,
-            operation_id=f"order-refund:{order_id}",
-            debit_account=debit_acct,
-            credit_account=user_account(uid),
-            amount_minor=total_minor,
-            description=f"Refund for order {order_id}",
-            reference_type="order_refund",
-            reference_id=order_id,
-        )
-
-        if order_type == "catalog":
-            for item in order.get("items") or []:
-                pid = str(item.get("product_id", ""))
-                qty = int(item.get("quantity", 0))
-                prod_ref = db.collection(PRODUCTS_COLLECTION).document(pid)
-                prod_snap = prod_ref.get(transaction=tx)
-                if prod_snap.exists:
-                    cur_stock = int((prod_snap.to_dict() or {}).get("stock", 0))
-                    tx.update(prod_ref, {"stock": cur_stock + qty})
+        thrift = order["order_type"] == "thrift"
+        payouts = {str(account): int(amount) for account, amount in order["payouts"].items()}
+        for account, amount in payouts.items():
+            if account.startswith("user:") and read_spendable(tx, db, account) < amount:
+                raise AppError(
+                    409,
+                    "seller_funds_unavailable",
+                    "The seller has already spent this money, so it cannot be refunded here.",
+                )
+        collection = THRIFT_COLLECTION if thrift else PRODUCTS_COLLECTION
+        returned: dict[str, int] = {}
+        for item in order["items"]:
+            pid = str(item["product_id"])
+            returned[pid] = returned.get(pid, 0) + int(item["quantity"])
+        goods = {
+            pid: db.collection(collection).document(pid).get(transaction=tx) for pid in returned
+        }
 
         now = datetime.now(UTC).isoformat()
-        tx.update(order_ref, {"status": new_status, "updated_at": now})
-        order["status"] = new_status
-        order["updated_at"] = now
-        return order
+        for index, (account, amount) in enumerate(sorted(payouts.items())):
+            write_entry(
+                tx,
+                db,
+                operation_id=f"order-refund:{order_id}:{index}",
+                debit_account=account,
+                credit_account=user_account(uid),
+                amount_minor=amount,
+                description="Refund for order " + order_id[-6:].upper(),
+                reference_type="thrift_refund" if thrift else "order_refund",
+                reference_id=order_id,
+            )
+        for pid, item_snap in goods.items():
+            if not item_snap.exists:
+                continue
+            if thrift:
+                changes: dict[str, Any] = {
+                    "status": "active",
+                    "stock": 1,
+                    "sold_at": None,
+                    "buyer_uid": None,
+                    "order_id": None,
+                    "updated_at": now,
+                }
+            else:
+                stock = int((item_snap.to_dict() or {}).get("stock", 0))
+                changes = {"stock": stock + returned[pid]}
+            tx.update(item_snap.reference, changes)
+        closed = {"status": "refunded" if thrift else "cancelled", "updated_at": now}
+        tx.update(order_ref, closed)
+        return {**order, **closed}
 
-    doc = _run(transaction)
-    return OrderRecord(**doc)
+    return OrderRecord(**_run(db.transaction()))

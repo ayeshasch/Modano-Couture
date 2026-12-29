@@ -1,16 +1,34 @@
-"""Deterministic CV skin-tone and colour analysis (T3.1, T3.2, T3.4)."""
+"""Skin-tone reading from a user's own photo (T3.1, T3.2, T3.4).
+
+Two rules keep this fair across skin tones:
+- undertone uses the hue angle of the skin colour, which does not depend on how
+  light or how saturated the skin is;
+- confidence only measures the photo (exposure, clipping, uneven light, face
+  size), never how dark or light the skin itself is.
+"""
 
 from __future__ import annotations
 
 import io
 import math
+from functools import lru_cache
 
+import cv2
 import numpy as np
-from PIL import Image
-from pydantic import BaseModel
+from PIL import Image, ImageOps
+from pydantic import BaseModel, ConfigDict, Field
+from skimage.color import rgb2lab
 
 from app.errors import AppError
 from app.palette_service import PaletteResponse, Undertone, compute_palette
+
+MIN_CONFIDENCE = 0.5
+
+
+class ColorAnalysisRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    photo_id: str = Field(min_length=1, max_length=80)
 
 
 class ColorAnalysisResponse(BaseModel):
@@ -18,107 +36,141 @@ class ColorAnalysisResponse(BaseModel):
     tone_bucket: str
     undertone: Undertone
     lightness: int
+    skin_hex: str
     confidence: float
     guidance: str
     palette: PaletteResponse
 
 
-def _rgb_to_lab_mean(rgb_pixels: np.ndarray) -> tuple[float, float, float]:
-    """Convert an (N, 3) uint8 RGB array to mean CIELAB (L*, a*, b*)."""
-    srgb = rgb_pixels.astype(np.float64) / 255.0
-    linear = np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
-
-    # sRGB to XYZ (D65)
-    m = np.array(
-        [
-            [0.4124564, 0.3575761, 0.1804375],
-            [0.2126729, 0.7151522, 0.0721750],
-            [0.0193339, 0.1191920, 0.9503041],
-        ]
-    )
-    xyz = linear @ m.T
-    xyz_ref = np.array([0.95047, 1.00000, 1.08883])
-    norm = xyz / xyz_ref
-
-    eps = 0.008856
-    kappa = 903.3
-    f = np.where(norm > eps, np.cbrt(norm), (kappa * norm + 16.0) / 116.0)
-
-    l_star = 116.0 * f[:, 1] - 16.0
-    a_star = 500.0 * (f[:, 0] - f[:, 1])
-    b_star = 200.0 * (f[:, 1] - f[:, 2])
-
-    return float(np.median(l_star)), float(np.median(a_star)), float(np.median(b_star))
+class SkinReading(BaseModel):
+    ita_angle: float
+    tone_bucket: str
+    undertone: Undertone
+    lightness: int
+    skin_hex: str
 
 
 def _ita_bucket(ita: float) -> str:
-    if ita > 55:
-        return "Very Light"
-    if ita > 41:
-        return "Light"
-    if ita > 28:
-        return "Intermediate"
-    if ita > 10:
-        return "Tan"
-    if ita > -30:
-        return "Brown"
+    for limit, name in (
+        (55, "Very light"), (41, "Light"), (28, "Intermediate"), (10, "Tan"), (-30, "Brown")
+    ):
+        if ita > limit:
+            return name
     return "Deep"
+
+
+def read_skin(pixels: np.ndarray) -> SkinReading:
+    """Describe an (N, 3) uint8 RGB sample of skin."""
+    lab = rgb2lab(pixels.reshape(-1, 1, 3))[:, 0, :]
+    # Drop shine and shadow: keep the middle of the brightness range of this sample.
+    low, high = np.percentile(lab[:, 0], [15, 85])
+    keep = (lab[:, 0] >= low) & (lab[:, 0] <= high)
+    l_star, a_star, b_star = (float(v) for v in np.median(lab[keep], axis=0))
+    red, green, blue = (int(v) for v in np.median(pixels.reshape(-1, 3)[keep], axis=0))
+
+    ita = math.degrees(math.atan2(l_star - 50.0, max(b_star, 1e-3)))
+    hue = math.degrees(math.atan2(b_star, a_star))
+    undertone: Undertone
+    if math.hypot(a_star, b_star) < 4:
+        undertone = "uncertain"
+    elif hue >= 62:
+        undertone = "warm"
+    elif hue <= 50:
+        undertone = "cool"
+    else:
+        undertone = "neutral"
+    return SkinReading(
+        ita_angle=round(ita, 1),
+        tone_bucket=_ita_bucket(ita),
+        undertone=undertone,
+        # Human skin spans roughly L* 20 to 80; stretch that to the 0-100 slider.
+        lightness=int(np.clip(round((l_star - 20) / 60 * 100), 0, 100)),
+        skin_hex=f"#{red:02X}{green:02X}{blue:02X}",
+    )
+
+
+@lru_cache
+def _cascades() -> list[cv2.CascadeClassifier]:
+    folder = cv2.data.haarcascades  # type: ignore[attr-defined]
+    return [
+        cv2.CascadeClassifier(folder + name)
+        for name in ("haarcascade_frontalface_default.xml", "haarcascade_frontalface_alt2.xml")
+    ]
+
+
+def find_face(rgb: np.ndarray) -> tuple[int, int, int, int] | None:
+    """Largest frontal face, or None. Local contrast is equalised first so that
+    dark skin and dim photos are searched as carefully as bright ones."""
+    grey = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    smallest = max(40, min(grey.shape) // 12)
+    for clip in (2.0, 5.0):
+        prepared = cv2.createCLAHE(clipLimit=clip, tileGridSize=(8, 8)).apply(grey)
+        for cascade in _cascades():
+            faces = cascade.detectMultiScale(
+                prepared, scaleFactor=1.08, minNeighbors=6, minSize=(smallest, smallest)
+            )
+            if len(faces):
+                x, y, w, h = max(faces, key=lambda f: int(f[2]) * int(f[3]))
+                return int(x), int(y), int(w), int(h)
+    return None
+
+
+def _patch(rgb: np.ndarray, face: tuple[int, int, int, int], box: tuple[float, ...]) -> np.ndarray:
+    x, y, w, h = face
+    left, top, right, bottom = box
+    return rgb[
+        int(y + h * top) : int(y + h * bottom), int(x + w * left) : int(x + w * right)
+    ].reshape(-1, 3)
+
+
+def photo_confidence(rgb: np.ndarray, left: np.ndarray, right: np.ndarray) -> tuple[float, str]:
+    """Judge the photo, not the person."""
+    grey = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    skin = np.concatenate([left, right])
+    confidence, tip = 0.9, ""
+    if float(np.percentile(grey, 99)) < 90:
+        confidence, tip = 0.35, "The whole photo is very dark. Retake it facing a window."
+    elif float(np.mean(skin.max(axis=1) >= 253)) > 0.25:
+        confidence, tip = 0.4, "The face is overexposed. Move away from direct light."
+    else:
+        means = [float(rgb2lab(side.reshape(-1, 1, 3))[..., 0].mean()) for side in (left, right)]
+        if abs(means[0] - means[1]) > 16:
+            confidence, tip = 0.6, "One side of the face is in shadow, so check the result."
+    return confidence, tip
 
 
 def analyze_skin_tone(image_bytes: bytes) -> ColorAnalysisResponse:
     try:
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
     except Exception as exc:
+        raise AppError(422, "invalid_image", "This photo could not be opened.") from exc
+    image.thumbnail((1000, 1000))
+    rgb = np.asarray(image)
+    face = find_face(rgb)
+    if face is None:
         raise AppError(
-            status_code=422,
-            code="invalid_image",
-            message="Could not decode image for colour analysis.",
-        ) from exc
-
-    w, h = img.size
-    if w < 32 or h < 32:
-        raise AppError(
-            status_code=422,
-            code="image_too_small",
-            message="Image is too small for colour analysis.",
+            422,
+            "face_not_found",
+            "No clear face was found. Use a front-facing photo, or set your colours by hand.",
         )
-
-    # Sample central cheek/forehead region (middle 40% x 40%)
-    x0, x1 = int(w * 0.3), int(w * 0.7)
-    y0, y1 = int(h * 0.3), int(h * 0.7)
-    crop = np.asarray(img.crop((x0, y0, x1, y1))).reshape(-1, 3)
-
-    l_val, a_val, b_val = _rgb_to_lab_mean(crop)
-    ita = math.degrees(math.atan2(l_val - 50.0, b_val if abs(b_val) > 1e-3 else 1e-3))
-
-    # Lighting confidence: penalize extreme dark (<20) or blown-out (>92) L*
-    confidence = 0.85
-    if l_val < 20 or l_val > 92:
-        confidence = 0.35
-    elif l_val < 30 or l_val > 85:
-        confidence = 0.6
-
-    if confidence < 0.5:
-        undertone: Undertone = "uncertain"
-        guidance = "Low lighting confidence. Retake in natural daylight facing the camera."
-    else:
-        if b_val - a_val > 4.0:
-            undertone = "warm"
-        elif a_val - b_val > 2.0 or b_val < 8.0:
-            undertone = "cool"
-        else:
-            undertone = "neutral"
-        guidance = f"Detected {undertone} undertone ({_ita_bucket(ita)} tone)."
-
-    lightness = max(0, min(100, int(round(l_val))))
-    palette = compute_palette(undertone=undertone, lightness=lightness, contrast="medium")
-
+    left = _patch(rgb, face, (0.20, 0.54, 0.34, 0.68))
+    right = _patch(rgb, face, (0.66, 0.54, 0.80, 0.68))
+    reading = read_skin(np.concatenate([left, right]))
+    confidence, tip = photo_confidence(rgb, left, right)
+    if confidence < MIN_CONFIDENCE:
+        reading.undertone = "uncertain"
+    guidance = f"{reading.tone_bucket} skin tone with a {reading.undertone} undertone. "
+    if reading.undertone == "uncertain":
+        guidance = "The undertone is not clear from this photo. "
+    guidance += tip or "Lighting changes colours, so adjust the sliders if it looks wrong."
     return ColorAnalysisResponse(
-        ita_angle=round(ita, 2),
-        tone_bucket=_ita_bucket(ita),
-        undertone=undertone,
-        lightness=lightness,
-        confidence=round(confidence, 2),
+        **reading.model_dump(),
+        confidence=confidence,
         guidance=guidance,
-        palette=palette,
+        palette=compute_palette(
+            undertone=reading.undertone,
+            lightness=reading.lightness,
+            contrast="medium",
+            source="photo",
+        ),
     )

@@ -5,13 +5,13 @@ prefix ships):
 - Firestore: ``profiles/{uid}`` plus user-owned collections (currently
   ``photos`` and ``garment_images`` queried by their ``uid`` field, and
   seller-owned product documents in ``products`` and thrift listings in
-  ``thrift_listings`` queried by ``owner_uid``).
+  ``thrift_listings``, ``ai_images``, ``designs`` and ``tailor_requests``
+  queried by ``owner_uid``) and the per-user ``carts`` and ``palettes`` documents.
 - Storage: every blob under ``users/{uid}/``.
 - Firebase Auth: the Auth user itself (last, so a failed cleanup can be retried).
 
-Ledger data is intentionally not deleted wholesale once it ships; financial
-records must be anonymised/retained only as legally required (Q8+). No ledger
-collections exist at this checkpoint.
+Orders and ledger entries are kept so the books stay balanced. They hold the
+random account id and amounts, but no name, email or photo.
 """
 
 from __future__ import annotations
@@ -29,6 +29,9 @@ PHOTOS_COLLECTION = "photos"
 GARMENT_IMAGES_COLLECTION = "garment_images"
 PRODUCTS_COLLECTION = "products"
 THRIFT_COLLECTION = "thrift_listings"
+AI_IMAGES_COLLECTION = "ai_images"
+OWNER_KEYED_COLLECTIONS = (AI_IMAGES_COLLECTION, "designs", "tailor_requests")
+UID_DOCUMENT_COLLECTIONS = ("carts", "palettes")
 
 
 class AccountDeletionResult(TypedDict):
@@ -78,6 +81,9 @@ def delete_user_photos(uid: str) -> dict[str, int]:
     db = get_db()
     blobs_deleted = _delete_blob_prefix(bucket, f"users/{uid}/photos/")
     photos_deleted = _delete_docs_for_uid(db, PHOTOS_COLLECTION, uid)
+    # Avatars and try-on pictures show the same person, so they go as well.
+    blobs_deleted += _delete_blob_prefix(bucket, f"users/{uid}/ai/")
+    _delete_docs_for_owner(db, AI_IMAGES_COLLECTION, uid)
     return {"photos_deleted": photos_deleted, "blobs_deleted": blobs_deleted}
 
 
@@ -94,6 +100,11 @@ def delete_account(uid: str) -> AccountDeletionResult:
     products_deleted = _delete_docs_for_owner(db, PRODUCTS_COLLECTION, uid)
     thrift_listings_deleted = _delete_docs_for_owner(db, THRIFT_COLLECTION, uid)
     garment_images_deleted = _delete_docs_for_uid(db, GARMENT_IMAGES_COLLECTION, uid)
+
+    for collection in OWNER_KEYED_COLLECTIONS:
+        _delete_docs_for_owner(db, collection, uid)
+    for collection in UID_DOCUMENT_COLLECTIONS:
+        db.collection(collection).document(uid).delete()
 
     profile = profile_ref(db, uid)
     profile_exists = profile.get().exists

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.deps import CurrentUser, get_current_user
-from app.photo_service import read_photo_media, save_photo
+from app.photo_service import delete_photo, list_photos, read_photo_media, save_photo
 
 photo_router = APIRouter(prefix="/photos", tags=["photos"])
 media_router = APIRouter(prefix="/media", tags=["media"])
@@ -36,6 +36,31 @@ def upload_photo(
     raw = file.file.read(max_bytes + 1)
     saved = save_photo(request, user, raw)
     return PhotoResponse(**saved)
+
+
+class PhotoListResponse(BaseModel):
+    items: list[PhotoResponse]
+
+
+class PhotoDeleteResponse(BaseModel):
+    deleted: bool
+    id: str
+
+
+@photo_router.get("", response_model=PhotoListResponse)
+def get_photos(
+    request: Request, user: CurrentUser = Depends(get_current_user)
+) -> PhotoListResponse:
+    return PhotoListResponse(
+        items=[PhotoResponse(**item) for item in list_photos(request, user.uid)]
+    )
+
+
+@photo_router.delete("/{photo_id}", response_model=PhotoDeleteResponse)
+def remove_photo(
+    photo_id: str, user: CurrentUser = Depends(get_current_user)
+) -> PhotoDeleteResponse:
+    return PhotoDeleteResponse(**delete_photo(user.uid, photo_id))
 
 
 @media_router.get("/photos/{photo_id}", name="read_photo_media")

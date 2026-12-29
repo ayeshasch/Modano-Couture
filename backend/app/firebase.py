@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 
-import firebase_admin  # type: ignore[import-untyped]
-from firebase_admin import auth as firebase_auth  # type: ignore[import-untyped]
+import firebase_admin
+from firebase_admin import auth as firebase_auth
 from firebase_admin import firestore
 from google.auth.credentials import AnonymousCredentials
 from google.cloud import storage as gcs  # type: ignore[attr-defined]

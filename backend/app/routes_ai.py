@@ -1,89 +1,91 @@
-"""AI routes for avatar, try-on, design generation, stylist, and RAG search (P4)."""
+"""AI studio routes: avatar, try-on, design sketch and stylist."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.ai.gemini_client import generate_image, generate_json
+from app.ai_image_service import (
+    AiImageDeleteResponse,
+    AiImageListResponse,
+    AiImageRecord,
+    AiStatusResponse,
+    AvatarRequest,
+    TryOnRequest,
+    ai_status,
+    create_avatar,
+    create_tryon,
+    delete_ai_image,
+    list_ai_images,
+    read_ai_image_media,
+)
 from app.deps import CurrentUser, get_current_user
-from app.rag_service import rag_recommend_products
+from app.design_studio import DesignGenerateRequest, DesignSketchResponse, sketch_design
+from app.stylist_service import StylistRequest, StylistResponse, recommend_products
 
 ai_router = APIRouter(tags=["ai"])
+ai_media_router = APIRouter(prefix="/media", tags=["media"])
 
 
-class AvatarRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    notes: str = Field(default="Full-body front-facing avatar", max_length=300)
+@ai_router.get("/ai/status", response_model=AiStatusResponse)
+def get_ai_status(_: CurrentUser = Depends(get_current_user)) -> AiStatusResponse:
+    return ai_status()
 
 
-class TryOnRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    garment_description: str = Field(min_length=3, max_length=300)
-
-
-class DesignGenRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    prompt: str = Field(min_length=3, max_length=400)
-
-
-class StylistRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    message: str = Field(min_length=2, max_length=500)
-    max_price_minor: int | None = Field(default=None, gt=0)
-
-
-@ai_router.post("/avatar")
+@ai_router.post("/avatar", response_model=AiImageRecord)
 def post_avatar(
-    payload: AvatarRequest,
-    user: CurrentUser = Depends(get_current_user),
-) -> dict[str, Any]:
-    return generate_image(
-        uid=user.uid,
-        prompt=f"Neutral-background full-body fashion avatar: {payload.notes}",
-        prompt_version="avatar_v1",
-    )
+    payload: AvatarRequest, request: Request, user: CurrentUser = Depends(get_current_user)
+) -> AiImageRecord:
+    return create_avatar(request, user, payload)
 
 
-@ai_router.post("/tryon")
+@ai_router.post("/tryon", response_model=AiImageRecord)
 def post_tryon(
-    payload: TryOnRequest,
+    payload: TryOnRequest, request: Request, user: CurrentUser = Depends(get_current_user)
+) -> AiImageRecord:
+    return create_tryon(request, user, payload)
+
+
+@ai_router.get("/ai-images", response_model=AiImageListResponse)
+def get_ai_images(
+    request: Request,
+    kind: Literal["avatar", "tryon"] | None = Query(default=None),
     user: CurrentUser = Depends(get_current_user),
-) -> dict[str, Any]:
-    return generate_image(
-        uid=user.uid,
-        prompt=f"Virtual try-on keeping face and proportions consistent: {payload.garment_description}",
-        prompt_version="tryon_v1",
-    )
+) -> AiImageListResponse:
+    return AiImageListResponse(items=list_ai_images(request, user.uid, kind))
 
 
-@ai_router.post("/design/generate")
+@ai_router.delete("/ai-images/{image_id}", response_model=AiImageDeleteResponse)
+def remove_ai_image(
+    image_id: str, user: CurrentUser = Depends(get_current_user)
+) -> AiImageDeleteResponse:
+    return delete_ai_image(user.uid, image_id)
+
+
+@ai_router.post("/design/generate", response_model=DesignSketchResponse)
 def post_design_generate(
-    payload: DesignGenRequest,
-    user: CurrentUser = Depends(get_current_user),
-) -> dict[str, Any]:
-    spec = generate_json(
-        uid=user.uid,
-        prompt=f"Convert this outfit prompt into JSON (category, colours, fabric, fit, details): {payload.prompt}",
-        prompt_version="design_spec_v1",
-    )
-    image = generate_image(
-        uid=user.uid,
-        prompt=f"Fashion studio render of custom outfit: {payload.prompt}",
-        prompt_version="design_img_v1",
-    )
-    return {"spec": spec["data"], "image": image}
+    payload: DesignGenerateRequest, _: CurrentUser = Depends(get_current_user)
+) -> DesignSketchResponse:
+    return sketch_design(payload.prompt)
 
 
-@ai_router.post("/stylist")
+@ai_router.post("/stylist", response_model=StylistResponse)
 def post_stylist(
-    payload: StylistRequest,
-    user: CurrentUser = Depends(get_current_user),
-) -> dict[str, Any]:
-    return rag_recommend_products(
-        uid=user.uid,
-        query=payload.message,
-        max_price_minor=payload.max_price_minor,
+    payload: StylistRequest, request: Request, user: CurrentUser = Depends(get_current_user)
+) -> StylistResponse:
+    return recommend_products(request, user.uid, payload)
+
+
+@ai_media_router.get("/ai-images/{image_id}", name="read_ai_image_media")
+def read_ai_image_media_route(image_id: str, expires: int, signature: str) -> Response:
+    content, content_type = read_ai_image_media(image_id, expires, signature)
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={
+            "Cache-Control": "private, max-age=300",
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+        },
     )

@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     gemini_text_model: str = ""
     gemini_image_model: str = ""
     gemini_embedding_model: str = ""
+    # Features allowed to make paid calls when GEMINI_MOCK=false (comma separated).
+    gemini_live_features: str = ""
+    # Total USD that live calls may ever cost. Zero means no live calls at all.
+    gemini_spend_cap_usd: float = Field(default=0.0, ge=0, le=10)
+    gemini_spend_db: str = str(ROOT / "backend/data/gemini_spend.sqlite3")
+    gemini_daily_quota: int = Field(default=40, ge=0)
+    gemini_timeout_seconds: int = Field(default=80, ge=5, le=300)
     run_live_tests: bool = False
     rate_limit_default: str = "240/minute"
 
@@ -56,6 +63,10 @@ class Settings(BaseSettings):
                 "when FIREBASE_EMULATOR=false."
             )
         return self
+
+    @property
+    def gemini_live_feature_list(self) -> list[str]:
+        return [item.strip() for item in self.gemini_live_features.split(",") if item.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:

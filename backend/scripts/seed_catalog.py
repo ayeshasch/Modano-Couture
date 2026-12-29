@@ -1,4 +1,4 @@
-r"""Seed the deterministic 60-product sample catalogue into Firestore.
+r"""Seed the deterministic 60-product sample catalogue and MODANO merch into Firestore.
 
 Usage (from repo root, with emulators running):
     .\.venv\Scripts\python.exe backend\scripts\seed_catalog.py
@@ -19,12 +19,13 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config import get_settings  # noqa: E402
 from app.firebase import get_db  # noqa: E402
+from app.merch_catalog import build_merch_products  # noqa: E402
 from app.sample_catalog import PRODUCTS_COLLECTION, build_sample_products  # noqa: E402
 
 
 def seed_catalog(*, reset: bool = False) -> int:
     db = get_db()
-    products = build_sample_products()
+    products = build_sample_products() + build_merch_products()
     if reset:
         for doc in db.collection(PRODUCTS_COLLECTION).stream():
             data = doc.to_dict() or {}

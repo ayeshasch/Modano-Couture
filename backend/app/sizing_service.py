@@ -1,4 +1,8 @@
-"""Size-chart data model and deterministic matching engine (T4.1 & T4.2)."""
+"""Size matching against one general body-measurement chart (T4.1 & T4.2).
+
+The chart is a general guide written for this project. It is not any brand's
+official chart, and responses say so.
+"""
 
 from __future__ import annotations
 
@@ -7,39 +11,32 @@ from typing import Literal
 from pydantic import BaseModel
 
 FitType = Literal["slim", "regular", "relaxed"]
+Range = tuple[float, float]
 
-# Size charts in cm: (chest_min, chest_max, waist_min, waist_max, hips_min, hips_max)
-_SIZE_CHARTS: dict[str, dict[str, tuple[float, float, float, float, float, float]]] = {
-    "generic": {
-        "XS": (78, 84, 60, 66, 84, 90),
-        "S": (84, 90, 66, 72, 90, 96),
-        "M": (90, 98, 72, 80, 96, 104),
-        "L": (98, 106, 80, 88, 104, 112),
-        "XL": (106, 116, 88, 98, 112, 122),
-        "XXL": (116, 126, 98, 108, 122, 132),
-    },
-    "khaadi": {
-        "XS": (80, 85, 62, 67, 86, 91),
-        "S": (85, 91, 67, 73, 91, 97),
-        "M": (91, 99, 73, 81, 97, 105),
-        "L": (99, 107, 81, 89, 105, 113),
-        "XL": (107, 117, 89, 99, 113, 123),
-    },
-    "sapphire": {
-        "XS": (79, 84, 61, 66, 85, 90),
-        "S": (84, 90, 66, 72, 90, 96),
-        "M": (90, 97, 72, 79, 96, 103),
-        "L": (97, 105, 79, 87, 103, 111),
-        "XL": (105, 115, 87, 97, 111, 121),
-    },
-    "outfitters": {
-        "XS": (82, 87, 64, 69, 86, 92),
-        "S": (87, 93, 69, 75, 92, 98),
-        "M": (93, 101, 75, 83, 98, 106),
-        "L": (101, 109, 83, 91, 106, 114),
-        "XL": (109, 119, 91, 101, 114, 124),
-    },
+CHART_NOTE = "Based on a general size guide, not a brand's official chart."
+
+# Body measurements in cm.
+_LETTER_CHART: dict[str, dict[str, Range]] = {
+    "XS": {"chest": (78, 84), "waist": (60, 66), "hips": (84, 90)},
+    "S": {"chest": (84, 90), "waist": (66, 72), "hips": (90, 96)},
+    "M": {"chest": (90, 98), "waist": (72, 80), "hips": (96, 104)},
+    "L": {"chest": (98, 106), "waist": (80, 88), "hips": (104, 112)},
+    "XL": {"chest": (106, 116), "waist": (88, 98), "hips": (112, 122)},
+    "XXL": {"chest": (116, 126), "waist": (98, 108), "hips": (122, 132)},
 }
+# Trouser sizes are the waist in inches.
+_WAIST_CHART: dict[str, dict[str, Range]] = {
+    str(inch): {"waist": ((inch - 1) * 2.54, (inch + 1) * 2.54)} for inch in range(24, 46, 2)
+}
+# Which measurements decide the size, and how much each one counts.
+_WEIGHTS: dict[str, dict[str, float]] = {
+    "upper": {"chest": 0.7, "waist": 0.3},
+    "lower": {"waist": 0.6, "hips": 0.4},
+    "full": {"chest": 0.4, "waist": 0.3, "hips": 0.3},
+}
+_AREA = {"Bottoms": "lower", "Dresses": "full", "Co-ords": "full", "Kurta & Shalwar": "full"}
+# A relaxed fit needs room, so it is matched as if the body were a little larger.
+_EASE_CM = {"slim": -2.0, "regular": 0.0, "relaxed": 4.0}
 
 
 class RankedSize(BaseModel):
@@ -48,12 +45,12 @@ class RankedSize(BaseModel):
 
 
 class SizeRecommendationResponse(BaseModel):
-    brand: str
     category: str
     fit_type: FitType
-    recommended_size: str
+    recommended_size: str | None
     ranked_sizes: list[RankedSize]
     fit_note: str
+    chart_note: str = CHART_NOTE
     confidence: float
     missing_measurements: list[str]
 
@@ -63,69 +60,64 @@ def recommend_size(
     chest_cm: float | None = None,
     waist_cm: float | None = None,
     hips_cm: float | None = None,
-    brand: str = "generic",
     category: str = "Tops",
     fit_type: FitType = "regular",
+    available_sizes: list[str] | None = None,
 ) -> SizeRecommendationResponse:
-    chart_key = brand.strip().lower()
-    chart = _SIZE_CHARTS.get(chart_key, _SIZE_CHARTS["generic"])
-
-    missing: list[str] = []
-    if chest_cm is None:
-        missing.append("chest_cm")
-    if waist_cm is None:
-        missing.append("waist_cm")
-    if hips_cm is None:
-        missing.append("hips_cm")
-
-    if len(missing) == 3:
+    def answer(size: str | None, ranked: list[RankedSize], note: str, confidence: float):
         return SizeRecommendationResponse(
-            brand=brand,
             category=category,
             fit_type=fit_type,
-            recommended_size="M",
-            ranked_sizes=[RankedSize(size=s, score=0.5) for s in chart],
-            fit_note="Add chest, waist, or hip measurements in your profile for an accurate size match.",
-            confidence=0.2,
+            recommended_size=size,
+            ranked_sizes=ranked,
+            fit_note=note,
+            confidence=confidence,
             missing_measurements=missing,
         )
 
-    fit_offset = -1.5 if fit_type == "slim" else (1.5 if fit_type == "relaxed" else 0.0)
-    scored: list[RankedSize] = []
+    missing: list[str] = []
+    if available_sizes == ["One Size"]:
+        return answer("One Size", [], "This item comes in one size.", 1.0)
 
-    for size_name, (c_min, c_max, w_min, w_max, h_min, h_max) in chart.items():
-        penalties: list[float] = []
-        if chest_cm is not None:
-            c_mid = (c_min + c_max) / 2.0 + fit_offset
-            penalties.append(abs(chest_cm - c_mid) / ((c_max - c_min) / 2.0))
-        if waist_cm is not None:
-            w_mid = (w_min + w_max) / 2.0 + fit_offset
-            penalties.append(abs(waist_cm - w_mid) / ((w_max - w_min) / 2.0))
-        if hips_cm is not None:
-            h_mid = (h_min + h_max) / 2.0 + fit_offset
-            penalties.append(abs(hips_cm - h_mid) / ((h_max - h_min) / 2.0))
+    numeric = bool(available_sizes) and all(s.isdigit() for s in available_sizes or [])
+    chart = _WAIST_CHART if numeric else _LETTER_CHART
+    weights = {"waist": 1.0} if numeric else _WEIGHTS[_AREA.get(category, "upper")]
+    body = {"chest": chest_cm, "waist": waist_cm, "hips": hips_cm}
+    missing = [f"{part}_cm" for part in weights if body[part] is None]
+    known = {part: float(body[part] or 0) for part in weights if body[part] is not None}
+    if not known:
+        parts = " and ".join(part.removesuffix("_cm") for part in missing)
+        return answer(None, [], f"Add your {parts} measurements in your profile first.", 0.0)
 
-        avg_penalty = sum(penalties) / len(penalties)
-        score = round(max(0.0, 1.0 - min(avg_penalty, 2.0) * 0.45), 3)
-        scored.append(RankedSize(size=size_name, score=score))
+    ease = _EASE_CM[fit_type]
+    total = sum(weights[part] for part in known)
+    distances: dict[str, float] = {}
+    for size, ranges in chart.items():
+        distance = 0.0
+        for part, value in known.items():
+            low, high = ranges[part]
+            distance += weights[part] / total * abs(value + ease - (low + high) / 2) / (high - low)
+        distances[size] = distance
 
-    scored.sort(key=lambda r: -r.score)
-    best = scored[0]
-    second = scored[1] if len(scored) > 1 else None
-    confidence = round(max(0.4, 1.0 - len(missing) * 0.15) * best.score, 2)
+    best_overall = min(distances, key=lambda size: distances[size])
+    offered = [s for s in chart if available_sizes is None or s in available_sizes]
+    if not offered:
+        return answer(None, [], "There is no size guide for this item.", 0.0)
+    offered.sort(key=lambda size: distances[size])
+    ranked = [RankedSize(size=s, score=round(1 / (1 + distances[s]), 3)) for s in offered]
+    best = offered[0]
 
-    if second and abs(best.score - second.score) < 0.08:
-        fit_note = f"Between {best.size} and {second.size}; size up for a {fit_type} fit."
-    else:
-        fit_note = f"Size {best.size} is the closest match for a {fit_type} fit."
-
-    return SizeRecommendationResponse(
-        brand=brand,
-        category=category,
-        fit_type=fit_type,
-        recommended_size=best.size,
-        ranked_sizes=scored,
-        fit_note=fit_note,
-        confidence=confidence,
-        missing_measurements=missing,
-    )
+    order = list(chart)
+    if best != best_overall:
+        note = f"Your closest size is {best_overall}, which this item does not come in."
+        return answer(best, ranked, f"{note} {best} is the nearest offered.", 0.3)
+    if distances[best] > 1:
+        return answer(
+            best, ranked, "Your measurements are outside this guide. Consider made to measure.", 0.2
+        )
+    note = f"{best} is the closest match for a {fit_type} fit."
+    if len(offered) > 1 and distances[offered[1]] - distances[best] < 0.15:
+        smaller, larger = sorted(offered[:2], key=order.index)
+        note = f"You are between {smaller} and {larger}. {larger} will feel roomier."
+    confidence = round(ranked[0].score * total / sum(weights.values()), 2)
+    return answer(best, ranked, note, confidence)

@@ -24,3 +24,9 @@ pubsub-debug.log*
 /fashn-vton-1.5/
 /skills/
 /ui-ux-pro-max-skill/
+
+# Local record of Gemini spending
+/backend/data/
+
+# Local demo data and logs
+/.demo/

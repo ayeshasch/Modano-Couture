@@ -15,22 +15,21 @@ from app.config import get_settings
 from app.errors import AppError
 from app.logging_config import configure_logging
 from app.routes_account import router as account_router
+from app.routes_ai import ai_media_router, ai_router
 from app.routes_auth import router as auth_router
 from app.routes_cart import cart_router
 from app.routes_catalog import catalog_router
+from app.routes_color_analysis import color_analysis_router
 from app.routes_designs import designs_router
-from app.routes_palette import palette_router
 from app.routes_garment_images import garment_media_router, garment_router
 from app.routes_orders import orders_router
-from app.routes_shop import shop_router
-from app.routes_sizing import sizing_router
-from app.routes_color_analysis import color_analysis_router
-from app.routes_jobs import jobs_router
-from app.routes_ai import ai_router
-from app.routes_tailor import tailor_router
+from app.routes_palette import palette_router
 from app.routes_photos import media_router, photo_router
 from app.routes_profile import router as profile_router
 from app.routes_seller_products import seller_router
+from app.routes_shop import shop_router
+from app.routes_sizing import sizing_router
+from app.routes_tailor import tailor_router
 from app.routes_thrift import seller_thrift_router, thrift_router
 from app.routes_wallet import wallet_router
 
@@ -134,8 +133,8 @@ def create_app() -> FastAPI:
     app.include_router(shop_router, prefix=settings.api_prefix)
     app.include_router(sizing_router, prefix=settings.api_prefix)
     app.include_router(color_analysis_router, prefix=settings.api_prefix)
-    app.include_router(jobs_router, prefix=settings.api_prefix)
     app.include_router(ai_router, prefix=settings.api_prefix)
+    app.include_router(ai_media_router, prefix=settings.api_prefix)
     app.include_router(tailor_router, prefix=settings.api_prefix)
     app.include_router(account_router, prefix=settings.api_prefix)
     return app

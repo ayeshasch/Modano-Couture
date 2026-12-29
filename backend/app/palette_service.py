@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import warnings
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
+from skimage.color import lab2rgb, rgb2lab
 
 from app.firebase import get_db
 
@@ -105,13 +108,16 @@ class PaletteSwatch(BaseModel):
     hex: str
 
 
+PaletteSource = Literal["default", "manual", "photo"]
+
+
 class PaletteUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     undertone: Undertone = "neutral"
     lightness: int = Field(default=50, ge=0, le=100)
     contrast: ContrastLevel = "medium"
-    season: str | None = Field(default=None, max_length=60)
+    source: Literal["manual", "photo"] = "manual"
 
 
 class PaletteResponse(BaseModel):
@@ -123,8 +129,36 @@ class PaletteResponse(BaseModel):
     neutrals: list[PaletteSwatch]
     avoid_colours: list[PaletteSwatch]
     metals: list[str]
-    source: str
+    source: PaletteSource
     updated_at: str
+
+
+def _lab(hex_code: str) -> np.ndarray:
+    rgb = np.array([[[int(hex_code[i : i + 2], 16) / 255 for i in (1, 3, 5)]]])
+    return rgb2lab(rgb)[0, 0]
+
+
+def colour_distance(first: str, second: str) -> float:
+    """CIE76 difference between two hex colours; under about 10 looks similar."""
+    return float(np.linalg.norm(_lab(first) - _lab(second)))
+
+
+def _adapt(hex_code: str, lightness: int, contrast: ContrastLevel) -> str:
+    """Shift a base colour for the wearer: depth follows skin, strength follows contrast."""
+    chroma, spread = {"low": (0.72, 0.8), "medium": (1.0, 1.0), "high": (1.25, 1.15)}[contrast]
+    l_star, a_star, b_star = _lab(hex_code)
+    l_star = 50 + (l_star - 50) * spread + (lightness - 50) * 0.24
+    lab = np.array([[[np.clip(l_star, 14, 95), a_star * chroma, b_star * chroma]]])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # out-of-gamut values are clipped on purpose
+        rgb = np.clip(lab2rgb(lab)[0, 0], 0, 1)
+    return "#" + "".join(f"{round(float(value) * 255):02X}" for value in rgb)
+
+
+def _season(undertone: Undertone, lightness: int, contrast: ContrastLevel) -> str:
+    depth = "Deep " if lightness <= 35 else "Light " if lightness >= 70 else ""
+    clarity = "Clear " if contrast == "high" else "Muted " if contrast == "low" else ""
+    return f"{clarity}{depth}{_UNDERTONE_PALETTES[undertone]['season']}"
 
 
 def compute_palette(
@@ -132,54 +166,45 @@ def compute_palette(
     undertone: Undertone,
     lightness: int,
     contrast: ContrastLevel,
-    season_override: str | None = None,
+    source: PaletteSource = "manual",
 ) -> PaletteResponse:
     base = _UNDERTONE_PALETTES[undertone]
-    season = season_override.strip() if season_override and season_override.strip() else base["season"]
-    if not season_override:
-        if lightness <= 35:
-            season = f"Deep {season}"
-        elif lightness >= 70:
-            season = f"Light {season}"
-        if contrast == "high" and "Deep" not in season:
-            season = f"Clear {season}"
-
     return PaletteResponse(
         undertone=undertone,
         lightness=lightness,
         contrast=contrast,
-        season=season,
-        best_colours=[PaletteSwatch(**c) for c in base["best_colours"]],
+        season=_season(undertone, lightness, contrast),
+        best_colours=[
+            PaletteSwatch(name=c["name"], hex=_adapt(c["hex"], lightness, contrast))
+            for c in base["best_colours"]
+        ],
         neutrals=[PaletteSwatch(**c) for c in base["neutrals"]],
         avoid_colours=[PaletteSwatch(**c) for c in base["avoid_colours"]],
         metals=list(base["metals"]),
-        source="manual",
+        source=source,
         updated_at=datetime.now(UTC).isoformat(),
     )
 
 
+def default_palette() -> PaletteResponse:
+    return compute_palette(
+        undertone="neutral", lightness=50, contrast="medium", source="default"
+    )
+
+
 def get_user_palette(uid: str) -> PaletteResponse:
-    db = get_db()
-    snap = db.collection(PALETTES_COLLECTION).document(uid).get()
+    snap = get_db().collection(PALETTES_COLLECTION).document(uid).get()
     if snap.exists:
-        data = snap.to_dict() or {}
-        return PaletteResponse(**data)
-    return compute_palette(undertone="neutral", lightness=50, contrast="medium")
+        return PaletteResponse(**(snap.to_dict() or {}))
+    return default_palette()
 
 
 def save_user_palette(uid: str, payload: PaletteUpdateRequest) -> PaletteResponse:
-    palette = compute_palette(
-        undertone=payload.undertone,
-        lightness=payload.lightness,
-        contrast=payload.contrast,
-        season_override=payload.season,
-    )
-    db = get_db()
-    db.collection(PALETTES_COLLECTION).document(uid).set(palette.model_dump())
+    palette = compute_palette(**payload.model_dump())
+    get_db().collection(PALETTES_COLLECTION).document(uid).set(palette.model_dump())
     return palette
 
 
 def reset_user_palette(uid: str) -> PaletteResponse:
-    db = get_db()
-    db.collection(PALETTES_COLLECTION).document(uid).delete()
-    return compute_palette(undertone="neutral", lightness=50, contrast="medium")
+    get_db().collection(PALETTES_COLLECTION).document(uid).delete()
+    return default_palette()

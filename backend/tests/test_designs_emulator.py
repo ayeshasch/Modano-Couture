@@ -12,12 +12,12 @@ from fastapi.testclient import TestClient
 from firebase_admin import auth as firebase_auth
 from PIL import Image
 
-from app.firebase import ensure_firebase_app
+from app.firebase import get_app
 from app.main import create_app
 
 
 def _create_user_and_token() -> dict[str, str]:
-    ensure_firebase_app()
+    get_app()
     email = f"design-{uuid.uuid4().hex[:10]}@modano.test"
     password = "TestPassword123!"
     user = firebase_auth.create_user(email=email, password=password, display_name="Murtaza")
@@ -133,7 +133,7 @@ def test_designs_crud_ownership_and_validation() -> None:
                 "garment_image_id": garment_id,
             },
         ).status_code
-        == 404
+        == 400  # same answer as an unknown picture, as for listings
     )
 
     # List returns only caller's designs.

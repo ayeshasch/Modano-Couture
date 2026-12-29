@@ -146,15 +146,6 @@ _RAW_PRODUCTS: dict[str, list[tuple[str, str, int, list[str]]]] = {
     ],
 }
 
-CATEGORY_IMAGE_SLUGS = {
-    "Dresses": "dress",
-    "Tops": "top",
-    "Outerwear": "outerwear",
-    "Bottoms": "bottoms",
-    "Knitwear": "knitwear",
-    "Co-ords": "coord",
-}
-
 OUTLETS: list[tuple[str, str]] = [
     ("Sample Outlet — Gulberg", "Lahore"),
     ("Sample Outlet — Clifton", "Karachi"),
@@ -196,9 +187,7 @@ def build_sample_products() -> list[dict[str, Any]]:
                     "price_minor": price_pkr * 100,
                     "currency": "PKR",
                     "stock": 5 + (index * 7) % 26,
-                    "image_url": (
-                        f"/sample-products/{CATEGORY_IMAGE_SLUGS[category]}.svg"
-                    ),
+                    "image_url": f"/sample-products/{product_id}.jpg",
                     "outlet": outlet,
                     "location": location,
                     "seller_id": brand["id"],

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends
+from google.cloud.firestore_v1.base_query import FieldFilter
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.deps import CurrentUser, get_current_user
@@ -22,6 +23,19 @@ class TailorOrderRequest(BaseModel):
     garment_type: str = Field(min_length=2, max_length=100)
     measurements_note: str = Field(default="", max_length=500)
     budget_pkr: int = Field(gt=0, le=10_000_000)
+
+
+class TailorRequestRecord(BaseModel):
+    id: str
+    garment_type: str
+    measurements_note: str
+    budget_pkr: int
+    status: str
+    created_at: str
+
+
+class TailorRequestList(BaseModel):
+    items: list[TailorRequestRecord]
 
 
 class TailorOrderResponse(BaseModel):
@@ -63,3 +77,13 @@ def create_tailor_request(
         email_sent=email_sent,
         created_at=now,
     )
+
+
+@tailor_router.get("", response_model=TailorRequestList)
+def list_tailor_requests(user: CurrentUser = Depends(get_current_user)) -> TailorRequestList:
+    query = get_db().collection("tailor_requests").where(
+        filter=FieldFilter("owner_uid", "==", user.uid)
+    )
+    items = [TailorRequestRecord.model_validate(doc.to_dict()) for doc in query.stream()]
+    items.sort(key=lambda item: item.created_at, reverse=True)
+    return TailorRequestList(items=items)

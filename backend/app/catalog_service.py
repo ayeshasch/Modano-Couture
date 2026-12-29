@@ -8,10 +8,11 @@ from fastapi import Request
 
 from app.firebase import get_db
 from app.garment_service import build_garment_access_url
+from app.merch_catalog import MERCH_BRAND
 from app.sample_catalog import BRANDS, PRODUCTS_COLLECTION
 
 
-def _all_products() -> list[dict[str, Any]]:
+def list_active_products() -> list[dict[str, Any]]:
     collection = get_db().collection(PRODUCTS_COLLECTION)
     products: list[dict[str, Any]] = []
     for doc in collection.stream():
@@ -122,7 +123,7 @@ def build_facets(products: list[dict[str, Any]]) -> dict[str, Any]:
     locations = sorted({str(item.get("location", "")) for item in products} - {""})
     prices = [int(item.get("price_minor", 0)) for item in products]
 
-    brands: list[dict[str, str]] = [dict(brand) for brand in BRANDS]
+    brands: list[dict[str, str]] = [dict(MERCH_BRAND), *(dict(brand) for brand in BRANDS)]
     known_brand_ids = {brand["id"] for brand in brands}
     for product in products:
         if product.get("is_sample"):
@@ -156,7 +157,7 @@ def build_facets(products: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _catalog_view(request: Request, product: dict[str, Any]) -> dict[str, Any]:
+def catalog_view(request: Request, product: dict[str, Any]) -> dict[str, Any]:
     view = dict(product)
     if not view.get("is_sample") and view.get("garment_image_id"):
         url, _ = build_garment_access_url(request, str(view["garment_image_id"]))
@@ -181,7 +182,7 @@ def read_catalog(
     limit: int = 100,
     offset: int = 0,
 ) -> dict[str, Any]:
-    products = _all_products()
+    products = list_active_products()
     matched = filter_products(
         products,
         q=q,
@@ -197,7 +198,7 @@ def read_catalog(
     )
     return {
         "items": [
-            _catalog_view(request, item) for item in matched[offset : offset + limit]
+            catalog_view(request, item) for item in matched[offset : offset + limit]
         ],
         "total": len(matched),
         "catalog_total": len(products),
@@ -214,4 +215,4 @@ def read_product(request: Request, product_id: str) -> dict[str, Any] | None:
     product = snapshot.to_dict() or {}
     if not product.get("id") or product.get("status") == "archived":
         return None
-    return _catalog_view(request, product)
+    return catalog_view(request, product)

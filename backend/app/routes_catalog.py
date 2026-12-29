@@ -35,6 +35,7 @@ class ProductResponse(BaseModel):
     seller_id: str
     seller_name: str
     is_sample: bool
+    is_exclusive: bool = False
     sample_notice: str
 
 
