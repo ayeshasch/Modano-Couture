@@ -3,7 +3,7 @@
 
   .\start-demo.cmd            start, keeping the accounts and pictures from last time
   .\start-demo.cmd -Fresh     start again with clean demo data
-  .\start-demo.cmd -Rebuild   also rebuild the website after code changes
+  .\start-demo.cmd -Rebuild   rebuild the website even if nothing changed
 
   .\start-demo.cmd -Stop     save and stop from another window
 
@@ -97,7 +97,10 @@ try {
   Wait-Port 5000 "The server" $server 60
 
   $site = Join-Path $root "frontend"
-  if ($Rebuild -or -not (Test-Path (Join-Path $site ".next\BUILD_ID"))) {
+  $built = Get-Item (Join-Path $site ".next\BUILD_ID") -ErrorAction SilentlyContinue
+  $changed = Get-ChildItem (Join-Path $site "src"), (Join-Path $site "public"), (Join-Path $site "next.config.ts") -Recurse -File |
+    Where-Object { $built -and $_.LastWriteTime -gt $built.LastWriteTime } | Select-Object -First 1
+  if ($Rebuild -or -not $built -or $changed) {
     Write-Host "    Building the website (about a minute)..."
     Invoke-Tool "build" "cmd.exe" "/c npm run build" $site
   }

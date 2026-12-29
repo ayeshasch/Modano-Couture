@@ -10,13 +10,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Request
-from google.cloud import firestore
 from google.cloud.firestore import Transaction
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.catalog_service import catalog_view
 from app.errors import AppError
 from app.firebase import get_db
+from app.transactions import run_transaction
 
 CARTS_COLLECTION = "carts"
 PRODUCTS_COLLECTION = "products"
@@ -121,7 +121,6 @@ def _set_quantity(
     cart_ref = db.collection(CARTS_COLLECTION).document(uid)
     product_ref = db.collection(PRODUCTS_COLLECTION).document(product_id)
 
-    @firestore.transactional
     def _run(tx: Transaction) -> tuple[list[dict[str, Any]], str]:
         product_snap = product_ref.get(transaction=tx)
         cart_snap = cart_ref.get(transaction=tx)
@@ -137,9 +136,7 @@ def _set_quantity(
             raise AppError(409, "self_purchase", "You cannot buy your own product.")
 
         items = list((cart_snap.to_dict() or {}).get("items") or []) if cart_snap.exists else []
-        line = next(
-            (i for i in items if i["product_id"] == product_id and i["size"] == size), None
-        )
+        line = next((i for i in items if i["product_id"] == product_id and i["size"] == size), None)
         if line is None:
             if not add:
                 raise AppError(404, "cart_item_not_found", "That item is not in your cart.")
@@ -153,14 +150,12 @@ def _set_quantity(
         tx.set(cart_ref, {"uid": uid, "items": items, "updated_at": now})
         return items, now
 
-    items, now = _run(db.transaction())
+    items, now = run_transaction(db, _run)
     return _response(request, items, now)
 
 
 def add_cart_item(request: Request, uid: str, payload: CartItemRequest) -> CartResponse:
-    return _set_quantity(
-        request, uid, payload.product_id, payload.size, payload.quantity, add=True
-    )
+    return _set_quantity(request, uid, payload.product_id, payload.size, payload.quantity, add=True)
 
 
 def update_cart_item(
@@ -173,7 +168,6 @@ def remove_cart_item(request: Request, uid: str, product_id: str, size: str) -> 
     db = get_db()
     ref = db.collection(CARTS_COLLECTION).document(uid)
 
-    @firestore.transactional
     def _run(tx: Transaction) -> tuple[list[dict[str, Any]], str]:
         snap = ref.get(transaction=tx)
         items = [
@@ -185,7 +179,7 @@ def remove_cart_item(request: Request, uid: str, product_id: str, size: str) -> 
         tx.set(ref, {"uid": uid, "items": items, "updated_at": now})
         return items, now
 
-    items, now = _run(db.transaction())
+    items, now = run_transaction(db, _run)
     return _response(request, items, now)
 
 

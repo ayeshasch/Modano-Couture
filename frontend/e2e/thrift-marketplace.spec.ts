@@ -164,13 +164,13 @@ test("thrift marketplace: publish, edit, archive, public browse isolation", asyn
   await otherPage.getByRole("button", { name: /Sell & manage/ }).click();
   await expect(otherPage.getByText("No thrift listings yet")).toBeVisible();
   const tokenResponse = await otherPage.request.post(
-    "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key",
+    `http://${process.env.E2E_AUTH_HOST || "127.0.0.1:9099"}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
     { data: { email: otherEmail, password: PASSWORD, returnSecureToken: true } },
   );
   expect(tokenResponse.status()).toBe(200);
   const otherToken = (await tokenResponse.json()).idToken as string;
   const foreignUpdate = await otherPage.request.put(
-    `http://127.0.0.1:5000/api/v1/seller/thrift-listings/${createdId}`,
+    `http://${process.env.E2E_API_HOST || "127.0.0.1:5000"}/api/v1/seller/thrift-listings/${createdId}`,
     {
       headers: { Authorization: `Bearer ${otherToken}` },
       data: {

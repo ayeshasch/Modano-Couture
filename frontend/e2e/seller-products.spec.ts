@@ -147,13 +147,13 @@ test("seller publishes, reloads, edits and archives an owned product without exp
   await expect(otherPage.getByText("No products yet")).toBeVisible();
   await expect(otherPage.getByText(editedName)).toHaveCount(0);
   const tokenResponse = await otherPage.request.post(
-    "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key",
+    `http://${process.env.E2E_AUTH_HOST || "127.0.0.1:9099"}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key`,
     { data: { email: otherEmail, password: PASSWORD, returnSecureToken: true } },
   );
   expect(tokenResponse.status()).toBe(200);
   const otherToken = (await tokenResponse.json()).idToken as string;
   const foreignUpdate = await otherPage.request.put(
-    `http://127.0.0.1:5000/api/v1/seller/products/${created.id}`,
+    `http://${process.env.E2E_API_HOST || "127.0.0.1:5000"}/api/v1/seller/products/${created.id}`,
     {
       headers: { Authorization: `Bearer ${otherToken}` },
       data: {

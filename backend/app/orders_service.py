@@ -15,6 +15,7 @@ from app.cart_service import CARTS_COLLECTION, PRODUCTS_COLLECTION
 from app.errors import AppError
 from app.firebase import get_db
 from app.thrift_service import THRIFT_COLLECTION
+from app.transactions import run_transaction
 from app.wallet_service import read_spendable, user_account, write_entry
 
 ORDERS_COLLECTION = "orders"
@@ -68,7 +69,6 @@ def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
         "checkout:" + hashlib.sha256(f"{uid}:{payload.idempotency_key}".encode()).hexdigest()
     )
 
-    @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
         # All reads first: Firestore refuses a read that follows a write.
         op_snap = op_ref.get(transaction=tx)
@@ -161,7 +161,7 @@ def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
         tx.set(cart_ref, {"uid": uid, "items": [], "updated_at": now})
         return order
 
-    return OrderRecord(**_run(db.transaction()))
+    return OrderRecord(**run_transaction(db, _run))
 
 
 def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
@@ -169,7 +169,6 @@ def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
     db = get_db()
     listing_ref = db.collection(THRIFT_COLLECTION).document(listing_id)
 
-    @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
         snap = listing_ref.get(transaction=tx)
         listing = (snap.to_dict() or {}) if snap.exists else {}
@@ -238,7 +237,7 @@ def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
         tx.set(db.collection(ORDERS_COLLECTION).document(order_id), order)
         return order
 
-    return OrderRecord(**_run(db.transaction()))
+    return OrderRecord(**run_transaction(db, _run))
 
 
 def list_orders(uid: str) -> list[OrderRecord]:
@@ -258,7 +257,6 @@ def cancel_or_refund_order(uid: str, order_id: str) -> OrderRecord:
     db = get_db()
     order_ref = db.collection(ORDERS_COLLECTION).document(order_id)
 
-    @firestore.transactional
     def _run(tx: Transaction) -> dict[str, Any]:
         snap = order_ref.get(transaction=tx)
         order = (snap.to_dict() or {}) if snap.exists else {}
@@ -318,4 +316,4 @@ def cancel_or_refund_order(uid: str, order_id: str) -> OrderRecord:
         tx.update(order_ref, closed)
         return {**order, **closed}
 
-    return OrderRecord(**_run(db.transaction()))
+    return OrderRecord(**run_transaction(db, _run))

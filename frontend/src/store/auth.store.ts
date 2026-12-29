@@ -120,6 +120,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }));
 
+// The dashboard greets once per sign-in, so signing out makes it greet again.
+export const GREETED_KEY = "modano-greeted";
+useAuthStore.subscribe((state) => {
+  if (state.status === "unauthenticated") sessionStorage.removeItem(GREETED_KEY);
+});
+
 export function getUserDisplayName(user: AuthUser | null): string {
   if (!user) return "Member";
   const name = user.displayName?.trim();

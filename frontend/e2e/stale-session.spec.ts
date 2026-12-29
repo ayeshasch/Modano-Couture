@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // Firebase Auth emulator only: "owner" is its built-in admin token.
-const ACCOUNTS = "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-modano/accounts";
+const ACCOUNTS = `http://${process.env.E2E_AUTH_HOST || "127.0.0.1:9099"}/identitytoolkit.googleapis.com/v1/projects/demo-modano/accounts`;
 const PASSWORD = "Secret123!";
 
 async function admin(path: string, body: object) {

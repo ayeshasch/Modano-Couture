@@ -8,6 +8,12 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Greeting, purchases and safer testing (2026-12-30)
+- Dashboard hero (Ayesha's wish): the greeting plays alone for 3 seconds after sign-in, leaves, then the film scenes start. Once per sign-in, not on every return. Test: `e2e/greeting.spec.ts`.
+- Two purchases at the same moment could end in a server error (money stayed correct). `app/transactions.py` now retries with a short random wait, and answers 503 `busy` if it still cannot get through. Tests: `test_transactions.py`, `test_commerce_emulator.py`.
+- `run-demo.ps1` rebuilds the website by itself when its files changed, so closing and reopening the demo is enough.
+- To test while a demo is open: build with `NEXT_DIST_DIR=.next-check` and use other ports (`E2E_BASE_URL`, `E2E_AUTH_HOST`, `E2E_API_HOST`).
+
 ## Sign-in loop and start file fixed (2026-12-30)
 - Sign-in loop: a sign-in kept by the browser but rejected by the server (after demo data was reset or reloaded) sent people between `/sign-in` and `/dashboard` forever. A rejected sign-in now also signs out of Firebase, once, and the form says why. The server answers 503, not 401, when the sign-in service is away, and an outage does not sign anyone out. Tests: `e2e/stale-session.spec.ts`, `test_health.py`.
 - `start-demo.cmd` is now the only file with that name; the script moved to `scripts/run-demo.ps1` because the old `.ps1` opened in Notepad. It shows readable errors, and opens the browser if the demo is already running. Ayesha also has an "Open MODANO" desktop shortcut (outside the repository).

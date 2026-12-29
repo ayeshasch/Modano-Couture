@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from app.errors import AppError
 from app.firebase import get_db
+from app.transactions import run_transaction
 
 LEDGER_COLLECTION = "ledger_entries"
 LEDGER_OPS_COLLECTION = "ledger_operations"
@@ -184,7 +185,6 @@ def grant_demo_credit(uid: str) -> WalletSummaryResponse:
     db = get_db()
     operation_id = f"demo-grant:{uid}"
 
-    @firestore.transactional
     def _run(tx: Transaction) -> None:
         operation = db.collection(LEDGER_OPS_COLLECTION).document(operation_id)
         if operation.get(transaction=tx).exists:
@@ -201,5 +201,5 @@ def grant_demo_credit(uid: str) -> WalletSummaryResponse:
             reference_id=uid,
         )
 
-    _run(db.transaction())
+    run_transaction(db, _run)
     return get_wallet_summary(uid)
