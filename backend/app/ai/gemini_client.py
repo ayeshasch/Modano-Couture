@@ -119,6 +119,12 @@ def generate_live_image(
             raise AppError(
                 503, "ai_not_configured", "The AI service refused this server's access key."
             ) from exc
+        if status == 429 and "free_tier" in str(exc) and "limit: 0" in str(exc):
+            raise AppError(
+                503,
+                "ai_billing_required",
+                "Live AI pictures need billing switched on for this project's Gemini key.",
+            ) from exc
         if status == 429:
             raise AppError(
                 429, "ai_busy", "The AI service is busy or out of quota. Please try again shortly."

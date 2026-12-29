@@ -9,6 +9,17 @@ import { getCart } from "@/lib/commerceApi";
 import { useCartStore } from "@/store/cart.store";
 import Link from "next/link";
 
+const TITLES: Record<string, string> = {
+    "/dashboard": "Overview",
+    "/avatar": "Avatar studio",
+    "/try-on": "Virtual try-on",
+    "/color-palette": "Colour palette",
+    "/ai-personal-stylist": "Personal stylist",
+    "/brands": "Shop",
+    "/seller": "Seller studio",
+    "/tailor": "Bespoke tailor",
+};
+
 export default function Header() {
     const [showUser, setShowUser] = useState(false);
     const userRef = useRef<HTMLDivElement>(null);
@@ -19,7 +30,6 @@ export default function Header() {
     const signOut = useAuthStore((state) => state.signOut);
     const fullName = getUserDisplayName(user);
     const email = user?.email ?? "";
-    const role = "User";
 
     async function handleLogout() {
         try {
@@ -41,6 +51,7 @@ export default function Header() {
     }, [uid, setFromCart]);
 
     const pageTitle =
+        TITLES[pathname ?? ""] ??
         pathname
             ?.split("/")
             .filter(Boolean)
@@ -99,7 +110,6 @@ export default function Header() {
                         </div>
                         <div className="hidden text-left sm:block">
                             <p className="text-[13px] font-medium leading-none text-stone-800">{fullName}</p>
-                            <p className="mt-0.5 text-[11px] leading-none text-stone-400">{role}</p>
                         </div>
                         <ChevronDown size={12} className="text-stone-400" />
                     </button>

@@ -38,3 +38,9 @@ V3 scheduling note: PLAYBOOK.md Section 8A supersedes earlier phase ordering and
 | /tailor | static tailors, blueprintInjected=true, console submission | conditional tailoring workflow (T12.1, needs approval) |
 | /wallet | static cards, transactions and payout methods | Q8/Q9/Q10/Q15 wallet ledger, checkout, settlement, payment sandbox |
 
+
+## Update - 2026-12-30 (CP-011, supersedes the table above)
+
+- Now on real API data: dashboard, wallet, cart, colour palette, avatar, try-on, stylist, thrift buying, wardrobe designs, measurements, own tailor requests.
+- Sample or simple by design: avatar and try-on pictures while `GEMINI_MOCK=true` (labelled as samples), stylist answers (rules), design sketch (drawn in code), tailor profiles (labelled samples).
+- Removed because they showed invented data: `seasonData.ts`, `ColorSeasonHeader.tsx`, `ProfileStylingCTA.tsx`, `ProportionStatus.tsx`, header notifications, tailor ratings.

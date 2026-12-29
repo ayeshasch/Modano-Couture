@@ -135,6 +135,7 @@ export default function TailorPage() {
             void submit();
           }}
           sending={sending}
+          disabled={loading}
           maxCash={50000}
         />
       </section>

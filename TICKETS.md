@@ -23,58 +23,58 @@ Status: `DONE` = acceptance evidence recorded; `IN PROGRESS` = partial slice; `T
 - [x] Q4 - DONE: public `GET /api/v1/products` browse/search/filter (q, category, brand, style, colour, size, outlet, location, inclusive integer minor-unit price bounds, pagination) + `GET /api/v1/products/{id}`; deterministic 60-product synthetic sample catalogue (`products` collection, seed script refuses non-emulator targets without explicit flag) with PKR minor units, sizes, stock, local sample SVG image, seller and explicit `is_sample`/`sample_notice` labels; `/brands` page replaced static data with API-driven search/filter controls, brand carousel, loading/error/empty/retry states, clearly labelled sample banner/cards and URL-persisted filters across reload; backend emulator tests cover seeding/idempotency, search, combined filters, price boundaries, pagination, detail/404, validation and labels; Playwright proves browse, search, reset, category+style filters persist across reload with zero errors.
 - [x] Q5 - DONE: seller-owned product CRUD `GET/POST /api/v1/seller/products`, `GET/PUT /api/v1/seller/products/{id}`, `POST /api/v1/seller/products/{id}/archive`; all routes require Bearer auth and scope by verified token uid (other sellers and built-in sample IDs get 404). Server validates name, description, category in the six catalogue categories, style tags, PKR integer minor-unit price (>0, <=10,000,000.00), stock (0-9999), sizes, colour hex and that `garment_image_id` is a `purpose=garment` image owned by the caller; signed preview URLs are issued only after ownership check. Active seller products appear in public catalog browse/detail/facets with the seller's brand and are hidden when archived (archived items cannot be edited, 409; archive is idempotent). Deleting a garment image attached to a product is blocked (409 `image_in_use`); account deletion now also removes the user's seller products and returns `products_deleted`. `/seller` Seller Studio page provides create/edit/archive forms, size/style chips, garment image picker from Wardrobe, loading/empty/error/retry states, status badges and sidebar navigation. Backend emulator tests cover anonymous 401s, invalid price/stock/category/size/style/colour/name, foreign/missing image rejection, foreign-seller 404 isolation, sample protection, public catalog integration, image-in-use block, edit persistence, archive hiding, and account-deletion cleanup; Playwright proves upload -> publish -> reload -> edit -> reload -> foreign seller isolation -> archive hides from catalog with zero page/console errors.
 - [x] Q6 - DONE: thrift listing CRUD `GET /api/v1/thrift`, `GET /api/v1/thrift/{id}`, and Bearer-protected `GET/POST /api/v1/seller/thrift-listings`, `GET/PUT /api/v1/seller/thrift-listings/{id}`, `POST /api/v1/seller/thrift-listings/{id}/archive`. Server validates condition, size, category, style tags, PKR integer minor-unit price, and owned `purpose=garment` image; deterministic moderation (`approved|pending|rejected`); sold/archived edit guards (`409`); cross-seller isolation (`404`); garment-image in-use guard (`409`); account-deletion cleanup (`thrift_listings_deleted`); no wallet/ledger writes. `/thrift` page provides public browse/search/filter and "Sell & manage" CRUD UI. Verified: 48 backend tests, ruff, mypy, `tsc --noEmit`, `npm run lint`, `npm run build`, and 9 Playwright E2E tests (including `thrift-marketplace.spec.ts`) pass.
-- [ ] T7.3 - TODO
-- [ ] T3.3 - TODO
-- [ ] T3.5 - TODO
+- [x] T7.3 - DONE (2026-12-29): wardrobe designs save, list and delete (`/designs`).
+- [x] T3.3 - DONE (2026-12-29): rule-based palette generator with rules kept as data.
+- [x] T3.5 - DONE (2026-12-29): manual tone, undertone and contrast override on `/color-palette`; detection kept separately.
 
 ## P2 - Cart, app-credit ledger, checkout, thrift sale, dashboard and demo gate.
-- [ ] Q7 - TODO
-- [ ] Q8 - TODO
-- [ ] Q9 - TODO
-- [ ] Q10 - TODO
-- [ ] Q11 - TODO
-- [ ] T9.4 - TODO
-- [ ] Q13 - TODO
-- [ ] Q12 - TODO
+- [x] Q7 - DONE (2026-12-29): cart add, quantity, remove by size (`/cart`).
+- [x] Q8 - DONE (2026-12-29): double-entry ledger, derived balance, demo credit.
+- [x] Q9 - DONE (2026-12-29): wallet checkout and cancel/refund; idempotent; last-item concurrency test passes.
+- [x] Q10 - DONE (2026-12-29): thrift purchase moves buyer money to the seller in one transaction; refund covered.
+- [x] Q11 - DONE (2026-12-29): dashboard and wallet use real data.
+- [x] T9.4 - DONE (2026-12-29): budget filter runs in code before ranking.
+- [ ] Q13 - IN PROGRESS: budget search works in shop and stylist; review against playbook acceptance still to do.
+- [ ] Q12 - IN PROGRESS: browser walk-throughs pass in sample mode; formal Gate A checklist not run.
 
 ## P3 - Sizing, automatic colour analysis and deterministic shopping; manual fallback stays available.
-- [ ] T4.1 - TODO
-- [ ] T4.2 - TODO
-- [ ] T4.3 - TODO
-- [ ] T3.1 - TODO
-- [ ] T3.2 - TODO
-- [ ] T3.4 - TODO
+- [ ] T4.1 - IN PROGRESS: one general size chart only; a sourced chart and sample brand charts are still needed.
+- [x] T4.2 - DONE (2026-12-29): size matching with fit note and missing-measurement message.
+- [x] T4.3 - DONE (2026-12-29): size recommendation endpoint used in shop and try-on.
+- [ ] T3.1 - IN PROGRESS: face found with OpenCV, not MediaPipe landmarks; glasses and shadow handling is basic.
+- [x] T3.2 - DONE (2026-12-29): CIELAB and ITA measurement; fairness fixtures from above 55 to below -30 degrees pass.
+- [ ] T3.4 - IN PROGRESS: endpoint and retake guidance work; explanation text is not written by Gemini.
 - [ ] Q14 - TODO
 
 ## P4 - AI wrapper, persistent jobs, live quality, avatar, try-on, design, stylist and AI MVP gate.
-- [ ] T0.4 - TODO
-- [ ] T2.1 - TODO
-- [ ] T2.2 - TODO
+- [ ] T0.4 - IN PROGRESS: the old jobs endpoint reported success without doing work, so it was removed. Pictures are made in one request; no job worker exists.
+- [x] T2.1 - DONE (2026-12-29): Gemini wrapper with sample mode; tests use a stand-in for Google.
+- [x] T2.2 - DONE (2026-12-29): reuse of finished pictures, daily limit and total spending limit tested.
 - [ ] T2.3 - TODO
 - [ ] T2.4 - TODO
-- [ ] T5.1 - TODO
-- [ ] T5.2 - TODO
+- [ ] T5.1 - IN PROGRESS: prompt written (`avatar_v2`); not yet judged on a real picture.
+- [ ] T5.2 - IN PROGRESS: endpoint works in sample mode; live call refused by Google until billing is on (429, free plan limit 0).
 - [ ] T5.3 - TODO
 - [ ] T5.4 - TODO
-- [ ] T5.5 - TODO
-- [ ] T6.1 - TODO
-- [ ] T6.2 - TODO
+- [ ] T5.5 - IN PROGRESS: screen connected to photo, measurements and result.
+- [ ] T6.1 - IN PROGRESS: endpoint and screen work in sample mode for shop, thrift and wardrobe pieces; live picture waits for billing.
+- [x] T6.2 - DONE (2026-12-29): size advice shown beside the try-on.
 - [ ] T6.3 - TODO
 - [ ] T6.4 - TODO
-- [ ] T7.1 - TODO
+- [ ] T7.1 - IN PROGRESS: sketch is drawn by our own code from the description, not by Gemini.
 - [ ] T7.2 - TODO
 - [ ] T7.4 - TODO
-- [ ] T7.5 - TODO
+- [ ] T7.5 - IN PROGRESS: stylist chat uses rules over the real catalogue, not Gemini.
 - [ ] T9.2 - TODO
 - [ ] T9.3 - TODO
 - [ ] T8.1 - TODO
 - [ ] T8.2 - TODO
-- [ ] T8.5 - TODO
-- [ ] T8.6 - TODO
+- [ ] T8.5 - IN PROGRESS: demo screens have loading, empty and error states; not audited on every screen.
+- [ ] T8.6 - IN PROGRESS: journey covered by `demo-flow.spec.ts` in sample mode, starting from the demo account.
 
 ## P5 - Payment sandbox, commerce hardening, AR and analytics; tailoring optional.
 - [ ] Q15 - TODO
 - [ ] Q16 - TODO
 - [ ] Q17 - TODO
 - [ ] Q18 - TODO
-- [ ] T12.1 - TODO
+- [ ] T12.1 - IN PROGRESS: request form saves and lists own requests; tailors are sample profiles and no tailor side exists.

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from google.genai import errors
 
 from app import ai_image_service
 from app.ai import gemini_client, spend_guard
@@ -132,6 +133,26 @@ def test_live_avatar_then_tryon_reuses_paid_pictures(client: TestClient, live: l
     assert len(live[1]["contents"]) == 3
     assert "Sage Linen Wrap Dress" in live[1]["contents"][2]
     assert spend_guard.spent_usd() == pytest.approx(2 * 0.06835, abs=1e-4)
+
+
+def test_free_plan_refusal_says_billing_is_needed(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(**kwargs):
+        raise errors.APIError(
+            429, {"error": {"message": "free_tier_requests, limit: 0", "status": "EXHAUSTED"}}
+        )
+
+    fake = SimpleNamespace(models=SimpleNamespace(generate_content=refuse))
+    monkeypatch.setattr(gemini_client, "_live_client", lambda: fake)
+    member = Member(client)
+    member.allow_photos()
+    response = member.call(
+        "POST", "/avatar", json={"photo_id": member.upload("/photos"), **AVATAR}
+    )
+    assert response.status_code == 503
+    assert error_code(response) == "ai_billing_required"
+    assert spend_guard.spent_usd() == 0
 
 
 def test_spending_stops_at_the_limit(

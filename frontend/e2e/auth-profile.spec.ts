@@ -27,10 +27,10 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { name: /Welcome,\s*Murtaza$/ }),
+    page.getByRole("heading", { name: /Welcome back,\s*Murtaza$/ }),
   ).toBeVisible();
-  await expect(page.locator("header")).toContainText("Murtaza");
-  await expect(page.locator("header")).not.toContainText("Anusha");
+  await expect(page.getByRole("banner")).toContainText("Murtaza");
+  await expect(page.getByRole("banner")).not.toContainText("Anusha");
 
   await page.goto("/profile");
   const fullNameInput = page.locator('input[autocomplete="name"]');
@@ -38,19 +38,19 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
   await expect(fullNameInput).toHaveValue("Murtaza");
   await expect(profileMain).toContainText("Murtaza");
   await expect(profileMain).not.toContainText("Anusha");
-  await expect(page.locator("header")).toContainText("Murtaza");
+  await expect(page.getByRole("banner")).toContainText("Murtaza");
 
   await fullNameInput.fill("Murtaza Khan");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
-  await expect(page.locator("header")).toContainText("Murtaza Khan");
+  await expect(page.getByRole("banner")).toContainText("Murtaza Khan");
 
   await page.reload();
   await expect(page.locator('input[autocomplete="name"]')).toHaveValue("Murtaza Khan");
-  await expect(page.locator("header")).toContainText("Murtaza Khan");
+  await expect(page.getByRole("banner")).toContainText("Murtaza Khan");
   await expect(page.locator("main main")).toContainText("Murtaza Khan");
 
-  await page.locator("aside button", { hasText: "Log out" }).click();
+  await page.locator("aside").getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByPlaceholder("murtaza@modano.com")).toBeVisible();
 
@@ -69,9 +69,9 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
   await page.getByRole("button", { name: /^Sign in$/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { name: /Welcome,\s*Murtaza$/ }),
+    page.getByRole("heading", { name: /Welcome back,\s*Murtaza$/ }),
   ).toBeVisible();
-  await expect(page.locator("header")).toContainText("Murtaza Khan");
+  await expect(page.getByRole("banner")).toContainText("Murtaza Khan");
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

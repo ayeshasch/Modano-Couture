@@ -1,6 +1,22 @@
 # MODANO Couture AI
 
-Next.js App Router frontend (`frontend/`) + FastAPI backend (`backend/`) with Firebase Auth, Firestore and Storage (emulators by default). The AI layer is mock-only until live Gemini testing is explicitly approved.
+Next.js App Router frontend (`frontend/`) + FastAPI backend (`backend/`) with Firebase Auth, Firestore and Storage (emulators by default). AI runs in sample mode by default. Real Gemini is allowed only for the avatar and try-on, inside a fixed spending limit.
+
+## Start the demo
+
+Double-click `start-demo.cmd`, or run:
+
+```powershell
+.\start-demo.ps1
+```
+
+Wait for "MODANO is ready", then open http://localhost:3000. The first start takes about two minutes.
+
+- Demo sign-in: `ayesha@modano.com` / `DemoPassword123!`. Demo seller: `murtaza@modano.com`, same password. Both exist only in the local emulator.
+- Stop with Ctrl+C or `.\start-demo.ps1 -Stop`. This saves the data; closing the window does not.
+- `-Fresh` starts with clean demo data and sets the old data aside. `-Rebuild` rebuilds the website after code changes.
+
+Real pictures need billing on the Gemini key (the free plan allows zero image requests). In `backend\.env` set `GEMINI_MOCK=false`, `GEMINI_LIVE_FEATURES=avatar,tryon` and `GEMINI_SPEND_CAP_USD=9`, then restart. Everything else stays in sample mode.
 
 ## Prerequisites
 
@@ -49,7 +65,7 @@ Push-Location frontend
 npm run dev
 Pop-Location
 
-# Seed the deterministic 60-product sample catalogue (emulators must be running;
+# Seed the deterministic 68-item sample catalogue (60 products and 8 Modano merch) (emulators must be running;
 # emulator data is ephemeral, so rerun after an emulator restart)
 .\.venv\Scripts\python.exe backend\scripts\seed_catalog.py --reset
 ```

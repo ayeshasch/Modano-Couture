@@ -52,6 +52,8 @@ export default function MannequinPreview({
           />
         )}
 
+        {!imageSrc && !loading && (
+          <>
         <div className="absolute right-4 top-[28%] flex items-center gap-2">
           <span className="h-px w-4 bg-[#9CAF88]" />
           <span className="rounded-full bg-white border border-[#E7E3DC] text-[11px] font-bold text-[#000000] px-3 py-1">
@@ -70,6 +72,8 @@ export default function MannequinPreview({
             H: {hips}
           </span>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

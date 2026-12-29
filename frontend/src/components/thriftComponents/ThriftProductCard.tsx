@@ -46,7 +46,7 @@ export default function ThriftProductCard({ listing, onBuy, isOwn = false }: Pro
       data-testid={`thrift-card-${listing.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e2d9] bg-white transition-all duration-200 hover:-translate-y-[2px] hover:border-[#9CAF88]/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
     >
-      <div className="relative h-[210px] overflow-hidden bg-[#f0ede8]">
+      <div className="relative h-[210px] overflow-hidden bg-[#F3EFE8]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={listing.image_url}

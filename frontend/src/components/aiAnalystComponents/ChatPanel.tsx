@@ -16,10 +16,13 @@ interface ChatPanelProps {
 }
 
 export default function ChatPanel({ messages, suggestions, onSend, thinking = false }: ChatPanelProps) {
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // Show the start of the newest message, so a long list of picks does not hide the answer.
+    const list = listRef.current;
+    const last = list?.querySelector<HTMLElement>("[data-message]:last-of-type");
+    if (list && last) list.scrollTo({ top: last.offsetTop - list.offsetTop - 16, behavior: "smooth" });
   }, [messages, thinking]);
 
   return (
@@ -36,10 +39,13 @@ export default function ChatPanel({ messages, suggestions, onSend, thinking = fa
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-4 px-5 py-5 min-h-0">
-        {messages.map((m) => <ChatMessage key={m.id} message={m} />)}
+      <div ref={listRef} className="flex-1 overflow-y-auto space-y-4 px-5 py-5 min-h-0">
+        {messages.map((m) => (
+          <div key={m.id} data-message>
+            <ChatMessage message={m} />
+          </div>
+        ))}
         {thinking && <p className="text-[12.5px] text-[#6A6A66]">Looking through the shop…</p>}
-        <div ref={bottomRef} />
       </div>
       <SuggestionChips suggestions={suggestions} onSelect={onSend} />
       <div className="border-t border-[#E7E3DC]">

@@ -85,7 +85,7 @@ test("garment image upload persists across reload with private preview and can b
 
   await page.reload();
   await expect(page.getByText("No garment images yet")).toBeVisible();
-  await expect(page.getByText("0 saved")).toBeVisible();
+  await expect(page.getByText("0 saved").first()).toBeVisible();
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

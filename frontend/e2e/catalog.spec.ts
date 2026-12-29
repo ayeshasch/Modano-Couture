@@ -33,20 +33,20 @@ test("catalog browse, search and filters persist across reload with labelled sam
   const initialResponse = await initialPromise;
   expect(initialResponse.status()).toBe(200);
   const initial = await initialResponse.json();
-  expect(initial.catalog_total).toBe(60);
-  expect(initial.total).toBe(60);
+  expect(initial.catalog_total).toBe(68);
+  expect(initial.total).toBe(68);
   expect(initial.is_sample_catalog).toBe(true);
-  expect(initial.items).toHaveLength(60);
+  expect(initial.items).toHaveLength(68);
   expect(
     initial.items.every(
       (item: { is_sample: boolean; sample_notice: string }) =>
         item.is_sample &&
-        item.sample_notice.toLowerCase().includes("not live brand inventory"),
+        /not live brand inventory|nothing is shipped/i.test(item.sample_notice),
     ),
   ).toBe(true);
 
   await expect(
-    page.getByText(/60 clearly labelled demo products/i),
+    page.getByText(/68 clearly labelled demo products/i),
   ).toBeVisible();
   await expect(
     page.getByText(/not live brand inventory or availability/i),
@@ -54,7 +54,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
   await expect(page.getByText("SAMPLE PRODUCT").first()).toBeVisible();
   await expect(page.getByText("PKR 8,900")).toBeVisible();
   await expect(page.getByText("Sage Linen Wrap Dress")).toBeVisible();
-  await expect(page.getByText("60 items found")).toBeVisible();
+  await expect(page.getByText("68 items found")).toBeVisible();
 
   // Search updates the URL and results; reload proves persistence.
   const searchPromise = page.waitForResponse((response) => {
@@ -75,7 +75,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
   await expect(page.getByText("Sage Linen Wrap Dress")).toBeVisible();
   await expect(page.getByText("Sage Linen Wide-Leg Pants")).toBeVisible();
   await expect(page.getByText("Terracotta Crepe Midi Dress")).toHaveCount(0);
-  await expect(page.getByText("2 of 60 items found")).toBeVisible();
+  await expect(page.getByText("2 of 68 items found")).toBeVisible();
 
   const reloadSearchPromise = page.waitForResponse((response) => {
     if (!isCatalogResponse(response)) return false;
@@ -96,9 +96,9 @@ test("catalog browse, search and filters persist across reload with labelled sam
   await page.getByRole("button", { name: "Reset filters" }).click();
   const resetResponse = await resetPromise;
   expect(resetResponse.status()).toBe(200);
-  expect((await resetResponse.json()).total).toBe(60);
+  expect((await resetResponse.json()).total).toBe(68);
   await expect(page).toHaveURL(/\/brands$/);
-  await expect(page.getByText("60 items found")).toBeVisible();
+  await expect(page.getByText("68 items found")).toBeVisible();
 
   // Category filter persists across reload.
   const categoryPromise = page.waitForResponse((response) => {
@@ -112,7 +112,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
   expect(knitwear.total).toBe(10);
   await expect(page).toHaveURL(/category=Knitwear/);
   await expect(page.getByLabel("Category")).toHaveValue("Knitwear");
-  await expect(page.getByText("10 of 60 items found")).toBeVisible();
+  await expect(page.getByText("10 of 68 items found")).toBeVisible();
   await expect(page.getByText("Sage Ribbed Cardigan")).toBeVisible();
   await expect(page.getByText("Sage Linen Wrap Dress")).toHaveCount(0);
 
@@ -126,7 +126,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
   expect((await reloadCategoryResponse.json()).total).toBe(10);
   await expect(page.getByLabel("Category")).toHaveValue("Knitwear");
   await expect(page.getByText("Sage Ribbed Cardigan")).toBeVisible();
-  await expect(page.getByText("10 of 60 items found")).toBeVisible();
+  await expect(page.getByText("10 of 68 items found")).toBeVisible();
 
   // Combined style + category filter persists across reload.
   const stylePromise = page.waitForResponse((response) => {
@@ -146,7 +146,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
     exact: true,
   });
   await expect(coutureButton).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("5 of 60 items found")).toBeVisible();
+  await expect(page.getByText("5 of 68 items found")).toBeVisible();
   await expect(page.getByText("Plum Mohair Jumper")).toBeVisible();
   await expect(page.getByText("Terracotta Wool Turtleneck")).toHaveCount(0);
 
@@ -164,7 +164,7 @@ test("catalog browse, search and filters persist across reload with labelled sam
   expect((await reloadStyleResponse.json()).total).toBe(5);
   await expect(coutureButton).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Category")).toHaveValue("Knitwear");
-  await expect(page.getByText("5 of 60 items found")).toBeVisible();
+  await expect(page.getByText("5 of 68 items found")).toBeVisible();
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

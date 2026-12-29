@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ArrowRight, Loader2, RefreshCw, Save, Shirt, Sparkles, Trash2 } from "lucide-react";
 import FaceScanCard from "@/components/avatarComponents/FaceScanCard";
 import MannequinPreview from "@/components/avatarComponents/MannequinPreview";
-import ProportionStatus from "@/components/avatarComponents/ProportionStatus";
 import TailoringMetrics, { type BodyMetrics } from "@/components/avatarComponents/TailoringMetrics";
 import AdultCheck from "@/components/studio/AdultCheck";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
@@ -206,7 +205,6 @@ export default function AvatarPage() {
     );
   }
 
-  const ratio = Number((metrics.hips / metrics.waist).toFixed(1));
   const missing = !photo ? "Upload your photo first" : !adult ? "Tick the box to continue" : "";
 
   return (
@@ -386,13 +384,6 @@ export default function AvatarPage() {
               Live AI is switched off, so you will see a labelled sample instead of an AI avatar.
             </p>
           )}
-          <ProportionStatus
-            fitType={ratio >= 1.4 ? "Curvy" : ratio >= 1.2 ? "Balanced" : "Straight"}
-            ratio={ratio}
-            bust={metrics.bust}
-            waist={metrics.waist}
-            hips={metrics.hips}
-          />
         </div>
       </div>
     </main>

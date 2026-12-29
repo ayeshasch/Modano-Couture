@@ -1,3 +1,30 @@
+# Progress - CP-011 (2026-12-30)
+
+## Now
+- Goal: open house demo on Saturday 2 January 2027, one account, try-on first. No payment gateway.
+- Start with `start-demo.ps1` (see README). It saves on stop and reloads on start.
+- Working in the browser, sample mode: avatar, try-on, colours from a photo, stylist, sizes, shop with Modano merch, cart, wallet, refunds, thrift buying, sketches, tailor requests.
+- **Waiting on Ayesha:** billing on the Gemini key. A real call returned 429 with free plan limit 0 for `gemini-3.1-flash-image`. No picture has been made and nothing was spent.
+- Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
+- `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
+
+## Evidence
+- Server: full test suite passes (103 tests, emulators, no real Gemini). Ruff and mypy clean.
+- Website: tsc, build pass; eslint 0 errors, 3 warnings. Browser tests: 13 of 13 pass against the running demo in sample mode. No sideways scrolling at 390 px on ten main screens.
+
+## Next
+1. After billing: set `GEMINI_MOCK=false`, make one avatar and two try-ons, check them, tune the prompts.
+2. Rehearse the demo on the PC that will be used.
+3. After the open house: T4.1 size chart source, T5.3/T6.4 picture checks, T5.4 ratings, T9.2/T9.3 similar items, Gate A checklist.
+
+## Known limits
+- Picture requests wait for the answer; there is no job worker. The old jobs endpoint faked success and was removed.
+- The size chart is a general one. Face detection uses OpenCV.
+- Git commits are local only; push needs Ayesha's word.
+
+---
+Older notes, kept for history. Where they differ from the above, the above is right.
+
 # Progress - CP-010 (2026-12-25)
 
 ## Current position

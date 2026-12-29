@@ -375,7 +375,7 @@ export default function ThriftPage() {
           <StorefrontHeading
             eyebrow="Sustainable Fashion"
             title="Thrift Marketplace"
-            subtitle="Real pre-loved listings from the MODANO community — condition, size, price and seller shown from persisted data."
+            subtitle="Pre-loved pieces from the MODANO community. Try one on, then pay with your wallet."
           />
           <div className="flex gap-2 rounded-xl border border-[#e8e2d9] bg-white p-1">
             <button

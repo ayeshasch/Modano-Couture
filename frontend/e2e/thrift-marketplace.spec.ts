@@ -107,7 +107,7 @@ test("thrift marketplace: publish, edit, archive, public browse isolation", asyn
   await expect(page.getByText(title)).toBeVisible();
 
   // Condition filter hides it; reload keeps the filter.
-  await page.fill('input[id="thrift-search"]', "");
+  await page.fill('input[id="thrift-search"]', title);
   await page.getByLabel("Condition").selectOption("good");
   const conditionPromise = page.waitForResponse(
     (response) =>
