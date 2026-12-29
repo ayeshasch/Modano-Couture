@@ -7,6 +7,7 @@ interface Props {
   hips?: number;
   frameMode?: "women" | "men" | "neutral";
   imageSrc?: string | null;
+  isSample?: boolean;
   loading?: boolean;
 }
 
@@ -16,6 +17,7 @@ export default function MannequinPreview({
   hips = 92,
   frameMode = "neutral",
   imageSrc = null,
+  isSample = false,
   loading = false,
 }: Props) {
   const defaultMannequin =
@@ -25,7 +27,7 @@ export default function MannequinPreview({
     <div className="rounded-2xl border border-[#E7E3DC] bg-white p-5 flex flex-col items-center min-h-[600px]">
       <div className="self-start mb-4">
         <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wide text-[#5C7A4E] bg-[#9CAF88]/15 rounded-full px-3 py-1">
-          Interactive preview
+          {!imageSrc ? "Example mannequin" : isSample ? "Sample, not AI" : "Your AI avatar"}
         </span>
       </div>
 

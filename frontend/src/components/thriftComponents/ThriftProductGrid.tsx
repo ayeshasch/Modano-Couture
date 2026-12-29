@@ -7,12 +7,14 @@ export default function ThriftProductGrid({
   hasFilters,
   onResetFilters,
   onBuy,
+  ownUid,
 }: {
   listings: ThriftListing[];
   total: number;
   hasFilters: boolean;
   onResetFilters: () => void;
-  onBuy?: (id: string) => void;
+  onBuy?: (listing: ThriftListing) => void;
+  ownUid?: string;
 }) {
   return (
     <div>
@@ -44,7 +46,7 @@ export default function ThriftProductGrid({
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           {listings.map((listing) => (
-            <ThriftProductCard key={listing.id} listing={listing} onBuy={onBuy} />
+            <ThriftProductCard key={listing.id} listing={listing} onBuy={onBuy} isOwn={listing.seller_id === ownUid} />
           ))}
         </div>
       )}

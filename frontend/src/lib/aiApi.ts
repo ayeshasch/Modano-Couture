@@ -1,0 +1,124 @@
+import { api } from "@/config/ApiConfig";
+
+export type GarmentSource = "product" | "thrift" | "wardrobe";
+export type AvatarFrame = "women" | "men" | "neutral";
+
+export interface AiImage {
+  id: string;
+  kind: "avatar" | "tryon";
+  title: string;
+  url: string;
+  is_sample: boolean;
+  garment_source: GarmentSource | null;
+  garment_id: string | null;
+  created_at: string;
+  reused: boolean;
+}
+
+export interface AiStatus {
+  avatar_live: boolean;
+  tryon_live: boolean;
+}
+
+export interface AvatarPayload {
+  photo_id: string;
+  frame: AvatarFrame;
+  height_cm: number;
+  chest_cm: number;
+  waist_cm: number;
+  hips_cm: number;
+  adult_confirmed: boolean;
+  regenerate?: boolean;
+}
+
+export interface TryOnPayload {
+  photo_id?: string;
+  avatar_id?: string;
+  garment_source: GarmentSource;
+  garment_id: string;
+  adult_confirmed: boolean;
+  regenerate?: boolean;
+}
+
+export interface StylistItem {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  price_minor: number;
+  image_url: string;
+  colours: string[];
+  sizes: string[];
+  reason: string;
+}
+
+export interface StylistReply {
+  advice: string;
+  items: StylistItem[];
+  budget_minor: number | null;
+  used_palette: boolean;
+}
+
+export interface DesignSketch {
+  title: string;
+  category: string;
+  colours: { name: string; hex: string }[];
+  fabric: string;
+  fit: string;
+  notes: string;
+  image_data_url: string;
+}
+
+export interface SizeAdvice {
+  recommended_size: string | null;
+  fit_note: string;
+  chart_note: string;
+  confidence: number;
+  missing_measurements: string[];
+}
+
+export async function getAiStatus(): Promise<AiStatus> {
+  return (await api.get<AiStatus>("/ai/status")).data;
+}
+
+// A picture can take over a minute, so these two wait longer than other calls.
+const SLOW = { timeout: 150_000 };
+
+export async function createAvatar(payload: AvatarPayload): Promise<AiImage> {
+  return (await api.post<AiImage>("/avatar", payload, SLOW)).data;
+}
+
+export async function createTryOn(payload: TryOnPayload): Promise<AiImage> {
+  return (await api.post<AiImage>("/tryon", payload, SLOW)).data;
+}
+
+export async function listAiImages(kind?: "avatar" | "tryon"): Promise<AiImage[]> {
+  return (await api.get<{ items: AiImage[] }>("/ai-images", { params: { kind } })).data.items;
+}
+
+export async function deleteAiImage(id: string): Promise<void> {
+  await api.delete(`/ai-images/${encodeURIComponent(id)}`);
+}
+
+export async function askStylist(message: string): Promise<StylistReply> {
+  return (await api.post<StylistReply>("/stylist", { message })).data;
+}
+
+export async function sketchDesign(prompt: string): Promise<DesignSketch> {
+  return (await api.post<DesignSketch>("/design/generate", { prompt })).data;
+}
+
+export async function getSizeAdvice(
+  productId: string,
+  fitType: "slim" | "regular" | "relaxed" = "regular",
+): Promise<SizeAdvice> {
+  return (
+    await api.get<SizeAdvice>("/size-recommendation", {
+      params: { product_id: productId, fit_type: fitType },
+    })
+  ).data;
+}
+
+export function tryOnLink(source: GarmentSource, id: string): string {
+  return `/try-on?source=${source}&id=${encodeURIComponent(id)}`;
+}

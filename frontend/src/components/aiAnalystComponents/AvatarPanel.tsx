@@ -1,77 +1,58 @@
-// components/aiAnalystComponents/AvatarPanel.tsx
 "use client";
 
-import { useRef } from "react";
-import { Plus, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Loader2, Shirt } from "lucide-react";
+import { listAiImages, type AiImage } from "@/lib/aiApi";
 
-interface AvatarPanelProps {
-  photoUrl: string | null;
-  onUpload: (file: File) => void;
-  triedOutfits: string[];
-}
+/** Shows the latest look, so advice and try-on sit side by side. */
+export default function AvatarPanel() {
+  const [looks, setLooks] = useState<AiImage[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
-export default function AvatarPanel({ photoUrl, onUpload, triedOutfits }: AvatarPanelProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) onUpload(file);
-  };
+  useEffect(() => {
+    let cancelled = false;
+    listAiImages()
+      .then((items) => {
+        if (!cancelled) setLooks(items);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
+  const latest = looks?.[0];
   return (
-    <section className="flex flex-col rounded-2xl border border-[#E7E3DC] bg-white min-h-[420px] md:min-h-[600px]">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-[#E7E3DC]">
-        <div>
-          <h2 className="text-[14px] font-bold text-[#000000]">Your avatar</h2>
-          <p className="text-[11px] text-[#9B9690] mt-0.5">
-            {photoUrl ? "Outfit applied" : "No outfit applied yet"}
-          </p>
-        </div>
-        <button
-          onClick={() => inputRef.current?.click()}
-          className="flex items-center gap-1.5 rounded-full border border-[#E7E3DC] px-3 py-1.5 text-[11px] font-medium text-[#6A6A66] transition-colors hover:border-[#9CAF88] hover:text-[#5C7A4E]"
-        >
-          <Upload className="h-3 w-3" /> Upload
-        </button>
-        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
-      </div>
-
-      <div className="flex-1 p-5">
-        {photoUrl ? (
-          <img src={photoUrl} alt="Your avatar" className="h-[320px] md:h-[500px] w-full rounded-xl object-contain" />
+    <section className="flex flex-col rounded-2xl border border-[#E7E3DC] bg-white p-5">
+      <h2 className="font-serif text-[19px] font-medium text-[#1E1E1E]">Your latest look</h2>
+      <div className="my-4 flex min-h-[260px] flex-1 items-center justify-center overflow-hidden rounded-xl bg-[#F3EFE8]">
+        {latest ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={latest.url} alt={latest.title} className="max-h-[430px] w-full object-contain" />
+        ) : looks === null && !failed ? (
+          <Loader2 className="h-5 w-5 animate-spin text-[#6A6A66]" />
         ) : (
-          <button
-            onClick={() => inputRef.current?.click()}
-            className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-[#9CAF8820] text-center"
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#5C7A4E] border border-[#E7E3DC]">
-              <Plus className="h-4 w-4" />
-            </span>
-            <span className="text-[13px] font-bold text-[#000000]">Add your photo</span>
-            <span className="max-w-[200px] text-[11px] leading-relaxed text-[#9B9690]">
-              Upload a full-length photo and I&apos;ll style outfits onto it as we chat.
-            </span>
-          </button>
-        )}
-      </div>
-
-      <div className="border-t border-[#E7E3DC] px-5 py-3">
-        <p className="text-[10px] font-medium uppercase tracking-wide text-[#9B9690] mb-2">
-          Tried outfits
-        </p>
-        {triedOutfits.length === 0 ? (
-          <p className="text-[11px] text-[#9B9690]">Items you try on appear here</p>
-        ) : (
-          <div className="flex gap-2 overflow-x-auto">
-            {triedOutfits.map((item, i) => (
-              <div
-                key={i}
-                title={item}
-                className="h-12 w-12 flex-shrink-0 rounded-lg bg-[#9CAF88]/15 border border-[#E7E3DC]"
-              />
-            ))}
+          <div className="px-6 text-center text-[12.5px] leading-relaxed text-[#6A6A66]">
+            <Shirt className="mx-auto mb-3 h-8 w-8 text-[#B9B3AB]" />
+            {failed ? "Your looks could not be loaded." : "Pick a suggestion and press Try on to see it on you."}
           </div>
         )}
       </div>
+      {latest && (
+        <p className="mb-3 text-[12px] text-[#6A6A66]">
+          {latest.title}
+          {latest.is_sample ? " (sample, not AI)" : ""}
+        </p>
+      )}
+      <Link
+        href="/try-on"
+        className="rounded-xl bg-[#3D4A35] py-2.5 text-center text-[12.5px] font-semibold text-white hover:bg-[#2f3a29]"
+      >
+        Open virtual try-on
+      </Link>
     </section>
   );
 }

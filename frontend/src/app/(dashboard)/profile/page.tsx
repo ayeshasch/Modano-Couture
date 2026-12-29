@@ -6,8 +6,8 @@ import ProfileIdentityForm from "@/components/profileComponents/ProfileIdentityF
 import ProfileDangerZone from "@/components/profileComponents/ProfileDangerZone";
 import ProfilePasswordSection from "@/components/profileComponents/ProfilePasswordSection";
 import ProfileCouturePreferences from "@/components/profileComponents/ProfileCouturePreferences";
-import ProfileStylingCTA from "@/components/profileComponents/ProfileStylingCTA";
-import { User, Lock, Sparkles, Wand2 } from "lucide-react";
+import ProfileMeasurements from "@/components/profileComponents/ProfileMeasurements";
+import { User, Lock, Sparkles, Ruler } from "lucide-react";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   fetchProfile,
@@ -29,7 +29,7 @@ const TABS = [
   { id: "personal", label: "Personal details", desc: "Update your name and public information", icon: User },
   { id: "password", label: "Change password", desc: "Update your password to keep your account secure", icon: Lock },
   { id: "preferences", label: "Couture preferences", desc: "Style categories that define your wardrobe aesthetic", icon: Sparkles },
-  { id: "style", label: "Style profile", desc: "Regenerate your digital mannequin and colour science match", icon: Wand2 },
+  { id: "measurements", label: "Measurements", desc: "For size advice, your avatar and tailoring", icon: Ruler },
 ];
 
 export default function ProfilePage() {
@@ -104,15 +104,6 @@ export default function ProfilePage() {
                   {getUserInitials(user)}
                 </div>
               )}
-              <button
-                type="button"
-                title="Profile photo upload is available from the Avatar page"
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#9CAF88] border-2 border-white flex items-center justify-center hover:bg-[#86A073] transition-colors"
-              >
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
-                  <path d="M11 2.5L13.5 5M2 14l1.5-4L11 2.5 13.5 5 6 12.5 2 14z" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
             </div>
             <p className="text-[13.5px] font-bold text-[#000000] tracking-[-0.01em]">{displayName}</p>
             <p className="text-[10.5px] text-[#9B9690] mt-0.5">{handle}</p>
@@ -196,7 +187,17 @@ export default function ProfilePage() {
                 />
               )
             )}
-            {active === "style" && <ProfileStylingCTA />}
+            {active === "measurements" && (
+              loadingProfile ? (
+                <p className="py-2 text-[12.5px] text-[#9B9690]">Loading your measurements…</p>
+              ) : (
+                <ProfileMeasurements
+                  profile={profile}
+                  profileError={profileError}
+                  onSaved={handleProfileSaved}
+                />
+              )
+            )}
           </div>
         </div>
       </div>

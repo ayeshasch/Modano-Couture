@@ -34,3 +34,12 @@ export async function uploadPhoto(file: File): Promise<PhotoResponse> {
   const response = await API.post<PhotoResponse>("/photos", formData);
   return response.data;
 }
+
+export async function listPhotos(): Promise<PhotoResponse[]> {
+  const response = await API.get<{ items: PhotoResponse[] }>("/photos");
+  return response.data.items;
+}
+
+export async function deletePhoto(id: string): Promise<void> {
+  await API.delete(`/photos/${encodeURIComponent(id)}`);
+}

@@ -14,7 +14,9 @@ import {
   Wallet,
   Scissors,
   LogOut,
+  ShoppingCart,
   Sparkles,
+  WandSparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useUIStore } from "@/store/sidebar.store";
@@ -25,16 +27,18 @@ type NavItem = { path: string; label: string; icon: LucideIcon };
 const mainNav: NavItem[] = [
   { path: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { path: "/avatar", label: "Avatar Studio", icon: User2 },
+  { path: "/try-on", label: "Virtual Try-On", icon: WandSparkles },
   { path: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { path: "/color-palette", label: "Colour Palette", icon: Palette },
   { path: "/ai-personal-stylist", label: "AI Stylist", icon: MessageCircle },
 ];
 
 const storeNav: NavItem[] = [
-  { path: "/brands", label: "Catalog", icon: ShoppingBag },
+  { path: "/brands", label: "Shop", icon: ShoppingBag },
   { path: "/seller", label: "Seller Studio", icon: Store },
   { path: "/thrift", label: "Thrift Archive", icon: Recycle },
   { path: "/tailor", label: "Bespoke Tailor", icon: Scissors },
+  { path: "/cart", label: "Cart", icon: ShoppingCart },
   { path: "/wallet", label: "Wallet", icon: Wallet },
 ];
 
@@ -149,7 +153,7 @@ export default function Sidebar() {
           <NavList items={mainNav} pathname={pathname} onNav={handleNav} />
 
           <p className="mb-2 mt-6 px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9CAF88]/80">
-            Boutique &amp; Ledger
+            Shop
           </p>
           <NavList items={storeNav} pathname={pathname} onNav={handleNav} />
         </nav>

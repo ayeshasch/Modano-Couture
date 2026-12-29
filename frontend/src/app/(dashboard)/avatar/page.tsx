@@ -3,93 +3,104 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Loader2, RefreshCw, Save, Shirt, Sparkles, Trash2 } from "lucide-react";
 import FaceScanCard from "@/components/avatarComponents/FaceScanCard";
-import ProportionStatus from "@/components/avatarComponents/ProportionStatus";
 import MannequinPreview from "@/components/avatarComponents/MannequinPreview";
-import TailoringMetrics from "@/components/avatarComponents/TailoringMetrics";
-import { api, getApiErrorMessage } from "@/config/ApiConfig";
-import { fetchProfile, type ProfileResponse } from "@/lib/profileApi";
+import ProportionStatus from "@/components/avatarComponents/ProportionStatus";
+import TailoringMetrics, { type BodyMetrics } from "@/components/avatarComponents/TailoringMetrics";
+import AdultCheck from "@/components/studio/AdultCheck";
+import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
+import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
+  createAvatar,
+  deleteAiImage,
+  getAiStatus,
+  listAiImages,
+  type AiImage,
+  type AvatarFrame,
+} from "@/lib/aiApi";
+import {
+  deletePhoto,
+  listPhotos,
   uploadPhoto,
   validatePhotoFile,
   type PhotoResponse,
 } from "@/lib/photoApi";
+import {
+  buildProfileUpdatePayload,
+  fetchProfile,
+  saveProfile,
+  type ProfileResponse,
+} from "@/lib/profileApi";
 
-const DEFAULTS = { height: 165, bust: 86, waist: 68, hips: 92 };
+const DEFAULTS: BodyMetrics = { height: 165, bust: 86, waist: 68, hips: 92 };
+const FRAME_FOR = { feminine: "women", masculine: "men" } as const;
 
 export default function AvatarPage() {
   const [metrics, setMetrics] = useState(DEFAULTS);
-  const [frameMode, setFrameMode] = useState<"women" | "men" | "neutral">("neutral");
+  const [frame, setFrame] = useState<AvatarFrame>("neutral");
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
-  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [live, setLive] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [photo, setPhoto] = useState<PhotoResponse | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [avatarImage, setAvatarImage] = useState<string | null>(null);
-  const [generatingAvatar, setGeneratingAvatar] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
 
-  async function handleGenerateAvatar() {
-    setAvatarError(null);
-    setGeneratingAvatar(true);
-    try {
-      const notes = `${frameMode} full-body fashion avatar, height ${metrics.height} cm, chest/bust ${metrics.bust} cm, waist ${metrics.waist} cm, hips ${metrics.hips} cm, neutral studio background, photorealistic`;
-      const res = await api.post<{
-        image_base64: string | null;
-        mime_type?: string;
-        note?: string;
-      }>("/avatar", { notes });
-      if (res.data.image_base64) {
-        const mime = res.data.mime_type || "image/png";
-        setAvatarImage(`data:${mime};base64,${res.data.image_base64}`);
-      } else {
-        setAvatarError(res.data.note || "No image returned by AI.");
-      }
-    } catch (err) {
-      setAvatarError(getApiErrorMessage(err, "Could not generate avatar."));
-      throw err;
-    } finally {
-      setGeneratingAvatar(false);
-    }
-  }
+  const [adult, setAdult] = useState(false);
+  const [avatar, setAvatar] = useState<AiImage | null>(null);
+  const [history, setHistory] = useState<AiImage[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetchProfile()
-      .then((loaded) => {
+    Promise.all([fetchProfile(), listPhotos(), listAiImages("avatar"), getAiStatus()])
+      .then(([prof, photos, avatars, status]) => {
         if (cancelled) return;
-        setProfile(loaded);
-        setProfileLoaded(true);
+        setProfile(prof);
+        setPhoto(photos[0] ?? null);
+        setHistory(avatars);
+        setAvatar(avatars[0] ?? null);
+        setLive(status.avatar_live);
+        setMetrics({
+          height: Math.round(prof.height_cm ?? DEFAULTS.height),
+          bust: Math.round(prof.chest_cm ?? DEFAULTS.bust),
+          waist: Math.round(prof.waist_cm ?? DEFAULTS.waist),
+          hips: Math.round(prof.hips_cm ?? DEFAULTS.hips),
+        });
+        if (prof.gender_presentation === "feminine" || prof.gender_presentation === "masculine") {
+          setFrame(FRAME_FOR[prof.gender_presentation]);
+        }
+        setLoadError("");
       })
-      .catch(() => {
-        if (cancelled) return;
-        setProfileLoaded(true);
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(getApiErrorMessage(err, "Could not open the avatar studio."));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   async function handleUpload(file: File) {
-    setUploadError(null);
-
-    if (profileLoaded && profile && !profile.consent_photo_processing) {
-      setUploadError(
-        "Enable photo processing consent in Profile > Couture preferences before uploading a photo.",
-      );
+    if (profile && !profile.consent_photo_processing) {
+      setUploadError("Enable photo processing consent before uploading a photo.");
       return;
     }
-
     const problem = validatePhotoFile(file);
-    if (problem) {
-      setUploadError(problem);
-      return;
-    }
-
+    setUploadError(problem);
+    if (problem) return;
     setUploading(true);
     try {
-      const saved = await uploadPhoto(file);
-      setPhoto(saved);
+      setPhoto(await uploadPhoto(file));
+      setAdult(false);
     } catch (err) {
       setUploadError(getApiErrorMessage(err, "Could not upload your photo."));
     } finally {
@@ -97,33 +108,127 @@ export default function AvatarPage() {
     }
   }
 
-  const ratio = parseFloat((metrics.hips / metrics.waist).toFixed(1));
-  const fitType = ratio >= 1.4 ? "CURVY" : ratio >= 1.2 ? "BALANCED" : "SLIM FLAT";
-  const consentKnown = profileLoaded && profile !== null;
-  const hasConsent = Boolean(profile?.consent_photo_processing);
+  async function handleDeletePhoto() {
+    if (!photo) return;
+    setUploadError(null);
+    try {
+      await deletePhoto(photo.id);
+      setPhoto((await listPhotos())[0] ?? null);
+      setAdult(false);
+    } catch (err) {
+      setUploadError(getApiErrorMessage(err, "Could not delete the photo."));
+    }
+  }
+
+  async function handleGenerate(regenerate = false) {
+    if (!photo || generating) return;
+    setGenerating(true);
+    setError("");
+    try {
+      const made = await createAvatar({
+        photo_id: photo.id,
+        frame,
+        height_cm: metrics.height,
+        chest_cm: metrics.bust,
+        waist_cm: metrics.waist,
+        hips_cm: metrics.hips,
+        adult_confirmed: adult,
+        regenerate,
+      });
+      setAvatar(made);
+      setHistory((current) => [made, ...current.filter((item) => item.id !== made.id)]);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not make your avatar. Please try again."));
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function handleDeleteAvatar(id: string) {
+    setError("");
+    try {
+      await deleteAiImage(id);
+      const left = history.filter((item) => item.id !== id);
+      setHistory(left);
+      setAvatar((current) => (current?.id === id ? (left[0] ?? null) : current));
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not delete that avatar."));
+    }
+  }
+
+  async function handleSaveMetrics() {
+    if (!profile) return;
+    setSaving(true);
+    setError("");
+    try {
+      setProfile(
+        await saveProfile(
+          buildProfileUpdatePayload(profile, {
+            height_value: metrics.height,
+            height_unit: "cm",
+            chest_cm: metrics.bust,
+            waist_cm: metrics.waist,
+            hips_cm: metrics.hips,
+          }),
+        ),
+      );
+      setSaved(true);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not save your measurements."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading || loadError || !profile) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-[#6A6A66] sm:px-8">
+        {loading ? (
+          <p className="flex items-center gap-2.5">
+            <Loader2 className="h-4 w-4 animate-spin" /> Opening the avatar studio…
+          </p>
+        ) : (
+          <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700">
+            <p>{loadError || "Could not open the avatar studio."}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadKey((key) => key + 1);
+              }}
+              className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-[12px] font-semibold"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  const ratio = Number((metrics.hips / metrics.waist).toFixed(1));
+  const missing = !photo ? "Upload your photo first" : !adult ? "Tick the box to continue" : "";
 
   return (
-    <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 pb-16 sm:px-8 sm:py-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5E0D7] bg-white/95 px-5 py-3.5 shadow-[0_4px_20px_rgba(30,30,30,0.04)]">
+    <main className="mx-auto max-w-6xl min-h-screen px-4 py-7 pb-16 sm:px-8">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6A6A66]">
-            Avatar Frame &amp; Proportions
-          </p>
-          <p className="text-[12px] text-[#9B9690]">
-            Select men&apos;s, women&apos;s, or neutral tailoring proportions for your fitting avatar.
+          <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">
+            Avatar studio
+          </h1>
+          <p className="mt-1 text-[13px] text-[#6A6A66]">
+            Turn one photo and your measurements into a fitting avatar.
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5" role="group" aria-label="Avatar frame">
           {(["women", "men", "neutral"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
-              onClick={() => {
-                setFrameMode(mode);
-                setAvatarImage(null);
-              }}
+              aria-pressed={frame === mode}
+              onClick={() => setFrame(mode)}
               className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                frameMode === mode
+                frame === mode
                   ? "bg-[#3D4A35] text-[#FAF8F4]"
                   : "border border-[#E5E0D7] bg-white text-[#6A6A66] hover:bg-[#FAF8F4]"
               }`}
@@ -132,82 +237,163 @@ export default function AvatarPage() {
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
-      {/* Mobile: stack all. Desktop: 3-col fixed layout */}
-      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[260px_1fr_300px] xl:items-start">
-
-        {/* Left col */}
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[270px_1fr_300px] xl:items-start">
         <div className="flex flex-col gap-4">
+          {!profile.consent_photo_processing && (
+            <PhotoConsentNotice
+              profile={profile}
+              onAllowed={(updated) => {
+                setProfile(updated);
+                setUploadError(null);
+              }}
+            />
+          )}
           <FaceScanCard
-            onUpload={(file) => { void handleUpload(file); }}
+            onUpload={(file) => {
+              void handleUpload(file);
+            }}
             uploading={uploading}
             uploadedName={photo ? `${photo.width} x ${photo.height} photo uploaded` : null}
             error={uploadError}
           />
-
-          {consentKnown && !hasConsent && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-800">
-              Photo processing consent is off.{" "}
-              <Link href="/profile" className="font-bold underline">
-                Open Profile
-              </Link>{" "}
-              and enable it under Couture preferences before uploading a photo.
-            </div>
-          )}
-
           {photo && (
             <div className="rounded-2xl border border-[#E7E3DC] bg-white p-4">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h2 className="text-[12.5px] font-bold text-[#000000]">Your uploaded photo</h2>
-                <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#5C7A4E]">
-                  Private
-                </span>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-[12.5px] font-bold text-[#000000]">Your photo</h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleDeletePhoto();
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6A6A66] hover:text-red-600"
+                >
+                  <Trash2 className="h-3 w-3" /> Delete photo
+                </button>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={photo.url}
                 alt="Uploaded profile photo"
-                className="w-full max-h-56 rounded-xl object-cover border border-[#E7E3DC]"
+                className="max-h-56 w-full rounded-xl border border-[#E7E3DC] object-contain"
               />
-              <p className="text-[10px] text-[#9B9690] leading-relaxed mt-2">
-                Metadata removed on upload. This signed preview link is private and expires automatically.
-              </p>
             </div>
           )}
-
-          <ProportionStatus
-            fitType={fitType}
-            ratio={ratio}
-            bust={metrics.bust}
-            waist={metrics.waist}
-            hips={metrics.hips}
-          />
         </div>
 
-        {/* Center - mannequin / generated AI avatar */}
         <div className="flex flex-col gap-3">
-          {avatarError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[12px] text-red-700">
-              {avatarError}
+          {error && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[12px] text-red-700">
+              {error}
             </div>
           )}
           <MannequinPreview
             bust={metrics.bust}
             waist={metrics.waist}
             hips={metrics.hips}
-            frameMode={frameMode}
-            imageSrc={avatarImage}
-            loading={generatingAvatar}
+            frameMode={frame}
+            imageSrc={avatar?.url ?? null}
+            isSample={avatar?.is_sample ?? false}
+            loading={generating}
           />
+          {avatar && !generating && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleGenerate(true);
+                }}
+                disabled={Boolean(missing)}
+                title={missing || undefined}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E3DC] bg-white py-3 text-[12.5px] font-semibold text-[#3D4A35] hover:bg-[#FAF8F4] disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Make a new one
+              </button>
+              <Link
+                href="/try-on"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3D4A35] py-3 text-[12.5px] font-semibold text-white hover:bg-[#2f3a29]"
+              >
+                <Shirt className="h-3.5 w-3.5" /> Try clothes on <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
+          {history.length > 0 && (
+            <ul className="flex gap-2.5 overflow-x-auto pb-1" aria-label="Your avatars">
+              {history.slice(0, 8).map((item) => (
+                <li key={item.id} className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAvatar(item)}
+                    aria-label="Show this avatar"
+                    aria-pressed={avatar?.id === item.id}
+                    className={`block h-24 w-[72px] overflow-hidden rounded-lg border-2 ${
+                      avatar?.id === item.id ? "border-[#3D4A35]" : "border-[#E7E3DC]"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.url} alt="" className="h-full w-full object-cover" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleDeleteAvatar(item.id);
+                    }}
+                    aria-label="Delete this avatar"
+                    className="absolute right-1 top-1 rounded-md bg-white/90 p-1 text-[#6A6A66] hover:text-red-600"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
-        {/* Right col */}
-        <TailoringMetrics
-          onChange={setMetrics}
-          onGenerate={handleGenerateAvatar}
-          generating={generatingAvatar}
-        />
+        <div className="flex flex-col gap-4">
+          <TailoringMetrics
+            value={metrics}
+            onChange={(next) => {
+              setMetrics(next);
+              setSaved(false);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              void handleSaveMetrics();
+            }}
+            disabled={saving || saved}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E3DC] bg-white py-2.5 text-[12px] font-semibold text-[#3D4A35] hover:bg-[#FAF8F4] disabled:opacity-60"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saved ? "Measurements saved" : saving ? "Saving…" : "Save measurements for size advice"}
+          </button>
+          {photo && <AdultCheck checked={adult} onChange={setAdult} />}
+          <button
+            type="button"
+            onClick={() => {
+              void handleGenerate();
+            }}
+            disabled={Boolean(missing) || generating}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3D4A35] py-3.5 text-[13.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:cursor-not-allowed disabled:bg-[#B9BFB0]"
+          >
+            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {generating ? "Making your avatar…" : missing || "Create my avatar"}
+          </button>
+          {!live && (
+            <p className="text-[11.5px] leading-relaxed text-[#6A6A66]">
+              Live AI is switched off, so you will see a labelled sample instead of an AI avatar.
+            </p>
+          )}
+          <ProportionStatus
+            fitType={ratio >= 1.4 ? "Curvy" : ratio >= 1.2 ? "Balanced" : "Straight"}
+            ratio={ratio}
+            bust={metrics.bust}
+            waist={metrics.waist}
+            hips={metrics.hips}
+          />
+        </div>
       </div>
     </main>
   );

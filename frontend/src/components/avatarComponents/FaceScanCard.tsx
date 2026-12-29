@@ -31,10 +31,10 @@ export default function FaceScanCard({
     <div className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
       <div className="flex items-center gap-2 mb-2">
         <ScanFace className="h-4 w-4 text-[#9CAF88]" />
-        <h2 className="text-[14px] font-bold text-[#000000]">Face scanning</h2>
+        <h2 className="text-[14px] font-bold text-[#000000]">Your photo</h2>
       </div>
       <p className="text-[11.5px] text-[#9B9690] leading-relaxed mb-3">
-        Upload a selfie or full-body portrait for colour analysis. Photos are checked, stripped of location metadata and kept private.
+        A clear photo from head to knees works best. Location details are removed and it stays private to you.
       </p>
 
       <button

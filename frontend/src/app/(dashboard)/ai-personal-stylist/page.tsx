@@ -1,71 +1,61 @@
 // app/ai-personal-stylist/page.tsx
 "use client";
 
-import AvatarPanel from "@/components/aiAnalystComponents/AvatarPanel";
-import { Message } from "@/components/aiAnalystComponents/ChatMessage";
-import ChatPanel from "@/components/aiAnalystComponents/ChatPanel";
-import { api, getApiErrorMessage } from "@/config/ApiConfig";
 import { useState } from "react";
+import AvatarPanel from "@/components/aiAnalystComponents/AvatarPanel";
+import type { Message } from "@/components/aiAnalystComponents/ChatMessage";
+import ChatPanel from "@/components/aiAnalystComponents/ChatPanel";
+import { getApiErrorMessage } from "@/config/ApiConfig";
+import { askStylist } from "@/lib/aiApi";
 
-const SUGGESTIONS = ["sage wrap dress", "linen blazer", "white sneakers", "cream silk top"];
-
-const INITIAL_MESSAGES: Message[] = [
-  {
-    id: "welcome",
-    role: "stylist",
-    time: "Now",
-    text: `Hi! Tell me what you're looking for — like "olive linen kurta" or "formal evening dress" — and I'll search MODANO's catalog using Gemini RAG and recommend real items.`,
-  },
+const SUGGESTIONS = [
+  "Formal dress in my colours",
+  "Casual outfit under PKR 8000",
+  "Modano exclusive prints",
+  "Smart blazer for work",
 ];
 
-export default function AIFashionStylistPage() {
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [triedOutfits, setTriedOutfits] = useState<string[]>([]);
-  const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
+const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-  const handleUpload = (file: File) => setPhotoUrl(URL.createObjectURL(file));
+export default function AIFashionStylistPage() {
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "welcome",
+      role: "stylist",
+      time: "now",
+      text: "Tell me the occasion, colour or budget. I will pick pieces from the Modano shop, using your saved colours when you ask for them.",
+    },
+  ]);
+  const [thinking, setThinking] = useState(false);
 
   const handleSend = async (text: string) => {
-    const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    setMessages((p) => [...p, { id: `${Date.now()}-user`, role: "user", time, text }]);
-
+    if (thinking) return;
+    setThinking(true);
+    const add = (message: Omit<Message, "id" | "time">) =>
+      setMessages((current) => [...current, { ...message, id: crypto.randomUUID(), time: clock() }]);
+    add({ role: "user", text });
     try {
-      const res = await api.post<{
-        advice: string;
-        model?: string;
-        items?: Array<{ name?: string; brand?: string; price_minor?: number }>;
-      }>("/stylist", { message: text });
-
-      const replyTime = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      setMessages((p) => [
-        ...p,
-        {
-          id: `${Date.now()}-stylist`,
-          role: "stylist",
-          time: replyTime,
-          text: res.data.advice,
-        },
-      ]);
-      setTriedOutfits((p) => [...p, text]);
+      const reply = await askStylist(text);
+      add({ role: "stylist", text: reply.advice, items: reply.items });
     } catch (err) {
-      const replyTime = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      setMessages((p) => [
-        ...p,
-        {
-          id: `${Date.now()}-stylist-err`,
-          role: "stylist",
-          time: replyTime,
-          text: `Stylist error: ${getApiErrorMessage(err, "Could not reach AI stylist.")}`,
-        },
-      ]);
+      add({ role: "stylist", text: getApiErrorMessage(err, "I could not answer that. Please try again.") });
+    } finally {
+      setThinking(false);
     }
   };
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 py-7 pb-16 sm:px-9">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[340px_1fr] md:h-[640px]">
-        <AvatarPanel photoUrl={photoUrl} onUpload={handleUpload} triedOutfits={triedOutfits} />
-        <ChatPanel messages={messages} suggestions={SUGGESTIONS} onSend={handleSend} />
+    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
+      <h1 className="mb-5 font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">
+        Personal stylist
+      </h1>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr] lg:items-start">
+        <div className="order-2 lg:order-1">
+          <AvatarPanel />
+        </div>
+        <div className="order-1 lg:order-2">
+          <ChatPanel messages={messages} suggestions={SUGGESTIONS} onSend={handleSend} thinking={thinking} />
+        </div>
       </div>
     </main>
   );

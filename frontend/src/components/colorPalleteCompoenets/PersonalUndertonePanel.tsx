@@ -1,56 +1,102 @@
-// components/colorPalleteCompoenets/PersonalUndertonePanel.tsx
 "use client";
 
-import { SeasonInfo } from "./seasonData";
-import { RefreshCw } from "lucide-react";
+import { useRef } from "react";
+import { Camera, Loader2, Upload } from "lucide-react";
+import type { ColourReading, PaletteResponse } from "@/lib/paletteApi";
+import type { PhotoResponse } from "@/lib/photoApi";
 
-export default function PersonalUndertonePanel({ data }: { data: SeasonInfo }) {
+/** The photo reading on the left of the colour page. */
+export default function PersonalUndertonePanel({
+  palette,
+  photo,
+  reading,
+  busy,
+  error,
+  onUpload,
+  onAnalyse,
+}: {
+  palette: PaletteResponse;
+  photo: PhotoResponse | null;
+  reading: ColourReading | null;
+  busy: boolean;
+  error: string;
+  onUpload: (file: File) => void;
+  onAnalyse: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rows: [string, string][] = [
+    ["Undertone", palette.undertone],
+    ["Contrast", palette.contrast],
+    ...(reading ? ([["Skin tone", reading.tone_bucket]] as [string, string][]) : []),
+  ];
+
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-[#E7E3DC] bg-white p-5">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B9690]">
-        Personal undertone analysis
-      </p>
-
       <div className="flex justify-center">
-        <img
-          src={data.avatarUrl}
-          alt="Profile"
-          className="h-24 w-24 rounded-full object-cover border border-[#E7E3DC]"
-        />
+        {photo ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={photo.url} alt="Your photo" className="h-32 w-32 rounded-full border border-[#E7E3DC] object-cover object-top" />
+        ) : (
+          <div className="flex h-32 w-32 items-center justify-center rounded-full bg-[#F3EFE8] text-[#B9B3AB]">
+            <Camera className="h-8 w-8" />
+          </div>
+        )}
       </div>
-
-      <div className="flex flex-col items-center text-center gap-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B9690]">
-          Your analysed season
-        </p>
-        <h2 className="text-[24px] font-bold text-[#000000] tracking-[-0.02em]">
-          {data.name}
-        </h2>
-        <div className="flex items-center gap-1.5 bg-[#EAF3DE] rounded-full px-3 py-1 mt-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#9CAF88]" />
-          <span className="text-[11px] font-bold text-[#3B6D11]">
-            {data.accuracy}% match
-          </span>
-        </div>
+      <div className="text-center">
+        <p className="text-[11.5px] text-[#6A6A66]">Your colour season</p>
+        <h2 className="font-serif text-[24px] font-medium text-[#1E1E1E]">{palette.season}</h2>
       </div>
-
-      <div className="bg-[#9CAF8820] rounded-xl p-3 flex flex-col gap-2">
-        {[
-          ["Skin undertone", data.undertone],
-          ["Contrast level", data.contrast],
-          ["Season type", data.seasonType],
-        ].map(([k, v]) => (
-          <div key={k} className="flex justify-between">
-            <span className="text-[11px] text-[#9B9690]">{k}</span>
-            <span className="text-[11px] font-semibold text-[#000000]">{v}</span>
+      <dl className="flex flex-col gap-2 rounded-xl bg-[#EEF1E9] p-3 text-[12px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between">
+            <dt className="text-[#6A6A66]">{label}</dt>
+            <dd className="font-semibold capitalize text-[#1E1E1E]">{value.replace(/_/g, " ")}</dd>
           </div>
         ))}
-      </div>
-
-      <button className="w-full bg-[#9CAF88] hover:bg-[#86A073] cursor-pointer text-white text-[11px] font-bold tracking-wide rounded-xl py-2.5 flex items-center justify-center gap-2 transition-colors">
-        <RefreshCw className="h-3.5 w-3.5" />
-        Recalculate palette
+        {reading && (
+          <div className="flex items-center justify-between">
+            <dt className="text-[#6A6A66]">Colour read</dt>
+            <dd className="h-4 w-8 rounded border border-black/10" style={{ background: reading.skin_hex }} />
+          </div>
+        )}
+      </dl>
+      {reading && <p className="text-[12px] leading-relaxed text-[#6A6A66]">{reading.guidance}</p>}
+      {error && (
+        <p role="alert" className="text-[12px] text-red-600">
+          {error}
+        </p>
+      )}
+      {photo && (
+        <button
+          type="button"
+          onClick={onAnalyse}
+          disabled={busy}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3D4A35] py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+          {busy ? "Reading your photo…" : "Find my colours from this photo"}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={busy}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E7E3DC] py-2.5 text-[12.5px] font-semibold text-[#3D4A35] hover:bg-[#FAF8F4]"
+      >
+        <Upload className="h-3.5 w-3.5" /> {photo ? "Use another photo" : "Add your photo"}
       </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png"
+        aria-label="Upload a photo for colours"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onUpload(file);
+          event.target.value = "";
+        }}
+      />
     </div>
   );
 }

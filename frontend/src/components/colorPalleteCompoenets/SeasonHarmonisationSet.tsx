@@ -2,18 +2,20 @@
 "use client";
 
 import { useState } from "react";
-import { SeasonInfo } from "./seasonData";
+import type { PaletteResponse } from "@/lib/paletteApi";
 
-export default function SeasonHarmonisationSet({ data }: { data: SeasonInfo }) {
+export default function SeasonHarmonisationSet({ palette }: { palette: PaletteResponse }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const sel = data.swatches.find((s) => s.hex === selected);
+  const swatches = [...palette.best_colours, ...palette.neutrals];
+  const sel = swatches.find((s) => s.hex === selected);
 
   const copy = () => {
     if (selected) {
-      navigator.clipboard.writeText(selected);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
+      void navigator.clipboard.writeText(selected).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1200);
+      });
     }
   };
 
@@ -22,20 +24,20 @@ export default function SeasonHarmonisationSet({ data }: { data: SeasonInfo }) {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B9690]">
-            Curated swatches
+            Your best colours
           </p>
           <h2 className="text-[16px] font-bold text-[#000000] tracking-[-0.01em]">
-            Season harmonisation set
+            Colours to wear
           </h2>
         </div>
         <div className="flex items-center gap-1.5 bg-[#EAF3DE] rounded-full px-3 py-1">
           <span className="h-1.5 w-1.5 rounded-full bg-[#9CAF88]" />
-          <span className="text-[10px] font-bold uppercase text-[#3B6D11]">{data.name}</span>
+          <span className="text-[10px] font-bold uppercase text-[#3B6D11]">{palette.season}</span>
         </div>
       </div>
 
       <div className="grid grid-cols-4 gap-2.5 bg-[#F7F5F1] rounded-xl p-3">
-        {data.swatches.map((s) => (
+        {swatches.map((s) => (
           <button
             key={s.hex}
             onClick={() => setSelected(s.hex === selected ? null : s.hex)}
@@ -51,8 +53,8 @@ export default function SeasonHarmonisationSet({ data }: { data: SeasonInfo }) {
                     : "inset 0 0 0 0.5px rgba(0,0,0,0.08)",
               }}
             />
-            <p className="text-[10px] font-semibold text-[#000000] text-center leading-tight">{s.name}</p>
-            <p className="text-[9px] text-[#9B9690]">{s.hex}</p>
+            <p className="text-[11px] font-semibold text-[#000000] text-center leading-tight">{s.name}</p>
+            <p className="text-[10px] text-[#9B9690]">{s.hex}</p>
           </button>
         ))}
       </div>
@@ -69,11 +71,11 @@ export default function SeasonHarmonisationSet({ data }: { data: SeasonInfo }) {
               onClick={copy}
               className="text-[11px] font-bold rounded-lg px-3 py-1.5 border border-[#E7E3DC] bg-white text-[#6A6A66] hover:border-[#9CAF88] hover:text-[#5C7A4E] transition-colors"
             >
-              {copied ? "Copied" : "Copy hex"}
+              {copied ? "Copied" : "Copy code"}
             </button>
           </>
         ) : (
-          <p className="text-[12px] text-[#9B9690]">Select a swatch to inspect</p>
+          <p className="text-[12px] text-[#9B9690]">Choose a colour to see it closer</p>
         )}
       </div>
     </div>

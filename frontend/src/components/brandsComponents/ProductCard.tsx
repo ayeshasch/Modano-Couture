@@ -1,5 +1,9 @@
 // ProductCard.tsx — compact premium product card
 
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import AddToCart from "./AddToCart";
+import { tryOnLink } from "@/lib/aiApi";
 import { formatPkrMinor, type CatalogProduct } from "@/lib/catalogApi";
 
 interface ProductCardProps {
@@ -10,41 +14,45 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <article
       data-testid={`product-card-${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e2d9] bg-white transition-all duration-200 hover:-translate-y-[2px] hover:border-[#9CAF88]/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e2d9] bg-white transition-all duration-200 hover:border-[#9CAF88]/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
     >
       {/* Image */}
-      <div className="relative h-[200px] overflow-hidden bg-[#f0ede8]">
+      <div className="relative h-[250px] overflow-hidden bg-[#F3EFE8]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={product.image_url}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          loading="lazy"
+          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
         />
-        {product.is_sample && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#3D5233] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white shadow-sm">
-            Sample product
+        {(product.is_exclusive || product.is_sample) && (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#3D5233] px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-sm">
+            {product.is_exclusive ? "Modano exclusive" : "Sample product"}
           </span>
         )}
-        <span className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#3D5233] shadow-sm backdrop-blur-sm">
-          {product.category}
-        </span>
+        <Link
+          href={tryOnLink("product", product.id)}
+          aria-label={`Try on ${product.name}`}
+          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#3D4A35] shadow-sm hover:bg-white"
+        >
+          <Sparkles className="h-3 w-3" /> Try on
+        </Link>
       </div>
       {/* Info */}
       <div className="flex flex-1 flex-col px-4 py-3.5">
-        <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9B9690]">
-          {product.brand}
+        <p className="mb-0.5 text-[11px] text-[#7d7871]">
+          {product.brand} · {product.category}
         </p>
-        <h3 className="mb-2 text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-[#1a2417]">
-          {product.name}
-        </h3>
+        <div className="mb-2 flex items-start justify-between gap-3">
+          <h3 className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[#1a2417]">
+            {product.name}
+          </h3>
+          <span className="shrink-0 text-[14px] font-bold tracking-tight text-[#1a2417]">
+            {formatPkrMinor(product.price_minor)}
+          </span>
+        </div>
 
-        <div className="mb-3 space-y-1 text-[11px] leading-relaxed text-[#6b6a64]">
-          <p>
-            Sizes: {product.sizes.join(" · ")} · Stock: {product.stock}
-          </p>
-          <p>
-            Seller: {product.seller_name} · {product.location}
-          </p>
+        <div className="mb-3 space-y-1 text-[11.5px] leading-relaxed text-[#6b6a64]">
           <p className="flex items-center gap-1.5">
             {product.colours.map((colour) => (
               <span
@@ -56,20 +64,18 @@ export default function ProductCard({ product }: ProductCardProps) {
             ))}
             <span>{product.colours.map((colour) => colour.name).join(", ")}</span>
           </p>
+          <p>
+            {product.stock} in stock · {product.location}
+          </p>
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2">
-          <span className="text-[15px] font-bold tracking-tight text-[#1a2417]">
-            {formatPkrMinor(product.price_minor)}
-          </span>
-          <button
-            type="button"
-            disabled
-            title="Cart checkout is not implemented yet"
-            className="cursor-not-allowed rounded-lg bg-[#9CAF88]/60 px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-white"
-          >
-            Add to Cart
-          </button>
+        <div className="mt-auto">
+          <AddToCart
+            productId={product.id}
+            name={product.name}
+            sizes={product.sizes}
+            soldOut={product.stock < 1}
+          />
         </div>
       </div>
     </article>

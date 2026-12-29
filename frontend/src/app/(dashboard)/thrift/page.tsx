@@ -16,9 +16,11 @@ import {
   XCircle,
 } from "lucide-react";
 import StorefrontHeading from "@/components/brandsComponents/StorefrontHeading";
+import BuyThriftDialog from "@/components/thriftComponents/BuyThriftDialog";
 import ThriftProductGrid from "@/components/thriftComponents/ThriftProductGrid";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { formatPkrMinor } from "@/lib/catalogApi";
+import { useAuthStore } from "@/store/auth.store";
 import { listGarmentImages, type GarmentImage } from "@/lib/garmentApi";
 import {
   SELLER_CATEGORIES,
@@ -129,6 +131,8 @@ export default function ThriftPage() {
   const [browseLoading, setBrowseLoading] = useState(true);
   const [browseError, setBrowseError] = useState("");
   const [browseVersion, setBrowseVersion] = useState(0);
+  const [buying, setBuying] = useState<ThriftListing | null>(null);
+  const ownUid = useAuthStore((state) => state.user?.uid);
 
   // Owner studio state
   const [ownListings, setOwnListings] = useState<ThriftListing[]>([]);
@@ -551,6 +555,8 @@ export default function ThriftPage() {
                 total={catalog.total}
                 hasFilters={hasFilters}
                 onResetFilters={resetFilters}
+                onBuy={setBuying}
+                ownUid={ownUid}
               />
             )}
           </section>
@@ -897,6 +903,13 @@ export default function ThriftPage() {
           </section>
         )}
       </div>
+      {buying && (
+        <BuyThriftDialog
+          listing={buying}
+          onClose={() => setBuying(null)}
+          onBought={() => setBrowseVersion((version) => version + 1)}
+        />
+      )}
     </main>
   );
 }

@@ -1,57 +1,168 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Scissors } from "lucide-react";
 import OrderFooter from "@/components/tailorComponents/OrderFooter";
 import OrderForm from "@/components/tailorComponents/OrderForm";
 import TailorSelector from "@/components/tailorComponents/TailorSelector";
-import { Tailor } from "@/components/tailorComponents/types";
-import { useState } from "react";
+import type { Tailor } from "@/components/tailorComponents/types";
+import { getApiErrorMessage } from "@/config/ApiConfig";
+import { fetchProfile, type ProfileResponse } from "@/lib/profileApi";
+import { listTailorRequests, sendTailorRequest, type TailorRequest } from "@/lib/tailorApi";
 
 const TAILORS: Tailor[] = [
-  { id: "zainab", name: "Zainab Shah", specialty: "Bridal & Heavy Formal Couture", tier: "Master Draper", rating: 4.9, initials: "ZS", avatarUrl: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=200&q=80" },
-  { id: "haris", name: "Haris Murad", specialty: "Modern Blazer & Suit Stitching", tier: "Bespoke Expert", rating: 4.8, initials: "HM", avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80" },
-  { id: "rameen", name: "Rameen Khan", specialty: "Fusion & Contemporary Drapes", tier: "Rising Talent", rating: 4.7, initials: "RK", avatarUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80" },
+  { id: "zainab", name: "Zainab Shah", specialty: "Bridal and heavy formal", initials: "ZS" },
+  { id: "haris", name: "Haris Murad", specialty: "Blazers and suits", initials: "HM" },
+  { id: "rameen", name: "Rameen Khan", specialty: "Fusion and contemporary drapes", initials: "RK" },
 ];
 
+function measurements(profile: ProfileResponse | null): string {
+  if (!profile) return "";
+  const parts: [string, number | null][] = [
+    ["Height", profile.height_cm],
+    ["Chest", profile.chest_cm],
+    ["Waist", profile.waist_cm],
+    ["Hips", profile.hips_cm],
+  ];
+  return parts
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label} ${Math.round(value ?? 0)}`)
+    .join(", ");
+}
+
 export default function TailorPage() {
-  const [selectedTailor, setSelectedTailor] = useState(TAILORS[0].id);
+  const [tailorId, setTailorId] = useState(TAILORS[0].id);
   const [fabric, setFabric] = useState("Premium Silk Satin");
   const [occasion, setOccasion] = useState("Wedding Festivity");
-  const [details, setDetails] = useState("Tailor a structured Sage Green cowl neck drape gown based on my virtual bust & hips metrics.");
-  const [allocatedCash, setAllocatedCash] = useState(12000);
+  const [details, setDetails] = useState("");
+  const [budget, setBudget] = useState(12000);
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [requests, setRequests] = useState<TailorRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchProfile(), listTailorRequests()])
+      .then(([prof, items]) => {
+        if (cancelled) return;
+        setProfile(prof);
+        setRequests(items);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(getApiErrorMessage(err, "Could not load your tailoring requests."));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const body = measurements(profile);
+
+  async function submit() {
+    if (sending) return;
+    if (details.trim().length < 5) {
+      setError("Describe the piece you want first.");
+      return;
+    }
+    setSending(true);
+    setError("");
+    setSent(false);
+    const tailor = TAILORS.find((t) => t.id === tailorId)?.name ?? "";
+    try {
+      await sendTailorRequest({
+        garment_type: `${fabric} for ${occasion}`,
+        measurements_note: `Tailor: ${tailor}. ${details.trim()}${body ? ` (${body} cm)` : ""}`,
+        budget_pkr: budget,
+      });
+      setRequests(await listTailorRequests());
+      setDetails("");
+      setSent(true);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not send your request."));
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
-    <main className="flex-1 min-h-screen bg-[#9CAF8820]">
-      <div className="px-4 py-7 md:px-8">
+    <main className="mx-auto min-h-screen max-w-5xl px-4 py-7 pb-16 sm:px-8">
+      <header className="mb-6">
+        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">Bespoke tailor</h1>
+        <p className="mt-1 text-[13px] text-[#6A6A66]">
+          Describe a piece and save the request with your measurements. The tailors shown are sample profiles.
+        </p>
+      </header>
+      <section className="space-y-6 rounded-2xl border border-[#e8e2d9] bg-white p-5 md:p-7">
+        <TailorSelector tailors={TAILORS} selectedId={tailorId} onSelect={setTailorId} />
+        <OrderForm
+          fabric={fabric}
+          onFabricChange={setFabric}
+          occasion={occasion}
+          onOccasionChange={setOccasion}
+          details={details}
+          onDetailsChange={setDetails}
+          metrics={body ? `${body} cm` : "No measurements saved"}
+        />
+        {!loading && !body && (
+          <p className="text-[12px] text-[#6A6A66]">
+            <Link href="/avatar" className="font-semibold text-[#3D4A35] underline">
+              Add your measurements
+            </Link>{" "}
+            so the tailor has them.
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-[12.5px] text-red-600">
+            {error}
+          </p>
+        )}
+        {sent && (
+          <p role="status" className="text-[12.5px] font-medium text-[#3B6D11]">
+            Request saved. You can see it below.
+          </p>
+        )}
+        <OrderFooter
+          allocatedCash={budget}
+          onCashChange={setBudget}
+          onSubmit={() => {
+            void submit();
+          }}
+          sending={sending}
+          maxCash={50000}
+        />
+      </section>
 
-        <div className="bg-white border border-[#e8e2d9] rounded-2xl overflow-hidden">
-
-          <div className="flex items-center gap-2.5 px-4 md:px-7 py-4 border-b border-[#ede8e0] flex-wrap">
-            <ScissorsIcon />
-            <h2 className="text-[13.5px] font-bold text-[#1a1a18] tracking-[-0.01em]">Bespoke Couture Tailors</h2>
-            <span className="ml-auto hidden sm:inline text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690]">Virtual Blueprint Active</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3D5233] sm:ml-0 ml-auto" />
-          </div>
-
-          <div className="px-4 md:px-7 py-6 space-y-6">
-            <TailorSelector tailors={TAILORS} selectedId={selectedTailor} onSelect={setSelectedTailor} />
-            <div className="h-px bg-[#ede8e0]" />
-            <OrderForm fabric={fabric} onFabricChange={setFabric} occasion={occasion} onOccasionChange={setOccasion} details={details} onDetailsChange={setDetails} metrics="H: 165  W: 68  B: 86 CM" />
-            <div className="h-px bg-[#ede8e0]" />
-            <OrderFooter blueprintInjected={true} allocatedCash={allocatedCash} onCashChange={setAllocatedCash} onSubmit={() => console.log("submitted")} maxCash={50000} />
-          </div>
-        </div>
-
-
-      </div>
+      <section className="mt-5 rounded-2xl border border-[#e8e2d9] bg-white p-5 md:p-7">
+        <h2 className="mb-3 text-[15px] font-semibold">Your requests</h2>
+        {loading ? (
+          <p className="text-[12.5px] text-[#6A6A66]">Loading your requests…</p>
+        ) : requests.length === 0 ? (
+          <p className="text-[12.5px] text-[#6A6A66]">None yet.</p>
+        ) : (
+          <ul className="divide-y divide-[#F0ECE4]">
+            {requests.map((item) => (
+              <li key={item.id} className="flex gap-3 py-3.5">
+                <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-[#5C7A4E]" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold">{item.garment_type}</p>
+                  <p className="text-[12px] text-[#6A6A66]">{item.measurements_note}</p>
+                </div>
+                <div className="shrink-0 text-right text-[12px]">
+                  <p className="font-semibold">PKR {item.budget_pkr.toLocaleString("en-PK")}</p>
+                  <p className="capitalize text-[#6A6A66]">{item.status}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }
-
-const ScissorsIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b8a58" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
-    <line x1="20" y1="4" x2="8.12" y2="15.88" />
-    <line x1="14.47" y1="14.48" x2="20" y2="20" />
-    <line x1="8.12" y1="8.12" x2="12" y2="12" />
-  </svg>
-);

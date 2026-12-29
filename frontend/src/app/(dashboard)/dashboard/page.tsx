@@ -9,6 +9,7 @@ import StorefrontList from "@/components/dashboardComponents/StorefrontList";
 import { formatPkr, getWallet, listOrders } from "@/lib/commerceApi";
 import { listDesigns } from "@/lib/designApi";
 import { listGarmentImages } from "@/lib/garmentApi";
+import { getApiErrorMessage } from "@/config/ApiConfig";
 import { getPalette, type PaletteResponse } from "@/lib/paletteApi";
 import { getUserFirstName, useAuthStore } from "@/store/auth.store";
 
@@ -28,15 +29,16 @@ export default function DashboardHome() {
   const [palette, setPalette] = useState<PaletteResponse | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      listGarmentImages().catch(() => []),
-      listDesigns().catch(() => []),
-      listOrders().catch(() => []),
-      getWallet().catch(() => ({ balance_minor: 0 })),
-      getPalette().catch(() => null),
+      listGarmentImages(),
+      listDesigns(),
+      listOrders(),
+      getWallet(),
+      getPalette(),
     ])
       .then(([garments, designs, orders, wallet, pal]) => {
         if (cancelled) return;
@@ -61,6 +63,9 @@ export default function DashboardHome() {
         ];
         setActivity(entries.slice(0, 6));
       })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(getApiErrorMessage(err, "Could not load your overview."));
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -82,18 +87,24 @@ export default function DashboardHome() {
               Welcome back, {firstName}
             </h1>
             <p className="mt-1.5 text-[13.5px] text-[#E4EAD9]/85">
-              Your personal atelier — curated wardrobe, colour consultation, and bespoke styling.
+              Try pieces on your own photo, find your colours and build your wardrobe.
             </p>
           </div>
           <Link
-            href="/ai-personal-stylist"
+            href="/try-on"
             className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#9CAF88] px-4 py-2.5 text-[12.5px] font-semibold text-[#1E2619] shadow-sm transition-all hover:bg-[#ACC098]"
           >
-            Open AI Stylist
+            Try clothes on
             <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
       </header>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12.5px] text-red-700">
+          {error} Refresh the page to try again.
+        </p>
+      )}
 
       {/* Crisp Porcelain Summary Strip */}
       <section className="grid grid-cols-2 divide-x divide-[#E5E0D7] rounded-2xl border border-[#E5E0D7] bg-white/95 shadow-[0_4px_20px_rgba(30,30,30,0.04)] sm:grid-cols-4">
@@ -102,7 +113,7 @@ export default function DashboardHome() {
             Wardrobe
           </p>
           <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#141413]">
-            {loading ? "—" : garmentCount}
+            {loading || error ? "—" : garmentCount}
           </p>
         </div>
         <div className="p-5">
@@ -110,7 +121,7 @@ export default function DashboardHome() {
             Saved Designs
           </p>
           <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#141413]">
-            {loading ? "—" : designCount}
+            {loading || error ? "—" : designCount}
           </p>
         </div>
         <div className="p-5">
@@ -118,7 +129,7 @@ export default function DashboardHome() {
             Colour Season
           </p>
           <p className="mt-1.5 font-serif text-[22px] font-semibold text-[#3D4A35]">
-            {loading ? "—" : (palette?.season ?? "Not set")}
+            {loading || error ? "—" : (palette?.season ?? "Not set")}
           </p>
         </div>
         <div className="p-5">
@@ -126,7 +137,7 @@ export default function DashboardHome() {
             Wallet Credit
           </p>
           <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#141413]">
-            {loading ? "—" : formatPkr(walletBalance)}
+            {loading || error ? "—" : formatPkr(walletBalance)}
           </p>
         </div>
       </section>

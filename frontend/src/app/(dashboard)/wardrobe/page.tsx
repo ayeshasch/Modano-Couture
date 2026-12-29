@@ -11,6 +11,9 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
+import DesignSketcher from "@/components/studio/DesignSketcher";
+import { tryOnLink } from "@/lib/aiApi";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   createDesign,
@@ -348,6 +351,12 @@ export default function WardrobePage() {
                           </span>
                         </p>
                       </div>
+                      <Link
+                        href={tryOnLink("wardrobe", image.id)}
+                        className="ml-auto shrink-0 rounded-lg bg-[#3D4A35] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2f3a29]"
+                      >
+                        Try on
+                      </Link>
                       <button
                         type="button"
                         onClick={() => {
@@ -371,8 +380,12 @@ export default function WardrobePage() {
             )}
           </section>
 
+          <div className="lg:col-span-2">
+            <DesignSketcher onSaved={(saved) => setDesigns((current) => [saved, ...current])} />
+          </div>
+
           {/* Saved Designs (T7.3) */}
-          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-6 shadow-xs">
+          <section className="lg:col-span-2 rounded-2xl border border-[#E7E3DC] bg-white p-6 shadow-xs">
             <div className="mb-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF8F4] text-[#8E6A4E] ring-1 ring-[#E7E3DC]">
@@ -486,9 +499,9 @@ export default function WardrobePage() {
                   className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
                 >
                   <option value="">None</option>
-                  {images.map((img) => (
+                  {images.map((img, index) => (
                     <option key={img.id} value={img.id}>
-                      {img.id} ({img.width}×{img.height})
+                      Wardrobe picture {index + 1} ({img.width}×{img.height})
                     </option>
                   ))}
                 </select>

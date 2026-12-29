@@ -11,6 +11,7 @@ export interface CartItemView {
   stock_available: number;
   currency: string;
   image_url: string | null;
+  available: boolean;
 }
 
 export interface CartResponse {
@@ -72,7 +73,7 @@ export async function getCart(): Promise<CartResponse> {
 
 export async function addToCart(
   product_id: string,
-  size = "M",
+  size: string,
   quantity = 1,
 ): Promise<CartResponse> {
   const res = await api.post<CartResponse>("/cart/items", {
@@ -83,9 +84,25 @@ export async function addToCart(
   return res.data;
 }
 
-export async function removeFromCart(product_id: string): Promise<CartResponse> {
+export async function setCartQuantity(
+  product_id: string,
+  size: string,
+  quantity: number,
+): Promise<CartResponse> {
+  const res = await api.patch<CartResponse>(
+    `/cart/items/${encodeURIComponent(product_id)}`,
+    { size, quantity },
+  );
+  return res.data;
+}
+
+export async function removeFromCart(
+  product_id: string,
+  size: string,
+): Promise<CartResponse> {
   const res = await api.delete<CartResponse>(
     `/cart/items/${encodeURIComponent(product_id)}`,
+    { params: { size } },
   );
   return res.data;
 }
@@ -126,6 +143,14 @@ export async function buyThriftListing(
 ): Promise<OrderRecord> {
   const res = await api.post<OrderRecord>(
     `/thrift/${encodeURIComponent(listingId)}/buy`,
+  );
+  return res.data;
+}
+
+export async function cancelOrder(order: OrderRecord): Promise<OrderRecord> {
+  const action = order.order_type === "thrift" ? "refund" : "cancel";
+  const res = await api.post<OrderRecord>(
+    `/orders/${encodeURIComponent(order.id)}/${action}`,
   );
   return res.data;
 }

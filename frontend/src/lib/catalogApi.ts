@@ -24,6 +24,7 @@ export interface CatalogProduct {
   seller_id: string;
   seller_name: string;
   is_sample: boolean;
+  is_exclusive?: boolean;
   sample_notice: string;
 }
 

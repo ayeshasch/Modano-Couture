@@ -6,23 +6,23 @@ import { ArrowRight } from "lucide-react";
 const DESTINATIONS = [
   {
     href: "/brands",
-    name: "Atelier Catalog",
-    meta: "Browse curated brands and seller-published garments",
+    name: "Shop",
+    meta: "Modano exclusive prints and sample brands",
   },
   {
     href: "/thrift",
     name: "Thrift Archive",
-    meta: "Pre-loved couture pieces and community listings",
+    meta: "Pre-loved pieces, paid with your Modano wallet",
   },
   {
     href: "/tailor",
     name: "Bespoke Stitch",
-    meta: "Submit custom tailoring requests with measurements",
+    meta: "Request a custom piece with your measurements",
   },
   {
     href: "/ai-personal-stylist",
     name: "Personal Stylist",
-    meta: "AI-assisted outfit pairing grounded in the catalog",
+    meta: "Outfit picks from the shop, in your colours",
   },
 ];
 

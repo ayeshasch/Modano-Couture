@@ -13,13 +13,13 @@ interface OrderFormProps {
   fabric: string; onFabricChange: (v: string) => void;
   occasion: string; onOccasionChange: (v: string) => void;
   details: string; onDetailsChange: (v: string) => void;
-  metrics?: string;
+  metrics: string;
 }
 
-export default function OrderForm({ fabric, onFabricChange, occasion, onOccasionChange, details, onDetailsChange, metrics = "H: 165  W: 68  B: 86 CM" }: OrderFormProps) {
+export default function OrderForm({ fabric, onFabricChange, occasion, onOccasionChange, details, onDetailsChange, metrics }: OrderFormProps) {
   return (
     <div className="space-y-4">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B9690]">Atelier Request</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9B9690]">Your request</p>
 
       {/* Dropdowns */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -46,13 +46,15 @@ export default function OrderForm({ fabric, onFabricChange, occasion, onOccasion
       {/* Textarea */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690]">Sizing Blueprint & Details</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690]">What you want</p>
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#9B9690] bg-[#F5F2EE] px-2.5 py-1 rounded-lg whitespace-nowrap">{metrics}</p>
         </div>
         <textarea
           value={details}
           onChange={(e) => onDetailsChange(e.target.value)}
           placeholder="Describe your custom garment — drape style, color, neckline, embellishments..."
+          aria-label="Describe the piece"
+          maxLength={330}
           rows={4}
           className="w-full bg-[#F7F5F1] border border-[#e8e2d9] rounded-xl px-4 py-3.5 text-[13px] text-[#1a1a18] placeholder:text-[#c0b8b0] outline-none resize-none hover:border-[#9CAF88] focus:border-[#3D5233] transition-colors leading-relaxed"
         />

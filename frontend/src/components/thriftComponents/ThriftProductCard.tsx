@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { tryOnLink } from "@/lib/aiApi";
 import { formatPkrMinor } from "@/lib/catalogApi";
 import { conditionLabel, type ThriftListing } from "@/lib/thriftApi";
 
@@ -30,10 +33,11 @@ function initials(name: string): string {
 
 interface Props {
   listing: ThriftListing;
-  onBuy?: (id: string) => void;
+  onBuy?: (listing: ThriftListing) => void;
+  isOwn?: boolean;
 }
 
-export default function ThriftProductCard({ listing, onBuy }: Props) {
+export default function ThriftProductCard({ listing, onBuy, isOwn = false }: Props) {
   const conditionKey = listing.condition;
   const sold = listing.status === "sold";
 
@@ -47,11 +51,20 @@ export default function ThriftProductCard({ listing, onBuy }: Props) {
         <img
           src={listing.image_url}
           alt={listing.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.04]"
         />
         <span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#3D5233] shadow-sm backdrop-blur-sm">
           {conditionLabel(conditionKey)}
         </span>
+        {!sold && (
+          <Link
+            href={tryOnLink("thrift", listing.id)}
+            aria-label={`Try on ${listing.title}`}
+            className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#3D4A35] shadow-sm hover:bg-white"
+          >
+            <Sparkles className="h-3 w-3" /> Try on
+          </Link>
+        )}
         {sold && (
           <span className="absolute right-2.5 top-2.5 rounded-full bg-[#1a2417]/80 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white">
             Sold
@@ -103,15 +116,18 @@ export default function ThriftProductCard({ listing, onBuy }: Props) {
           <span className="text-[15px] font-bold tracking-tight text-[#1a2417]">
             {formatPkrMinor(listing.price_minor)}
           </span>
-          <button
-            type="button"
-            disabled
-            onClick={() => onBuy?.(listing.id)}
-            title="Thrift checkout arrives with wallet settlement"
-            className="cursor-not-allowed rounded-lg bg-[#9CAF88]/60 px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-white"
-          >
-            Buy
-          </button>
+          {isOwn ? (
+            <span className="text-[12px] font-medium text-[#6A6A66]">Your listing</span>
+          ) : (
+            <button
+              type="button"
+              disabled={sold || !onBuy}
+              onClick={() => onBuy?.(listing)}
+              className="rounded-lg bg-[#3D4A35] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2f3a29] disabled:bg-[#B9BFB0]"
+            >
+              {sold ? "Sold" : "Buy"}
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2 border-t border-[#ede8e0] pt-2.5">

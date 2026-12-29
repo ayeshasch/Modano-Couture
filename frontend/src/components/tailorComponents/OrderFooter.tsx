@@ -8,31 +8,20 @@ const IconSend = () => (
 );
 
 interface OrderFooterProps {
-  blueprintInjected: boolean;
   allocatedCash: number;
   onCashChange: (val: number) => void;
   onSubmit: () => void;
+  sending?: boolean;
   maxCash?: number;
 }
 
-export default function OrderFooter({ blueprintInjected, allocatedCash, onCashChange, onSubmit, maxCash = 50000 }: OrderFooterProps) {
+export default function OrderFooter({ allocatedCash, onCashChange, onSubmit, sending = false, maxCash = 50000 }: OrderFooterProps) {
   const pct = (allocatedCash / maxCash) * 100;
 
   return (
     <div className="space-y-4">
       {/* Blueprint + cash row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-
-        {/* Blueprint pill */}
-        <div className="flex items-center gap-2 bg-[#F7F5F1] border border-[#e8e2d9] rounded-xl px-4 py-3 shrink-0">
-          <span className={`w-1.5 h-1.5 rounded-full ${blueprintInjected ? "bg-[#3D5233]" : "bg-[#c0b8a8]"}`} />
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9B9690]">Blueprint</p>
-            <p className={`text-[11.5px] font-bold ${blueprintInjected ? "text-[#3D5233]" : "text-[#9B9690]"}`}>
-              {blueprintInjected ? "Injected" : "Not linked"}
-            </p>
-          </div>
-        </div>
 
         {/* Cash slider */}
         <div className="flex-1 space-y-2 min-w-0">
@@ -42,6 +31,7 @@ export default function OrderFooter({ blueprintInjected, allocatedCash, onCashCh
           </div>
           <input
             type="range"
+            aria-label="Budget in rupees"
             min={1000} max={maxCash} step={500}
             value={allocatedCash}
             onChange={(e) => onCashChange(Number(e.target.value))}
@@ -65,11 +55,13 @@ export default function OrderFooter({ blueprintInjected, allocatedCash, onCashCh
       {/* Submit — full-width punch on mobile, compact + right-aligned on desktop */}
       <div className="flex md:justify-end">
         <button
+          type="button"
           onClick={onSubmit}
+          disabled={sending}
           className="w-full md:w-auto flex items-center justify-center gap-2 bg-[#9CAF88] hover:bg-[#86A073] cursor-pointer text-white text-[11px] md:text-[10.5px] font-bold uppercase tracking-[0.2em] py-3.5 md:py-2.5 px-6 md:px-6 rounded-xl md:rounded-lg transition-colors duration-150 shadow-[0_4px_14px_rgba(61,82,51,0.22)] md:shadow-none"
         >
           <IconSend />
-          Submit Order
+          {sending ? "Sending…" : "Send request"}
         </button>
       </div>
     </div>

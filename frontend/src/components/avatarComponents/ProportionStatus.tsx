@@ -16,7 +16,7 @@ function archetype(waist: number, hips: number) {
   return { label: "Straight", color: "#5F5E5A", bg: "#F1EFE8" };
 }
 
-export default function ProportionStatus({ fitType = "SLIM FLAT", ratio = 1.4, bust = 86, waist = 68, hips = 92 }: Props) {
+export default function ProportionStatus({ fitType = "Straight", ratio = 1.4, bust = 86, waist = 68, hips = 92 }: Props) {
   const arc = archetype(waist, hips);
   const mx = Math.max(bust, waist, hips);
   const bp = Math.round((bust / mx) * 100);

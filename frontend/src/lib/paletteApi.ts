@@ -25,7 +25,7 @@ export interface PaletteUpdatePayload {
   undertone: Undertone;
   lightness: number;
   contrast: ContrastLevel;
-  season?: string | null;
+  source?: "manual" | "photo";
 }
 
 export async function getPalette(): Promise<PaletteResponse> {
@@ -42,5 +42,28 @@ export async function savePalette(
 
 export async function resetPalette(): Promise<PaletteResponse> {
   const res = await api.post<PaletteResponse>("/palette/reset");
+  return res.data;
+}
+
+export async function previewPalette(
+  payload: PaletteUpdatePayload,
+  signal?: AbortSignal,
+): Promise<PaletteResponse> {
+  const res = await api.post<PaletteResponse>("/palette/preview", payload, { signal });
+  return res.data;
+}
+
+export interface ColourReading {
+  tone_bucket: string;
+  undertone: Undertone;
+  lightness: number;
+  skin_hex: string;
+  confidence: number;
+  guidance: string;
+  palette: PaletteResponse;
+}
+
+export async function analyseColours(photoId: string): Promise<ColourReading> {
+  const res = await api.post<ColourReading>("/color-analysis", { photo_id: photoId });
   return res.data;
 }

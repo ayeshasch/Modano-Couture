@@ -1,51 +1,62 @@
-// app/color-palette/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw, Save } from "lucide-react";
-import ColorSeasonHeader from "@/components/colorPalleteCompoenets/ColorSeasonHeader";
 import ColorsToAvoid from "@/components/colorPalleteCompoenets/ColorsToAvoid";
 import PersonalUndertonePanel from "@/components/colorPalleteCompoenets/PersonalUndertonePanel";
 import SeasonHarmonisationSet from "@/components/colorPalleteCompoenets/SeasonHarmonisationSet";
-import { SEASON_DATA } from "@/components/colorPalleteCompoenets/seasonData";
+import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
+  analyseColours,
   getPalette,
+  previewPalette,
   resetPalette,
   savePalette,
+  type ColourReading,
   type ContrastLevel,
   type PaletteResponse,
+  type PaletteUpdatePayload,
   type Undertone,
 } from "@/lib/paletteApi";
+import { listPhotos, uploadPhoto, validatePhotoFile, type PhotoResponse } from "@/lib/photoApi";
+import { fetchProfile, type ProfileResponse } from "@/lib/profileApi";
+
+const settingsOf = (p: PaletteResponse): PaletteUpdatePayload => ({
+  undertone: p.undertone,
+  lightness: p.lightness,
+  contrast: p.contrast,
+});
 
 export default function ColorSeasonPage() {
-  const [season, setSeason] = useState("Warm Autumn");
-  const [undertone, setUndertone] = useState<Undertone>("neutral");
-  const [lightness, setLightness] = useState(50);
-  const [contrast, setContrast] = useState<ContrastLevel>("medium");
   const [palette, setPalette] = useState<PaletteResponse | null>(null);
+  const [settings, setSettings] = useState<PaletteUpdatePayload | null>(null);
+  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const [photo, setPhoto] = useState<PhotoResponse | null>(null);
+  const [reading, setReading] = useState<ColourReading | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const [status, setStatus] = useState("");
+  const pending = useRef<{ timer?: ReturnType<typeof setTimeout>; request?: AbortController }>({});
 
   useEffect(() => {
     let cancelled = false;
-    getPalette()
-      .then((res) => {
+    Promise.all([getPalette(), fetchProfile(), listPhotos()])
+      .then(([saved, prof, photos]) => {
         if (cancelled) return;
-        setPalette(res);
-        setUndertone(res.undertone);
-        setLightness(res.lightness);
-        setContrast(res.contrast);
-        if (SEASON_DATA[res.season]) {
-          setSeason(res.season);
-        }
+        setPalette(saved);
+        setSettings(settingsOf(saved));
+        setProfile(prof);
+        setPhoto(photos[0] ?? null);
+        setError("");
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, "Could not load your palette."));
-        }
+        if (!cancelled) setError(getApiErrorMessage(err, "Could not load your colours."));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -53,170 +64,230 @@ export default function ColorSeasonPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
-  async function handleSave() {
-    setError("");
-    setStatusMessage("");
+  function stopPreview() {
+    clearTimeout(pending.current.timer);
+    pending.current.request?.abort();
+    pending.current = {};
+  }
+  useEffect(() => stopPreview, []);
+
+  /** Show the new colours straight away. Nothing is stored until Save. */
+  function change(next: PaletteUpdatePayload) {
+    setSettings(next);
+    setDirty(true);
+    setStatus("");
+    stopPreview();
+    const request = new AbortController();
+    pending.current = {
+      request,
+      timer: setTimeout(() => {
+        previewPalette(next, request.signal)
+          .then((shown) => {
+            if (!request.signal.aborted) setPalette(shown);
+          })
+          .catch((err: unknown) => {
+            if (!request.signal.aborted) setError(getApiErrorMessage(err, "Could not update the colours."));
+          });
+      }, 150),
+    };
+  }
+
+  async function store(action: () => Promise<PaletteResponse>, message: string) {
+    stopPreview();
     setSaving(true);
+    setError("");
     try {
-      const updated = await savePalette({
-        undertone,
-        lightness,
-        contrast,
-        season,
-      });
-      setPalette(updated);
-      setStatusMessage("Palette preferences saved.");
+      const saved = await action();
+      setPalette(saved);
+      setSettings(settingsOf(saved));
+      setDirty(false);
+      setStatus(message);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Could not save palette."));
+      setError(getApiErrorMessage(err, "Could not save your colours."));
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleReset() {
-    setError("");
-    setStatusMessage("");
-    setSaving(true);
+  async function analyse(target: PhotoResponse) {
+    stopPreview();
+    setBusy(true);
+    setPhotoError("");
+    setStatus("");
     try {
-      const reset = await resetPalette();
-      setPalette(reset);
-      setUndertone(reset.undertone);
-      setLightness(reset.lightness);
-      setContrast(reset.contrast);
-      setSeason("Warm Autumn");
-      setStatusMessage("Palette reset to default.");
+      const result = await analyseColours(target.id);
+      setReading(result);
+      setPalette(result.palette);
+      setSettings({ ...settingsOf(result.palette), source: "photo" });
+      setDirty(true);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Could not reset palette."));
+      setPhotoError(getApiErrorMessage(err, "Could not read that photo."));
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   }
 
-  const data = SEASON_DATA[season] ?? SEASON_DATA["Warm Autumn"];
+  async function upload(file: File) {
+    if (profile && !profile.consent_photo_processing) {
+      setPhotoError("Allow photo processing above first.");
+      return;
+    }
+    const problem = validatePhotoFile(file);
+    setPhotoError(problem ?? "");
+    if (problem) return;
+    setBusy(true);
+    try {
+      const saved = await uploadPhoto(file);
+      setPhoto(saved);
+      setReading(null);
+      await analyse(saved);
+    } catch (err) {
+      setPhotoError(getApiErrorMessage(err, "Could not upload your photo."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!palette || !settings || !profile) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-[#6A6A66] sm:px-8">
+        {loading ? (
+          <p className="flex items-center gap-2.5">
+            <Loader2 className="h-4 w-4 animate-spin" /> Loading your colours…
+          </p>
+        ) : (
+          <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadKey((key) => key + 1);
+              }}
+              className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-[12px] font-semibold"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  const field =
+    "w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#5C7A4E]";
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 py-7 pb-16 sm:px-9">
-      <ColorSeasonHeader season={season} setSeason={setSeason} />
+    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
+      <header className="mb-6">
+        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">Colour palette</h1>
+        <p className="mt-1 text-[13px] text-[#6A6A66]">
+          Read your colours from a photo, or set them yourself. Photo readings depend on the light, so adjust them if
+          they look off.
+        </p>
+      </header>
 
-      <section className="mb-5 rounded-2xl border border-[#E7E3DC] bg-white p-5 shadow-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[14px] font-semibold text-[#1E1E1E]">
-              Manual Palette Refinement
-            </h2>
-            <p className="text-[11.5px] text-[#9B9690]">
-              Heuristic colour guidance — adjust undertone, lightness, and contrast without AI calls.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                void handleReset();
-              }}
-              disabled={saving || loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E3DC] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#6A6A66] hover:bg-[#FAF8F4] disabled:opacity-60"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void handleSave();
-              }}
-              disabled={saving || loading}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#333] disabled:opacity-60"
-            >
-              {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              {saving ? "Saving…" : "Save Palette"}
-            </button>
-          </div>
+      {!profile.consent_photo_processing && (
+        <div className="mb-4">
+          <PhotoConsentNotice
+            profile={profile}
+            onAllowed={(updated) => {
+              setProfile(updated);
+              setPhotoError("");
+            }}
+          />
         </div>
+      )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
-              Undertone
-            </label>
-            <select
-              value={undertone}
-              onChange={(e) => setUndertone(e.target.value as Undertone)}
-              className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
-            >
-              <option value="warm">Warm</option>
-              <option value="cool">Cool</option>
-              <option value="neutral">Neutral</option>
-              <option value="uncertain">Uncertain</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
-              Lightness ({lightness})
-            </label>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={lightness}
-              onChange={(e) => setLightness(Number(e.target.value))}
-              className="mt-2 w-full accent-[#8E6A4E]"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
-              Contrast
-            </label>
-            <select
-              value={contrast}
-              onChange={(e) => setContrast(e.target.value as ContrastLevel)}
-              className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </div>
-        </div>
-
-        {error && <p className="mt-3 text-[12px] text-red-600">{error}</p>}
-        {statusMessage && (
-          <p className="mt-3 text-[12px] text-[#5C7A4E]">{statusMessage}</p>
-        )}
-
-        {palette && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0ECE4] pt-3">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
-              Persisted ({palette.season}):
-            </span>
-            {palette.best_colours.map((c) => (
-              <span
-                key={c.hex}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E3DC] bg-[#FDFCFA] px-2.5 py-0.5 text-[11px] text-[#1E1E1E]"
-              >
-                <span
-                  className="h-2.5 w-2.5 rounded-full border border-black/10"
-                  style={{ backgroundColor: c.hex }}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[270px_1fr_270px] md:items-start">
+        <PersonalUndertonePanel
+          palette={palette}
+          photo={photo}
+          reading={reading}
+          busy={busy}
+          error={photoError}
+          onUpload={(file) => {
+            void upload(file);
+          }}
+          onAnalyse={() => {
+            if (photo) void analyse(photo);
+          }}
+        />
+        <div className="space-y-4">
+          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[16px] font-bold">Fine-tune</h2>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReading(null);
+                    void store(resetPalette, "Back to the starting palette.");
+                  }}
+                  disabled={saving || busy}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E3DC] px-3 py-2 text-[12px] font-semibold text-[#6A6A66] hover:bg-[#FAF8F4] disabled:opacity-60"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void store(() => savePalette(settings), "Saved. The stylist will use these colours.");
+                  }}
+                  disabled={saving || busy}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#3D4A35] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2f3a29] disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="text-[12px] font-medium text-[#6A6A66]">
+                Undertone
+                <select
+                  value={settings.undertone}
+                  onChange={(e) => change({ ...settings, source: "manual", undertone: e.target.value as Undertone })}
+                  className={`mt-1 ${field}`}
+                >
+                  <option value="warm">Warm</option>
+                  <option value="cool">Cool</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="uncertain">Not sure</option>
+                </select>
+              </label>
+              <label className="text-[12px] font-medium text-[#6A6A66]">
+                Lightness ({settings.lightness})
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={settings.lightness}
+                  onChange={(e) => change({ ...settings, source: "manual", lightness: Number(e.target.value) })}
+                  className="mt-3 w-full accent-[#3D4A35]"
                 />
-                {c.name}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr_280px]">
-        <PersonalUndertonePanel data={data} />
-        <SeasonHarmonisationSet data={data} />
-        <ColorsToAvoid data={data} />
+              </label>
+              <label className="text-[12px] font-medium text-[#6A6A66]">
+                Contrast
+                <select
+                  value={settings.contrast}
+                  onChange={(e) => change({ ...settings, source: "manual", contrast: e.target.value as ContrastLevel })}
+                  className={`mt-1 ${field}`}
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+            </div>
+            <p role="status" className={`mt-3 text-[12px] ${error ? "text-red-600" : "text-[#5C7A4E]"}`}>
+              {error || status || (dirty ? "Not saved yet." : "")}
+            </p>
+          </section>
+          <SeasonHarmonisationSet palette={palette} />
+        </div>
+        <ColorsToAvoid palette={palette} />
       </div>
     </main>
   );

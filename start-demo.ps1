@@ -1,0 +1,111 @@
+<#
+  Starts the whole MODANO demo: Firebase emulators, server and website.
+
+  .\start-demo.ps1            start, keeping the accounts and pictures from last time
+  .\start-demo.ps1 -Fresh     start again with clean demo data
+  .\start-demo.ps1 -Rebuild   also rebuild the website after code changes
+
+  .\start-demo.ps1 -Stop     save and stop from another window
+
+  Keep this window open. Press Ctrl+C here once to stop everything and save.
+#>
+param([switch]$Fresh, [switch]$Rebuild, [switch]$NoBrowser, [switch]$Stop)
+$ErrorActionPreference = "Stop"
+$root = $PSScriptRoot
+$python = Join-Path $root ".venv\Scripts\python.exe"
+$state = Join-Path $root ".demo"
+$data = Join-Path $state "data"
+$logs = Join-Path $state "logs"
+# A long temp path makes Java use normal connections; short socket files fail on some PCs.
+$temp = Join-Path $state "temporary-files-for-the-firebase-emulators-kept-in-a-long-path-on-purpose"
+New-Item -ItemType Directory -Force $logs, $temp | Out-Null
+$stopFile = Join-Path $state "stop"
+$started = @()
+if ($Stop) { New-Item -ItemType File -Force $stopFile | Out-Null; Write-Host "Asked the demo to save and stop."; exit }
+Remove-Item $stopFile -ErrorAction SilentlyContinue
+
+function Test-Port($port) {
+  $client = New-Object Net.Sockets.TcpClient
+  try { $client.Connect("127.0.0.1", $port); return $true } catch { return $false } finally { $client.Dispose() }
+}
+function Wait-Port($port, $name, $process, $seconds = 120) {
+  for ($i = 0; $i -lt $seconds * 2; $i++) {
+    if (Test-Port $port) { return }
+    if ($process.HasExited) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  throw "$name did not start. Look in $logs."
+}
+function Start-Part($name, $exe, $arguments, $folder) {
+  $p = Start-Process $exe -ArgumentList $arguments -WorkingDirectory $folder -PassThru -WindowStyle Hidden `
+    -RedirectStandardOutput (Join-Path $logs "$name.log") -RedirectStandardError (Join-Path $logs "$name-errors.log")
+  $null = $p.Handle
+  $script:started += $p
+  return $p
+}
+# Runs a tool without treating its normal progress messages as failures.
+function Invoke-Tool($name, $exe, $arguments, $folder) {
+  $p = Start-Part $name $exe $arguments $folder
+  $p.WaitForExit()
+  if ($p.ExitCode -ne 0) { throw "$name failed. Look in $logs." }
+}
+
+$busy = 3000, 5000, 8080, 9099, 9199 | Where-Object { Test-Port $_ }
+if ($busy) { throw "Port $($busy -join ', ') is already in use. Close the other MODANO windows first." }
+
+try {
+  $env:TMP = $temp; $env:TEMP = $temp
+  $env:FIREBASE_EMULATOR = "true"
+  # Picture links stay valid for a whole day of demos.
+  $env:MEDIA_URL_TTL_SECONDS = "43200"
+
+  if ($Fresh -and (Test-Path $data)) {
+    Move-Item $data "$data-before-$(Get-Date -Format yyyyMMdd-HHmmss)"
+  }
+  $import = if (Test-Path (Join-Path $data "firebase-export-metadata.json")) { "--import=.demo/data" } else { "" }
+
+  Write-Host "1/4 Starting the database..."
+  $emulators = Start-Part "emulators" "cmd.exe" "/c npx --yes firebase-tools@14.27.0 emulators:start --project demo-modano --only auth,firestore,storage $import" $root
+  9099, 8080, 9199 | ForEach-Object { Wait-Port $_ "The database" $emulators 180 }
+
+  Write-Host "2/4 Adding demo pieces..."
+  Invoke-Tool "seed" $python "scripts/seed_demo.py" (Join-Path $root "backend")
+
+  Write-Host "3/4 Starting the server..."
+  $server = Start-Part "server" $python "-m uvicorn app.main:app --host 127.0.0.1 --port 5000" (Join-Path $root "backend")
+  Wait-Port 5000 "The server" $server 60
+
+  $site = Join-Path $root "frontend"
+  if ($Rebuild -or -not (Test-Path (Join-Path $site ".next\BUILD_ID"))) {
+    Write-Host "    Building the website (about a minute)..."
+    Invoke-Tool "build" "cmd.exe" "/c npm run build" $site
+  }
+  Write-Host "4/4 Starting the website..."
+  $web = Start-Part "website" "cmd.exe" "/c npm run start" $site
+  Wait-Port 3000 "The website" $web 60
+
+  Write-Host ""
+  Write-Host "MODANO is ready at http://localhost:3000" -ForegroundColor Green
+  Write-Host "Sign in with ayesha@modano.com and DemoPassword123! (demo account, this PC only)"
+  Write-Host "Keep this window open. Press Ctrl+C to stop and save."
+  if (-not $NoBrowser) { Start-Process "http://localhost:3000/sign-in" }
+
+  while (-not (Test-Path $stopFile)) {
+    foreach ($part in @($emulators, $server, $web)) {
+      if ($part.HasExited) { throw "A part of the demo stopped. Look in $logs, then start again." }
+    }
+    Start-Sleep -Seconds 2
+  }
+}
+finally {
+  if (Test-Port 8080) {
+    Write-Host "Saving demo data..."
+    Push-Location $root
+    cmd.exe /c "npx --yes firebase-tools@14.27.0 emulators:export .demo/data --project demo-modano --force > .demo\logs\save.log 2>&1"
+    if ($LASTEXITCODE -eq 0) { Write-Host "Saved." } else { Write-Host "Could not save. Look in $logs\save.log" }
+    Pop-Location
+  }
+  foreach ($part in $started) {
+    if (-not $part.HasExited) { cmd.exe /c "taskkill /PID $($part.Id) /T /F >nul 2>&1" }
+  }
+}

@@ -2,33 +2,29 @@
 "use client";
 
 import { useState } from "react";
-import { Ruler, ArrowRight, Check } from "lucide-react";
+import { Ruler } from "lucide-react";
 
 type Unit = "CM" | "IN";
 type Keys = "height" | "bust" | "waist" | "hips";
+export type BodyMetrics = Record<Keys, number>;
 
 const METRICS = [
   { label: "Height", key: "height" as Keys, min: 140, max: 200 },
-  { label: "Bust contour", key: "bust" as Keys, min: 60, max: 130 },
-  { label: "Waistline", key: "waist" as Keys, min: 50, max: 120 },
+  { label: "Chest or bust", key: "bust" as Keys, min: 60, max: 130 },
+  { label: "Waist", key: "waist" as Keys, min: 50, max: 120 },
   { label: "Hips", key: "hips" as Keys, min: 60, max: 140 },
 ];
-
-const CM_DEFAULTS: Record<Keys, number> = { height: 165, bust: 86, waist: 68, hips: 92 };
 
 function toIn(cm: number) { return Math.round(cm / 2.54); }
 function toCm(i: number) { return Math.round(i * 2.54); }
 
 interface Props {
-  onChange?: (v: typeof CM_DEFAULTS) => void;
-  onGenerate?: () => Promise<void> | void;
-  generating?: boolean;
+  value: BodyMetrics;
+  onChange: (value: BodyMetrics) => void;
 }
 
-export default function TailoringMetrics({ onChange, onGenerate, generating = false }: Props) {
+export default function TailoringMetrics({ value: vals, onChange }: Props) {
   const [unit, setUnit] = useState<Unit>("CM");
-  const [vals, setVals] = useState(CM_DEFAULTS);
-  const [ctaState, setCtaState] = useState<"idle" | "loading" | "done">("idle");
 
   const dv = (cm: number) => unit === "IN" ? toIn(cm) : cm;
   const sMin = (mn: number) => unit === "IN" ? Math.round(mn / 2.54) : mn;
@@ -42,21 +38,7 @@ export default function TailoringMetrics({ onChange, onGenerate, generating = fa
 
   const handleChange = (k: Keys, raw: number) => {
     const cm = unit === "IN" ? toCm(raw) : raw;
-    const next = { ...vals, [k]: cm };
-    setVals(next);
-    onChange?.(next);
-  };
-
-  const handleCTA = async () => {
-    if (ctaState === "loading" || generating) return;
-    setCtaState("loading");
-    try {
-      await onGenerate?.();
-      setCtaState("done");
-      setTimeout(() => setCtaState("idle"), 2400);
-    } catch {
-      setCtaState("idle");
-    }
+    onChange({ ...vals, [k]: cm });
   };
 
   return (
@@ -64,7 +46,7 @@ export default function TailoringMetrics({ onChange, onGenerate, generating = fa
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Ruler className="h-4 w-4 text-[#9CAF88]" />
-          <h2 className="text-[14px] font-bold text-[#000000]">Tailoring metrics</h2>
+          <h2 className="text-[14px] font-bold text-[#000000]">Your measurements</h2>
         </div>
         <div className="flex items-center bg-[#F7F5F1] rounded-full p-0.5">
           {(["CM", "IN"] as Unit[]).map((u) => (
@@ -94,6 +76,7 @@ export default function TailoringMetrics({ onChange, onGenerate, generating = fa
             </div>
             <input
               type="range"
+              aria-label={label}
               min={sMin(min)}
               max={sMax(max)}
               step="1"
@@ -105,34 +88,6 @@ export default function TailoringMetrics({ onChange, onGenerate, generating = fa
           </div>
         ))}
       </div>
-
-      <div className="rounded-xl bg-white border border-[#E7E3DC] px-3.5 py-3">
-        <p className="text-[11px] text-[#9B9690] leading-relaxed">
-          <span className="font-bold text-[#000000]">Bespoke dimension engine — </span>
-          these measurements configure custom cut patterns across the atelier platform.
-        </p>
-      </div>
-
-      <button
-        onClick={handleCTA}
-        disabled={ctaState === "loading"}
-        className={
-          "w-full text-[11px] font-bold uppercase tracking-wide rounded-xl py-3.5 flex items-center justify-center gap-2 transition-colors " +
-          (ctaState === "done"
-            ? "bg-[#EAF3DE] text-[#3B6D11]"
-            : ctaState === "loading"
-              ? "bg-[#9CAF88]/60 text-white cursor-not-allowed"
-              : "bg-[#9CAF88] text-white hover:bg-[#86A073]")
-        }
-      >
-        {ctaState === "done" ? (
-          <><Check className="h-3.5 w-3.5" /> Avatar ready</>
-        ) : ctaState === "loading" ? (
-          "Generating…"
-        ) : (
-          <>Confirm & generate avatar <ArrowRight className="h-3.5 w-3.5" /></>
-        )}
-      </button>
     </div>
   );
 }
