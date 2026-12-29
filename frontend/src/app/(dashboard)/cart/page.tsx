@@ -92,10 +92,10 @@ export default function CartPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-7 pb-16 sm:px-8">
-      <h1 className="mb-6 font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">Your cart</h1>
+      <h1 className="mb-6 font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">Your cart</h1>
 
       {order && (
-        <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-[#9CAF88]/50 bg-[#EAF3DE] p-5 text-[13px] text-[#2f4a1c]">
+        <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-[#8E9E7F]/50 bg-[#ECEDE4] p-5 text-[13px] text-[#2f4a1c]">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-semibold">Order placed. {formatPkr(order.total_minor)} was paid from your wallet.</p>
@@ -113,7 +113,7 @@ export default function CartPage() {
       )}
 
       {loading ? (
-        <p className="flex items-center gap-2.5 py-10 text-[13px] text-[#6A6A66]">
+        <p className="flex items-center gap-2.5 py-10 text-[13px] text-[#5F605B]">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading your cart…
         </p>
       ) : !cart ? (
@@ -124,18 +124,18 @@ export default function CartPage() {
             setLoading(true);
             setReloadKey((key) => key + 1);
           }}
-          className="rounded-lg border border-[#E7E3DC] bg-white px-4 py-2 text-[12.5px] font-semibold"
+          className="rounded-lg border border-[#E2DED4] bg-white px-4 py-2 text-[12.5px] font-semibold"
         >
           Try again
         </button>
       ) : items.length === 0 ? (
         !order && (
-          <div className="rounded-2xl border border-[#E7E3DC] bg-white py-16 text-center">
-            <ShoppingBag className="mx-auto h-8 w-8 text-[#B9B3AB]" />
-            <p className="mt-3 text-[14px] font-semibold text-[#1E1E1E]">Your cart is empty</p>
+          <div className="rounded-2xl border border-[#E2DED4] bg-white py-16 text-center">
+            <ShoppingBag className="mx-auto h-8 w-8 text-[#85857E]" />
+            <p className="mt-3 text-[14px] font-semibold text-[#181917]">Your cart is empty</p>
             <Link
               href="/brands"
-              className="mt-4 inline-block rounded-xl bg-[#3D4A35] px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2f3a29]"
+              className="mt-4 inline-block rounded-full bg-[#181917] px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2F312C]"
             >
               Browse the shop
             </Link>
@@ -143,7 +143,7 @@ export default function CartPage() {
         )
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-start">
-          <ul className="divide-y divide-[#F0ECE4] rounded-2xl border border-[#E7E3DC] bg-white px-5">
+          <ul className="divide-y divide-[#F0ECE4] rounded-2xl border border-[#E2DED4] bg-white px-5">
             {items.map((item) => {
               const key = `${item.product_id}-${item.size}`;
               const busy = busyLine === key || paying;
@@ -151,13 +151,13 @@ export default function CartPage() {
                 <li key={key} className="flex gap-4 py-4">
                   {item.image_url && (
                     /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={item.image_url} alt="" className="h-28 w-24 rounded-lg bg-[#F3EFE8] object-contain" />
+                    <img src={item.image_url} alt="" className="h-28 w-24 rounded-lg bg-[#F1EEE6] object-contain" />
                   )}
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-[#1E1E1E]">{item.title}</p>
-                        <p className="text-[12px] text-[#6A6A66]">
+                        <p className="text-[14px] font-semibold text-[#181917]">{item.title}</p>
+                        <p className="text-[12px] text-[#5F605B]">
                           {item.brand} · Size {item.size}
                         </p>
                       </div>
@@ -171,7 +171,7 @@ export default function CartPage() {
                       </p>
                     )}
                     <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="flex items-center rounded-lg border border-[#E7E3DC]">
+                      <div className="flex items-center rounded-lg border border-[#E2DED4]">
                         <button
                           type="button"
                           aria-label={`One less ${item.title}`}
@@ -203,7 +203,7 @@ export default function CartPage() {
                         onClick={() => {
                           void change(item, 0);
                         }}
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[#6A6A66] hover:text-red-600"
+                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[#5F605B] hover:text-red-600"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Remove
                       </button>
@@ -214,10 +214,10 @@ export default function CartPage() {
             })}
           </ul>
 
-          <aside className="rounded-2xl border border-[#E7E3DC] bg-white p-5 lg:sticky lg:top-20">
+          <aside className="rounded-2xl border border-[#E2DED4] bg-white p-5 lg:sticky lg:top-20">
             <dl className="space-y-2.5 text-[13px]">
               <div className="flex justify-between">
-                <dt className="text-[#6A6A66]">Wallet balance</dt>
+                <dt className="text-[#5F605B]">Wallet balance</dt>
                 <dd>{formatPkr(balance)}</dd>
               </div>
               <div className="flex justify-between border-t border-[#F0ECE4] pt-2.5 text-[16px] font-semibold">
@@ -230,7 +230,7 @@ export default function CartPage() {
                 <p className="mt-4 text-[12.5px] text-[#8E4B2E]">You need {formatPkr(short)} more in your wallet.</p>
                 <Link
                   href="/wallet"
-                  className="mt-3 block rounded-xl bg-[#3D4A35] py-3 text-center text-[13px] font-semibold text-white hover:bg-[#2f3a29]"
+                  className="mt-3 block rounded-full bg-[#181917] py-3 text-center text-[13px] font-semibold text-white hover:bg-[#2F312C]"
                 >
                   Open wallet
                 </Link>
@@ -242,13 +242,13 @@ export default function CartPage() {
                   void pay();
                 }}
                 disabled={paying || blocked || Boolean(busyLine)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3D4A35] py-3 text-[13px] font-semibold text-white hover:bg-[#2f3a29] disabled:bg-[#B9BFB0]"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#181917] py-3 text-[13px] font-semibold text-white hover:bg-[#2F312C] disabled:bg-[#B9BFB0]"
               >
                 {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
                 {paying ? "Paying…" : "Pay with Modano wallet"}
               </button>
             )}
-            <p className="mt-3 text-[11.5px] text-[#6A6A66]">Demo credit only. No real money is taken.</p>
+            <p className="mt-3 text-[11.5px] text-[#5F605B]">Demo credit only. No real money is taken.</p>
           </aside>
         </div>
       )}

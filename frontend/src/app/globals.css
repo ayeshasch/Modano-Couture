@@ -29,6 +29,7 @@
   --color-snow-soft: var(--snow-soft);
 
   --font-sans: var(--font-geist-sans, Arial, Helvetica, sans-serif);
+  --font-serif: var(--font-times), "Times New Roman", Times, serif;
   --font-mono: var(--font-geist-mono, monospace);
 }
 
@@ -64,9 +65,10 @@ body {
   will-change: transform, opacity;
 }
 
-img {
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: crisp-edges;
+/* Page titles carry the Modano italic. */
+h1.font-serif {
+  font-style: italic;
+  letter-spacing: -0.02em;
 }
 
 .particles-container {
@@ -77,4 +79,40 @@ img {
 
 .animate-slide-in {
   animation: slide-in 0.3s ease-out forwards;
+}
+
+/* Still pictures cut together like a film. */
+.film-shot {
+  opacity: 0;
+  transition: opacity 900ms ease 0ms;
+}
+
+.film-on {
+  z-index: 1;
+  opacity: 1;
+  transition-duration: 600ms;
+}
+
+.film-in { animation: film-in 5s linear forwards; }
+.film-out { animation: film-out 5s linear forwards; }
+.film-left { animation: film-left 9s linear forwards; }
+
+@keyframes film-in { from { transform: scale(1); } to { transform: scale(1.09); } }
+@keyframes film-out { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes film-left { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-4%); } }
+
+/* The film melts into the dark behind the lettering. */
+.hero-film {
+  mask-image: linear-gradient(to top, transparent 4%, rgb(0 0 0 / 0.35) 40%, #000 68%);
+}
+
+@media (min-width: 1024px) {
+  .hero-film {
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.3) 24%, #000 50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-shot { transition: none; }
+  .film-in, .film-out, .film-left { animation: none; }
 }

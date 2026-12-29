@@ -65,7 +65,7 @@ export default function ProfileMeasurements({
   }
 
   const input =
-    "mt-1 w-full rounded-xl border border-[#e8e2d9] bg-[#F7F5F1] px-3.5 py-2.5 text-[13px] text-[#1a1a18] outline-none focus:border-[#3D5233]";
+    "mt-1 w-full rounded-xl border border-[#E2DED4] bg-[#F7F5F0] px-3.5 py-2.5 text-[13px] text-[#181917] outline-none focus:border-[#181917]";
 
   return (
     <form
@@ -75,10 +75,10 @@ export default function ProfileMeasurements({
       noValidate
       className="space-y-4"
     >
-      <p className="text-[12.5px] text-[#6A6A66]">Used for size advice, your avatar and tailor requests. Leave blank what you do not know.</p>
+      <p className="text-[12.5px] text-[#5F605B]">Used for size advice, your avatar and tailor requests. Leave blank what you do not know.</p>
       <div className="grid gap-3.5 sm:grid-cols-2">
         {FIELDS.map((field) => (
-          <label key={field.key} className="text-[12px] font-medium text-[#6A6A66]">
+          <label key={field.key} className="text-[12px] font-medium text-[#5F605B]">
             {field.label}
             <input
               type="number"
@@ -93,7 +93,7 @@ export default function ProfileMeasurements({
             />
           </label>
         ))}
-        <label className="text-[12px] font-medium text-[#6A6A66]">
+        <label className="text-[12px] font-medium text-[#5F605B]">
           Usual cut
           <select
             value={cut}
@@ -118,7 +118,7 @@ export default function ProfileMeasurements({
       <button
         type="submit"
         disabled={saving || !profile}
-        className="rounded-xl bg-[#3D4A35] px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:opacity-60"
+        className="rounded-full bg-[#181917] px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2F312C] disabled:opacity-60"
       >
         {saving ? "Saving…" : saved ? "Saved" : "Save measurements"}
       </button>

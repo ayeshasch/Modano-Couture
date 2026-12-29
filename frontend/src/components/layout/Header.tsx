@@ -91,7 +91,7 @@ export default function Header() {
                 >
                     <ShoppingCart size={17} />
                     {count > 0 && (
-                        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3D4A35] px-1 text-[10px] font-semibold text-white">
+                        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#181917] px-1 text-[10px] font-semibold text-white">
                             {count}
                         </span>
                     )}

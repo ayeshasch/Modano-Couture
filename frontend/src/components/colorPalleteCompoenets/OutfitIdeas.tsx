@@ -38,7 +38,7 @@ export default function OutfitIdeas({ version }: { version: string }) {
   if (!shop) return null;
   if (!shop.personal.has_colours) {
     return (
-      <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5 text-[12.5px] text-[#6A6A66]">
+      <section className="rounded-2xl border border-[#E2DED4] bg-white p-5 text-[12.5px] text-[#5F605B]">
         Save your colours or pick a few you like, and outfits from the shop will appear here.
       </section>
     );
@@ -46,26 +46,26 @@ export default function OutfitIdeas({ version }: { version: string }) {
   const byId = new Map(shop.items.map((item) => [item.id, item]));
 
   return (
-    <section aria-label="Outfits in your colours" className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+    <section aria-label="Outfits in your colours" className="rounded-2xl border border-[#E2DED4] bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[16px] font-bold">Outfits in your colours</h2>
         <Link
           href="/brands"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#3D4A35] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2f3a29]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#181917] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2F312C]"
         >
           See {shop.total} pieces in the shop <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
       {shop.outfits.length === 0 ? (
-        <p className="text-[12.5px] text-[#6A6A66]">
+        <p className="text-[12.5px] text-[#5F605B]">
           There is no full outfit in these colours yet. Add another colour you like to see more.
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {shop.outfits.map((outfit) => (
-            <div key={outfit.title} className="rounded-xl bg-[#F7F5F1] p-3">
-              <p className="text-[12.5px] font-semibold text-[#1E1E1E]">{outfit.title}</p>
-              <p className="mb-2 text-[11.5px] text-[#6A6A66]">{outfit.note}</p>
+            <div key={outfit.title} className="rounded-xl bg-[#F7F5F0] p-3">
+              <p className="text-[12.5px] font-semibold text-[#181917]">{outfit.title}</p>
+              <p className="mb-2 text-[11.5px] text-[#5F605B]">{outfit.note}</p>
               <ul className="flex gap-2">
                 {outfit.product_ids.map((id) => {
                   const item = byId.get(id);
@@ -77,12 +77,12 @@ export default function OutfitIdeas({ version }: { version: string }) {
                         <img
                           src={item.image_url}
                           alt=""
-                          className="h-36 w-full rounded-lg bg-[#F3EFE8] object-contain transition-opacity hover:opacity-80"
+                          className="h-36 w-full rounded-lg bg-[#F1EEE6] object-contain transition-opacity hover:opacity-80"
                         />
-                        <span className="mt-1 line-clamp-2 block text-[11px] font-medium text-[#1E1E1E]">
+                        <span className="mt-1 line-clamp-2 block text-[11px] font-medium text-[#181917]">
                           {item.name}
                         </span>
-                        <span className="text-[11px] text-[#6A6A66]">{formatPkrMinor(item.price_minor)}</span>
+                        <span className="text-[11px] text-[#5F605B]">{formatPkrMinor(item.price_minor)}</span>
                       </Link>
                     </li>
                   );

@@ -1,20 +1,6 @@
-'use client'
+import SignInForm from "@/components/authComponents/SignInForm";
+import Landing from "@/components/landing/Landing";
 
-import SignInForm from '@/components/authComponents/SignInForm';
-import MovingCards from '@/components/common/MovingCards';
-import React from 'react';
-
-
-const Page = () => {
-    return (
-        <div className="relative p-6 bg-white z-1 sm:p-0">
-            <div className="relative flex flex-col justify-center w-full h-screen lg:flex-row sm:p-0">
-                <MovingCards />
-                {/* Login form */}
-                <SignInForm />
-            </div>
-        </div>
-    );
-};
-
-export default Page;
+export default function SignInPage() {
+  return <Landing form={<SignInForm />} />;
+}

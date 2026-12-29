@@ -20,8 +20,8 @@ import {
 } from "@/lib/sellerApi";
 
 const inputClass =
-  "w-full rounded-lg border border-[#E7E3DC] bg-[#FDFCFA] px-3 py-2 text-[12px] text-[#1a2417] outline-none transition-colors placeholder:text-[#B9B3AB] focus:border-[#9CAF88]";
-const labelClass = "mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6A6A66]";
+  "w-full rounded-lg border border-[#E2DED4] bg-[#FDFCFA] px-3 py-2 text-[12px] text-[#181917] outline-none transition-colors placeholder:text-[#85857E] focus:border-[#8E9E7F]";
+const labelClass = "mb-1 block text-[10.5px] font-semibold text-[#5F605B]";
 
 function ToggleChip({
   label,
@@ -42,8 +42,8 @@ function ToggleChip({
       onClick={onToggle}
       className={`rounded-lg px-3 py-1.5 text-[11.5px] font-medium transition-colors ${
         active
-          ? "bg-[#9CAF88] text-white"
-          : "bg-[#F5F2EE] text-[#4a5e3a] hover:bg-[#e8ede3]"
+          ? "bg-[#8E9E7F] text-white"
+          : "bg-[#F1EEE6] text-[#5C6B52] hover:bg-[#ECEDE4]"
       }`}
     >
       {label}
@@ -220,17 +220,17 @@ export default function SellerStudioPage() {
   const formColour = editingProduct?.colours[0];
 
   return (
-    <main className="min-h-screen flex-1 rounded-md bg-[#9CAF8820] px-4 py-5 pb-16 sm:px-8 sm:py-7">
+    <main className="min-h-screen flex-1 rounded-md bg-[#F7F5F0] px-4 py-5 pb-16 sm:px-8 sm:py-7">
       <div className="mx-auto max-w-6xl">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9CAF88]/20">
-            <Store className="h-4 w-4 text-[#5C7A4E]" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8E9E7F]/20">
+            <Store className="h-4 w-4 text-[#5C6B52]" />
           </div>
           <div>
-            <h1 className="text-[18px] font-bold tracking-[-0.01em] text-[#000000]">
+            <h1 className="font-serif text-[30px] font-medium text-[#181917]">
               Seller Studio
             </h1>
-            <p className="text-[11.5px] text-[#9B9690]">
+            <p className="text-[11.5px] text-[#6C6D68]">
               Publish and manage your own clothing listings using uploaded
               garment images.
             </p>
@@ -238,16 +238,16 @@ export default function SellerStudioPage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[370px_1fr] lg:items-start">
-          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-[14px] font-bold text-[#000000]">
+              <h2 className="text-[14px] font-bold text-[#181917]">
                 {editingProduct ? "Edit product" : "Add a garment"}
               </h2>
               {editingProduct && (
                 <button
                   type="button"
                   onClick={startNewForm}
-                  className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6A6A66] hover:text-[#3D5233]"
+                  className="text-[10.5px] font-bold text-[#5F605B] hover:text-[#181917]"
                 >
                   Cancel edit
                 </button>
@@ -255,11 +255,11 @@ export default function SellerStudioPage() {
             </div>
 
             {images.length === 0 && !loading ? (
-              <div className="mb-3 rounded-xl border border-dashed border-[#E7E3DC] bg-[#FDFCFA] px-3 py-3 text-[11.5px] leading-relaxed text-[#6A6A66]">
+              <div className="mb-3 rounded-xl border border-dashed border-[#E2DED4] bg-[#FDFCFA] px-3 py-3 text-[11.5px] leading-relaxed text-[#5F605B]">
                 Upload at least one garment image before publishing a product.{" "}
                 <Link
                   href="/wardrobe"
-                  className="font-bold text-[#3D5233] underline underline-offset-2"
+                  className="font-bold text-[#181917] underline underline-offset-2"
                 >
                   Go to Wardrobe
                 </Link>
@@ -436,7 +436,7 @@ export default function SellerStudioPage() {
                     name="colour_hex"
                     type="color"
                     defaultValue={formColour?.hex ?? "#9CAF88"}
-                    className="h-[36px] w-[46px] cursor-pointer rounded-lg border border-[#E7E3DC] bg-[#FDFCFA] p-1"
+                    className="h-[36px] w-[46px] cursor-pointer rounded-lg border border-[#E2DED4] bg-[#FDFCFA] p-1"
                   />
                 </div>
               </div>
@@ -461,11 +461,11 @@ export default function SellerStudioPage() {
                   ))}
                 </select>
                 {images.length > 0 && (
-                  <p className="mt-1 text-[10.5px] text-[#9B9690]">
+                  <p className="mt-1 text-[10.5px] text-[#6C6D68]">
                     Images come from your{" "}
                     <Link
                       href="/wardrobe"
-                      className="font-semibold text-[#3D5233] underline underline-offset-2"
+                      className="font-semibold text-[#181917] underline underline-offset-2"
                     >
                       Wardrobe
                     </Link>{" "}
@@ -487,7 +487,7 @@ export default function SellerStudioPage() {
                 <button
                   type="submit"
                   disabled={saving || images.length === 0}
-                  className="flex-1 rounded-lg bg-[#3D5233] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#32452a] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex-1 rounded-full bg-[#181917] px-4 py-2.5 text-[11px] font-bold text-white transition-colors hover:bg-[#2F312C] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving
                     ? "Saving…"
@@ -499,12 +499,12 @@ export default function SellerStudioPage() {
             </form>
           </section>
 
-          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[14px] font-bold text-[#000000]">
+              <h2 className="text-[14px] font-bold text-[#181917]">
                 Your products
               </h2>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9B9690]">
+              <span className="text-[10px] font-semibold text-[#6C6D68]">
                 {products.length} listed
               </span>
             </div>
@@ -519,8 +519,8 @@ export default function SellerStudioPage() {
             )}
 
             {loading ? (
-              <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#9B9690]">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E7E3DC] border-t-[#9CAF88]" />
+              <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#6C6D68]">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
                 Loading your products…
               </div>
             ) : loadError ? (
@@ -536,18 +536,18 @@ export default function SellerStudioPage() {
                     setLoading(true);
                     setReloadKey((key) => key + 1);
                   }}
-                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-red-600 hover:bg-red-50"
+                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold text-red-600 hover:bg-red-50"
                 >
                   Retry
                 </button>
               </div>
             ) : products.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E7E3DC] px-4 py-8 text-center">
-                <Trash className="h-6 w-6 text-[#B9B3AB]" />
-                <p className="text-[12.5px] font-semibold text-[#6A6A66]">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E2DED4] px-4 py-8 text-center">
+                <Trash className="h-6 w-6 text-[#85857E]" />
+                <p className="text-[12.5px] font-semibold text-[#5F605B]">
                   No products yet
                 </p>
-                <p className="max-w-xs text-[11px] leading-relaxed text-[#9B9690]">
+                <p className="max-w-xs text-[11px] leading-relaxed text-[#6C6D68]">
                   Publish your first garment with the form to see it here and in
                   the public catalog.
                 </p>
@@ -560,7 +560,7 @@ export default function SellerStudioPage() {
                     <li
                       key={product.id}
                       data-testid={`seller-product-${product.id}`}
-                      className="flex flex-col gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-3 sm:flex-row"
+                      className="flex flex-col gap-3 rounded-xl border border-[#E2DED4] bg-[#FDFCFA] p-3 sm:flex-row"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -570,25 +570,25 @@ export default function SellerStudioPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-[13px] font-bold text-[#1a2417]">
+                          <h3 className="text-[13px] font-bold text-[#181917]">
                             {product.name}
                           </h3>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] ${
+                            className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
                               archived
-                                ? "bg-[#EFEAE2] text-[#9B9690]"
-                                : "bg-[#9CAF88]/20 text-[#3D5233]"
+                                ? "bg-[#EFEAE2] text-[#6C6D68]"
+                                : "bg-[#8E9E7F]/20 text-[#181917]"
                             }`}
                           >
                             {archived ? "Archived" : "Active"}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11.5px] text-[#6A6A66]">
+                        <p className="mt-1 text-[11.5px] text-[#5F605B]">
                           {formatPkrMinor(product.price_minor)} · Stock:{" "}
                           {product.stock} · {product.category} · Sizes:{" "}
                           {product.sizes.join(", ")}
                         </p>
-                        <p className="mt-0.5 text-[10.5px] text-[#9B9690]">
+                        <p className="mt-0.5 text-[10.5px] text-[#6C6D68]">
                           {product.outlet} · {product.location}
                         </p>
                         <div className="mt-2.5 flex flex-wrap gap-2">
@@ -596,7 +596,7 @@ export default function SellerStudioPage() {
                             type="button"
                             disabled={archived}
                             onClick={() => startEdit(product)}
-                            className="flex items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#3D5233] transition-colors hover:border-[#9CAF88] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#181917] transition-colors hover:border-[#8E9E7F] disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <Pencil className="h-3 w-3" />
                             Edit
@@ -607,7 +607,7 @@ export default function SellerStudioPage() {
                             onClick={() => {
                               void handleArchive(product);
                             }}
-                            className="flex items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6A6A66] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#5F605B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {archivingId === product.id ? (
                               <Loader2 className="h-3 w-3 animate-spin" />

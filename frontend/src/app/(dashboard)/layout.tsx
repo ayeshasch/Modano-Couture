@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
+import MobileNav from "@/components/layout/MobileNav";
 import Sidebar from "@/components/layout/SideBar";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -22,9 +23,9 @@ export default function DashboardLayout({
 
   if (status !== "authenticated") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF8F4]">
-        <div className="flex flex-col items-center gap-3 text-[#6A6A66]">
-          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#E7E3DC] border-t-[#3D4A35]" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5F0]">
+        <div className="flex flex-col items-center gap-3 text-[#5F605B]">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#181917]" />
           <p className="text-[12.5px]">
             {status === "unauthenticated" ? "Redirecting to sign in…" : "Checking your session…"}
           </p>
@@ -34,15 +35,16 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#1E1E1E]">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#181917]">
       <Sidebar />
 
       <div className="transition-all duration-300 ease-in-out xl:ml-64">
         <Header />
 
-        <main className="min-h-[calc(100vh-64px)]">
+        <main className="min-h-[calc(100vh-64px)] pb-20 sm:pb-0">
           <div className="max-w-full">{children}</div>
         </main>
+        <MobileNav />
       </div>
     </div>
   );

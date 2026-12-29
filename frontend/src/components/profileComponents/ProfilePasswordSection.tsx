@@ -56,21 +56,21 @@ export default function ProfilePasswordSection() {
   }
 
   const fieldCls = (err?: boolean) =>
-    `w-full px-3.5 py-2.5 rounded-xl border bg-[#F7F5F1] text-[13px] text-[#1a1a18] outline-none transition-colors focus:border-[#3D5233] ${err ? "border-red-300" : "border-[#e8e2d9]"}`;
+    `w-full px-3.5 py-2.5 rounded-xl border bg-[#F7F5F0] text-[13px] text-[#181917] outline-none transition-colors focus:border-[#181917] ${err ? "border-red-300" : "border-[#E2DED4]"}`;
 
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690] mb-1.5">Current Password</label>
+        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Current Password</label>
         <input type="password" value={current} placeholder="••••••••" onChange={(e) => setCurrent(e.target.value)} className={fieldCls()} autoComplete="current-password" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690] mb-1.5">New Password</label>
+          <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">New Password</label>
           <input type="password" value={next} placeholder="••••••••" onChange={(e) => setNext(e.target.value)} className={fieldCls()} autoComplete="new-password" />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690] mb-1.5">Confirm Password</label>
+          <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Confirm Password</label>
           <input type="password" value={confirm} placeholder="••••••••" onChange={(e) => setConfirm(e.target.value)} className={fieldCls(status === "error")} autoComplete="new-password" />
         </div>
       </div>
@@ -79,10 +79,10 @@ export default function ProfilePasswordSection() {
         type="button"
         onClick={() => { void handleUpdate(); }}
         disabled={status === "saving"}
-        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.14em] transition-all duration-200 disabled:opacity-60
-          ${status === "saved" ? "bg-[#3D5233] text-white"
+        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60
+          ${status === "saved" ? "bg-[#181917] text-white"
             : status === "error" ? "bg-red-50 border border-red-200 text-red-500"
-            : "bg-[#1a2417] text-white hover:bg-[#3D5233]"}`}
+            : "bg-[#181917] text-white hover:bg-[#181917]"}`}
       >
         {status === "saved" ? "Updated" : status === "saving" ? "Updating…" : status === "error" ? "Check passwords" : "Update password"}
       </button>

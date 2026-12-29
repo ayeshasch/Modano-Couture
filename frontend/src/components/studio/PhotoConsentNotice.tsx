@@ -49,7 +49,7 @@ export default function PhotoConsentNotice({
           void allow();
         }}
         disabled={saving}
-        className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#3D4A35] px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:opacity-60"
+        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#181917] px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-[#2F312C] disabled:opacity-60"
       >
         {saving ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />

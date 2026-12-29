@@ -27,7 +27,7 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { name: /Welcome back,\s*Murtaza$/ }),
+    page.getByRole("heading", { name: /^(Bonjour|Bonsoir), Murtaza$/ }),
   ).toBeVisible();
   await expect(page.getByRole("banner")).toContainText("Murtaza");
   await expect(page.getByRole("banner")).not.toContainText("Anusha");
@@ -69,7 +69,7 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
   await page.getByRole("button", { name: /^Sign in$/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { name: /Welcome back,\s*Murtaza$/ }),
+    page.getByRole("heading", { name: /^(Bonjour|Bonsoir), Murtaza$/ }),
   ).toBeVisible();
   await expect(page.getByRole("banner")).toContainText("Murtaza Khan");
 

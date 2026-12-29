@@ -41,9 +41,9 @@ import {
 } from "@/lib/thriftApi";
 
 const inputClass =
-  "w-full rounded-lg border border-[#E7E3DC] bg-[#FDFCFA] px-3 py-2 text-[12px] text-[#1a2417] outline-none transition-colors placeholder:text-[#B9B3AB] focus:border-[#9CAF88]";
+  "w-full rounded-lg border border-[#E2DED4] bg-[#FDFCFA] px-3 py-2 text-[12px] text-[#181917] outline-none transition-colors placeholder:text-[#85857E] focus:border-[#8E9E7F]";
 const labelClass =
-  "mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6A6A66]";
+  "mb-1 block text-[10.5px] font-semibold text-[#5F605B]";
 
 const EMPTY_CATALOG: ThriftCatalogResponse = {
   items: [],
@@ -89,8 +89,8 @@ function StyleChip({
       onClick={onToggle}
       className={`rounded-lg px-3 py-1.5 text-[11.5px] font-medium transition-colors ${
         active
-          ? "bg-[#9CAF88] text-white"
-          : "bg-[#F5F2EE] text-[#4a5e3a] hover:bg-[#e8ede3]"
+          ? "bg-[#8E9E7F] text-white"
+          : "bg-[#F1EEE6] text-[#5C6B52] hover:bg-[#ECEDE4]"
       }`}
     >
       {label}
@@ -101,20 +101,20 @@ function StyleChip({
 function ModerationBadge({ listing }: { listing: ThriftListing }) {
   if (listing.moderation_status === "pending") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-amber-700">
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[9.5px] font-bold text-amber-700">
         <Clock className="h-2.5 w-2.5" /> Pending review
       </span>
     );
   }
   if (listing.moderation_status === "rejected") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-red-700">
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[9.5px] font-bold text-red-700">
         <XCircle className="h-2.5 w-2.5" /> Rejected
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#9CAF88]/20 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#3D5233]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#8E9E7F]/20 px-2 py-0.5 text-[9.5px] font-bold text-[#181917]">
       <CheckCircle2 className="h-2.5 w-2.5" /> Approved
     </span>
   );
@@ -369,7 +369,7 @@ export default function ThriftPage() {
   const formKey = `${editingId ?? "new"}-${formVersion}`;
 
   return (
-    <main className="min-h-screen bg-[#9CAF8820]">
+    <main className="min-h-screen bg-[#F7F5F0]">
       <div className="mx-auto max-w-[1400px] px-4 py-7 md:px-8">
         <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <StorefrontHeading
@@ -377,15 +377,15 @@ export default function ThriftPage() {
             title="Thrift Marketplace"
             subtitle="Pre-loved pieces from the MODANO community. Try one on, then pay with your wallet."
           />
-          <div className="flex gap-2 rounded-xl border border-[#e8e2d9] bg-white p-1">
+          <div className="flex gap-2 rounded-xl border border-[#E2DED4] bg-white p-1">
             <button
               type="button"
               aria-pressed={tab === "browse"}
               onClick={() => setTab("browse")}
-              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors ${
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[11px] font-bold transition-colors ${
                 tab === "browse"
-                  ? "bg-[#3D5233] text-white"
-                  : "text-[#6A6A66] hover:bg-[#F5F2EE]"
+                  ? "bg-[#181917] text-white"
+                  : "text-[#5F605B] hover:bg-[#F1EEE6]"
               }`}
             >
               <Recycle className="h-3.5 w-3.5" /> Browse pre-loved
@@ -394,10 +394,10 @@ export default function ThriftPage() {
               type="button"
               aria-pressed={tab === "sell"}
               onClick={() => setTab("sell")}
-              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors ${
+              className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[11px] font-bold transition-colors ${
                 tab === "sell"
-                  ? "bg-[#3D5233] text-white"
-                  : "text-[#6A6A66] hover:bg-[#F5F2EE]"
+                  ? "bg-[#181917] text-white"
+                  : "text-[#5F605B] hover:bg-[#F1EEE6]"
               }`}
             >
               <Tag className="h-3.5 w-3.5" /> Sell &amp; manage
@@ -409,7 +409,7 @@ export default function ThriftPage() {
           <section aria-label="Browse thrift listings">
             <form
               onSubmit={applySearch}
-              className="mb-6 flex flex-col gap-3 rounded-2xl border border-[#e8e2d9] bg-white px-5 py-4"
+              className="mb-6 flex flex-col gap-3 rounded-2xl border border-[#E2DED4] bg-white px-5 py-4"
             >
               <div className="grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_0.8fr_0.9fr_auto] md:items-end">
                 <div>
@@ -417,7 +417,7 @@ export default function ThriftPage() {
                     Search
                   </label>
                   <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9B9690]" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6C6D68]" />
                     <input
                       id="thrift-search"
                       value={qInput}
@@ -515,14 +515,14 @@ export default function ThriftPage() {
                 <div className="flex gap-2">
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#3D5233] px-4 py-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#32452a]"
+                    className="rounded-full bg-[#181917] px-4 py-2 text-[10.5px] font-bold text-white transition-colors hover:bg-[#2F312C]"
                   >
                     Apply
                   </button>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6A6A66] transition-colors hover:border-[#9CAF88]"
+                    className="rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[10.5px] font-bold text-[#5F605B] transition-colors hover:border-[#8E9E7F]"
                   >
                     Reset
                   </button>
@@ -531,7 +531,7 @@ export default function ThriftPage() {
             </form>
 
             {browseLoading ? (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#e8e2d9] bg-white px-5 py-8 text-[12.5px] text-[#9B9690]">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-[#E2DED4] bg-white px-5 py-8 text-[12.5px] text-[#6C6D68]">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Loading pre-loved listings…
               </div>
@@ -544,7 +544,7 @@ export default function ThriftPage() {
                 <button
                   type="button"
                   onClick={() => setBrowseVersion((version) => version + 1)}
-                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-red-600 hover:bg-red-50"
+                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold text-red-600 hover:bg-red-50"
                 >
                   Retry
                 </button>
@@ -565,33 +565,33 @@ export default function ThriftPage() {
             aria-label="Sell and manage thrift listings"
             className="grid gap-4 lg:grid-cols-[380px_1fr] lg:items-start"
           >
-            <div className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+            <div className="rounded-2xl border border-[#E2DED4] bg-white p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-[14px] font-bold text-[#000000]">
+                <h2 className="text-[14px] font-bold text-[#181917]">
                   {editingListing ? "Edit listing" : "Sell a pre-loved piece"}
                 </h2>
                 {editingListing && (
                   <button
                     type="button"
                     onClick={startNewForm}
-                    className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6A6A66] hover:text-[#3D5233]"
+                    className="text-[10.5px] font-bold text-[#5F605B] hover:text-[#181917]"
                   >
                     Cancel edit
                   </button>
                 )}
               </div>
-              <p className="mb-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] px-3 py-2 text-[10.5px] leading-relaxed text-[#6A6A66]">
+              <p className="mb-3 rounded-xl border border-[#E2DED4] bg-[#FDFCFA] px-3 py-2 text-[10.5px] leading-relaxed text-[#5F605B]">
                 Listings are moderated automatically before appearing publicly.
                 Listing an item does not credit your wallet; sellers are paid
                 only when a buyer completes a sale.
               </p>
 
               {images.length === 0 && !ownLoading ? (
-                <div className="mb-3 rounded-xl border border-dashed border-[#E7E3DC] bg-[#FDFCFA] px-3 py-3 text-[11.5px] leading-relaxed text-[#6A6A66]">
+                <div className="mb-3 rounded-xl border border-dashed border-[#E2DED4] bg-[#FDFCFA] px-3 py-3 text-[11.5px] leading-relaxed text-[#5F605B]">
                   Upload at least one garment image first.{" "}
                   <Link
                     href="/wardrobe"
-                    className="font-bold text-[#3D5233] underline underline-offset-2"
+                    className="font-bold text-[#181917] underline underline-offset-2"
                   >
                     Go to Wardrobe
                   </Link>
@@ -755,7 +755,7 @@ export default function ThriftPage() {
                 <button
                   type="submit"
                   disabled={saving || images.length === 0}
-                  className="w-full rounded-lg bg-[#3D5233] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#32452a] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-full bg-[#181917] px-4 py-2.5 text-[11px] font-bold text-white transition-colors hover:bg-[#2F312C] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving
                     ? "Saving…"
@@ -766,12 +766,12 @@ export default function ThriftPage() {
               </form>
             </div>
 
-            <div className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+            <div className="rounded-2xl border border-[#E2DED4] bg-white p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-[14px] font-bold text-[#000000]">
+                <h2 className="text-[14px] font-bold text-[#181917]">
                   Your thrift listings
                 </h2>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9B9690]">
+                <span className="text-[10px] font-semibold text-[#6C6D68]">
                   {ownListings.length} listed
                 </span>
               </div>
@@ -786,7 +786,7 @@ export default function ThriftPage() {
               )}
 
               {ownLoading ? (
-                <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#9B9690]">
+                <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#6C6D68]">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Loading your thrift listings…
                 </div>
@@ -799,18 +799,18 @@ export default function ThriftPage() {
                   <button
                     type="button"
                     onClick={() => setOwnVersion((version) => version + 1)}
-                    className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-red-600 hover:bg-red-50"
+                    className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold text-red-600 hover:bg-red-50"
                   >
                     Retry
                   </button>
                 </div>
               ) : ownListings.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E7E3DC] px-4 py-8 text-center">
-                  <AlertTriangle className="h-6 w-6 text-[#B9B3AB]" />
-                  <p className="text-[12.5px] font-semibold text-[#6A6A66]">
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E2DED4] px-4 py-8 text-center">
+                  <AlertTriangle className="h-6 w-6 text-[#85857E]" />
+                  <p className="text-[12.5px] font-semibold text-[#5F605B]">
                     No thrift listings yet
                   </p>
-                  <p className="max-w-xs text-[11px] leading-relaxed text-[#9B9690]">
+                  <p className="max-w-xs text-[11px] leading-relaxed text-[#6C6D68]">
                     Publish your first pre-loved piece with the form to see it
                     here. Approved active listings appear in the public
                     marketplace.
@@ -829,7 +829,7 @@ export default function ThriftPage() {
                       <li
                         key={listing.id}
                         data-testid={`thrift-own-${listing.id}`}
-                        className="flex flex-col gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-3 sm:flex-row"
+                        className="flex flex-col gap-3 rounded-xl border border-[#E2DED4] bg-[#FDFCFA] p-3 sm:flex-row"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -839,23 +839,23 @@ export default function ThriftPage() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-[13px] font-bold text-[#1a2417]">
+                            <h3 className="text-[13px] font-bold text-[#181917]">
                               {listing.title}
                             </h3>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] ${
+                              className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
                                 archived
-                                  ? "bg-[#EFEAE2] text-[#9B9690]"
+                                  ? "bg-[#EFEAE2] text-[#6C6D68]"
                                   : sold
-                                    ? "bg-[#1a2417]/10 text-[#4a4a42]"
-                                    : "bg-[#9CAF88]/20 text-[#3D5233]"
+                                    ? "bg-[#181917]/10 text-[#4a4a42]"
+                                    : "bg-[#8E9E7F]/20 text-[#181917]"
                               }`}
                             >
                               {archived ? "Archived" : sold ? "Sold" : "Active"}
                             </span>
                             <ModerationBadge listing={listing} />
                           </div>
-                          <p className="mt-1 text-[11.5px] text-[#6A6A66]">
+                          <p className="mt-1 text-[11.5px] text-[#5F605B]">
                             {formatPkrMinor(listing.price_minor)} · Size{" "}
                             {listing.size} · {conditionLabel(listing.condition)}{" "}
                             · {listing.category}
@@ -870,7 +870,7 @@ export default function ThriftPage() {
                               type="button"
                               disabled={locked}
                               onClick={() => startEdit(listing)}
-                              className="flex items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#3D5233] transition-colors hover:border-[#9CAF88] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="flex items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#181917] transition-colors hover:border-[#8E9E7F] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Pencil className="h-3 w-3" />
                               Edit
@@ -881,7 +881,7 @@ export default function ThriftPage() {
                               onClick={() => {
                                 void handleArchive(listing);
                               }}
-                              className="flex items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6A6A66] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="flex items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#5F605B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {archivingId === listing.id ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />

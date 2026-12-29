@@ -8,6 +8,15 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## New design (branch `new-design`, 2026-12-30)
+- Source: Ayesha's AI Studio export `remix_-modano-couture-ai (1).zip`: its pictures, near-black and warm white palette, sage and champagne accents, dark menu. Only the look was taken. Its fake login, fake balances and own Gemini server were not used; every screen still calls our FastAPI backend.
+- Left out on purpose because they are invented: "94% accuracy" style numbers, customer quotes, paid plans, JazzCash top-up.
+- `/sign-in` is the scrolling front page (`components/landing`). `Film.tsx` cuts still pictures together like a video, with a pause button, and stays still when the device asks for less motion.
+- Dashboard hero: `StudioHero.tsx`. Phones get a bottom menu (`MobileNav.tsx`). Lettering: Tinos (Times shapes), loaded at build time.
+- The Google sign-in button was removed because it never worked.
+- Version before the redesign: branch `main`, tag `demo-safe-2026-12-30`. To return: `git switch main`, then `start-demo.cmd -Rebuild`.
+- 13 of 13 browser tests pass on the new design in sample mode.
+
 ## Added later on 2026-12-30: body and colour choices
 - Height, bust, waist, hips, frame and corrected skin tone all go into the avatar request, in numbers and words. A test per control proves the request changes. Try-on also gets the saved measurements and corrected skin tone. This is an instruction built from the inputs, not RAG.
 - Skin tone: read from the photo, shown beside the corrected one. Corrections are limited to 12 points of lightness on screen and 16 on the server, because they fix light and must not change a person's skin colour. Very light and very dark skin use the same small steps.
@@ -15,7 +24,6 @@
 - Fixed: two skin readings at the same moment crashed the server (shared OpenCV face finder). Now one at a time, with a test. `start-demo.ps1` also restarts the server or website if either stops (tried: back in 3 seconds).
 - Do not run `catalog.spec.ts` beside `seller-products.spec.ts`: both use "Sage" pieces.
 - Skin reading gives colour only, not texture. It has been tried on synthetic colours and four project pictures, not on a range of real people.
-- Next: redesign of the sign-in page and hero (motion, serif italic, French feel, not the usual AI look). Waiting for Ayesha's AI Studio export and video; the shared link needs a Google sign-in. Use `ui-ux-pro-max-skill`.
 
 ## Evidence
 - Server: full test suite passes (122 tests, emulators, no real Gemini). Ruff and mypy clean.

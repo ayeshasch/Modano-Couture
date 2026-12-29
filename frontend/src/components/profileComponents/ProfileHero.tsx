@@ -25,7 +25,7 @@ export default function ProfileHero({
     >
       {/* Top badge */}
       <div className="px-6 pt-6">
-        <span className="inline-block text-[9px] font-bold uppercase tracking-[0.2em] px-2.5 py-1 rounded-lg bg-white/10 text-[#9CAF88] border border-[#9CAF88]/25">
+        <span className="inline-block text-[9px] font-bold px-2.5 py-1 rounded-lg bg-white/10 text-[#8E9E7F] border border-[#8E9E7F]/25">
           Aesthete AI Member
         </span>
       </div>
@@ -33,11 +33,11 @@ export default function ProfileHero({
       {/* Avatar + name */}
       <div className="px-6 pb-6">
         {/* Avatar circle */}
-        <div className="w-14 h-14 rounded-full bg-[#9CAF88]/20 border-2 border-[#9CAF88]/40 flex items-center justify-center mb-4">
+        <div className="w-14 h-14 rounded-full bg-[#8E9E7F]/20 border-2 border-[#8E9E7F]/40 flex items-center justify-center mb-4">
           {avatarUrl ? (
             <img src={avatarUrl} alt={name} className="w-full h-full object-cover rounded-full" />
           ) : (
-            <span className="text-[20px] font-bold text-[#9CAF88]">{name[0]}</span>
+            <span className="text-[20px] font-bold text-[#8E9E7F]">{name[0]}</span>
           )}
         </div>
 
@@ -49,22 +49,22 @@ export default function ProfileHero({
         {/* Stats */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Season</span>
-            <span className="text-[11.5px] font-semibold text-[#9CAF88]">Not analysed</span>
+            <span className="text-[10px] font-semibold text-white/35">Season</span>
+            <span className="text-[11.5px] font-semibold text-[#8E9E7F]">Not analysed</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Wardrobe</span>
+            <span className="text-[10px] font-semibold text-white/35">Wardrobe</span>
             <span className="text-[11.5px] font-semibold text-white/70">0 items</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Member since</span>
+            <span className="text-[10px] font-semibold text-white/35">Member since</span>
             <span className="text-[11.5px] font-semibold text-white/70">{memberSince}</span>
           </div>
         </div>
 
         <div className="mt-4 h-px bg-white/10" />
 
-        <p className="mt-4 text-[9px] uppercase tracking-[0.18em] text-white/20">Styling the future</p>
+        <p className="mt-4 text-[9px] text-white/20">Styling the future</p>
       </div>
     </div>
   );

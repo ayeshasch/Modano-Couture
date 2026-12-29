@@ -16,9 +16,9 @@ export default function LikedColours({
   onChange: (names: string[]) => void;
 }) {
   return (
-    <section aria-label="Colours you like" className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+    <section aria-label="Colours you like" className="rounded-2xl border border-[#E2DED4] bg-white p-5">
       <h2 className="text-[16px] font-bold">Colours you like</h2>
-      <p className="mb-3 mt-0.5 text-[12px] text-[#6A6A66]">
+      <p className="mb-3 mt-0.5 text-[12px] text-[#5F605B]">
         Tap your favourites. The shop shows them too, even when they are not in your palette.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -34,7 +34,7 @@ export default function LikedColours({
                 onChange(active ? liked.filter((name) => name !== colour.name) : [...liked, colour.name])
               }
               className={`inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[12px] font-medium transition-colors ${
-                active ? "border-[#3D4A35] bg-[#EEF1E9] text-[#1E1E1E]" : "border-[#E7E3DC] text-[#6A6A66] hover:border-[#9CAF88]"
+                active ? "border-[#181917] bg-[#ECEDE4] text-[#181917]" : "border-[#E2DED4] text-[#5F605B] hover:border-[#8E9E7F]"
               }`}
             >
               <span

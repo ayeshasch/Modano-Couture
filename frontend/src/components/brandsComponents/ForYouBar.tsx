@@ -20,7 +20,7 @@ export default function ForYouBar({
 }) {
   const chip = (on: boolean) =>
     `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors ${
-      on ? "border-[#3D5233] bg-[#3D5233] text-white" : "border-[#d8d2c8] bg-white text-[#3D5233] hover:border-[#9CAF88]"
+      on ? "border-[#181917] bg-[#181917] text-white" : "border-[#D3CEC2] bg-white text-[#181917] hover:border-[#8E9E7F]"
     }`;
   const source = [
     personal.season && `your ${personal.season} palette`,
@@ -32,7 +32,7 @@ export default function ForYouBar({
   return (
     <section
       aria-label="Picked for you"
-      className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e8e2d9] bg-white px-5 py-4"
+      className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#E2DED4] bg-white px-5 py-4"
     >
       {personal.skin_hex && (
         <span

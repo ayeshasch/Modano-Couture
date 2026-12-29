@@ -195,25 +195,25 @@ export default function WardrobePage() {
     <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 pb-16 sm:px-8 sm:py-7">
       <div className="mx-auto max-w-5xl">
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9CAF88]/20">
-            <Shirt className="h-4 w-4 text-[#5C7A4E]" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8E9E7F]/20">
+            <Shirt className="h-4 w-4 text-[#5C6B52]" />
           </div>
           <div>
-            <h1 className="text-[18px] font-bold tracking-[-0.01em] text-[#000000]">
+            <h1 className="font-serif text-[30px] font-medium text-[#181917]">
               Wardrobe
             </h1>
-            <p className="text-[11.5px] text-[#9B9690]">
+            <p className="text-[11.5px] text-[#6C6D68]">
               Upload garment photos for listings, styling and your wardrobe.
             </p>
           </div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[320px_1fr] lg:items-start">
-          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
-            <h2 className="text-[14px] font-bold text-[#000000]">
+          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+            <h2 className="text-[14px] font-bold text-[#181917]">
               Add garment image
             </h2>
-            <p className="mb-3 mt-1 text-[11.5px] leading-relaxed text-[#9B9690]">
+            <p className="mb-3 mt-1 text-[11.5px] leading-relaxed text-[#6C6D68]">
               JPEG or PNG up to 5 MB. Images are checked, stripped of location
               metadata and kept private to your account until attached to a listing.
             </p>
@@ -238,21 +238,21 @@ export default function WardrobePage() {
               className={
                 "flex w-full flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 py-6 transition-colors disabled:cursor-wait " +
                 (dragging
-                  ? "border-[#9CAF88] bg-[#9CAF88]/10"
-                  : "border-[#E7E3DC] hover:border-[#9CAF88] hover:bg-[#9CAF88]/5")
+                  ? "border-[#8E9E7F] bg-[#8E9E7F]/10"
+                  : "border-[#E2DED4] hover:border-[#8E9E7F] hover:bg-[#8E9E7F]/5")
               }
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F7F5F1]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F7F5F0]">
                 {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#9CAF88]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#8E9E7F]" />
                 ) : (
-                  <Upload className="h-4 w-4 text-[#9CAF88]" />
+                  <Upload className="h-4 w-4 text-[#8E9E7F]" />
                 )}
               </div>
-              <span className="text-[12.5px] font-bold text-[#000000]">
+              <span className="text-[12.5px] font-bold text-[#181917]">
                 {uploading ? "Uploading garment image…" : "Upload garment image"}
               </span>
-              <span className="text-[10.5px] text-[#9B9690]">
+              <span className="text-[10.5px] text-[#6C6D68]">
                 {uploading
                   ? "Verifying image and removing metadata…"
                   : "Click to choose a file or drop it here"}
@@ -284,19 +284,19 @@ export default function WardrobePage() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[14px] font-bold text-[#000000]">
+              <h2 className="text-[14px] font-bold text-[#181917]">
                 Your garment images
               </h2>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9B9690]">
+              <span className="text-[10px] font-semibold text-[#6C6D68]">
                 {images.length} saved
               </span>
             </div>
 
             {loading ? (
-              <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#9B9690]">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E7E3DC] border-t-[#9CAF88]" />
+              <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-[#6C6D68]">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
                 Loading your garment images…
               </div>
             ) : loadError ? (
@@ -312,18 +312,18 @@ export default function WardrobePage() {
                     setLoading(true);
                     setReloadKey((key) => key + 1);
                   }}
-                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-red-600 hover:bg-red-50"
+                  className="mt-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10.5px] font-bold text-red-600 hover:bg-red-50"
                 >
                   Retry
                 </button>
               </div>
             ) : images.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E7E3DC] px-4 py-8 text-center">
-                <ImageIcon className="h-6 w-6 text-[#B9B3AB]" />
-                <p className="text-[12.5px] font-semibold text-[#6A6A66]">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#E2DED4] px-4 py-8 text-center">
+                <ImageIcon className="h-6 w-6 text-[#85857E]" />
+                <p className="text-[12.5px] font-semibold text-[#5F605B]">
                   No garment images yet
                 </p>
-                <p className="max-w-xs text-[11px] leading-relaxed text-[#9B9690]">
+                <p className="max-w-xs text-[11px] leading-relaxed text-[#6C6D68]">
                   Upload a JPEG or PNG photo to start your wardrobe image library.
                 </p>
               </div>
@@ -332,7 +332,7 @@ export default function WardrobePage() {
                 {images.map((image) => (
                   <li
                     key={image.id}
-                    className="overflow-hidden rounded-xl border border-[#E7E3DC] bg-[#FDFCFA]"
+                    className="overflow-hidden rounded-xl border border-[#E2DED4] bg-[#FDFCFA]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -342,10 +342,10 @@ export default function WardrobePage() {
                     />
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5">
                       <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C7A4E]">
+                        <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[#5C6B52]">
                           Private
                           <span className="text-[#C7C1B8]">·</span>
-                          <span className="font-medium normal-case tracking-normal text-[#9B9690]">
+                          <span className="font-medium normal-case tracking-normal text-[#6C6D68]">
                             {image.width} × {image.height} ·{" "}
                             {formatSize(image.size_bytes)}
                           </span>
@@ -353,7 +353,7 @@ export default function WardrobePage() {
                       </div>
                       <Link
                         href={tryOnLink("wardrobe", image.id)}
-                        className="ml-auto shrink-0 rounded-lg bg-[#3D4A35] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2f3a29]"
+                        className="ml-auto shrink-0 rounded-full bg-[#181917] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2F312C]"
                       >
                         Try on
                       </Link>
@@ -364,7 +364,7 @@ export default function WardrobePage() {
                         }}
                         disabled={deletingId === image.id}
                         aria-label={`Delete garment image ${image.id}`}
-                        className="flex shrink-0 items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6A6A66] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                        className="flex shrink-0 items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-[#5F605B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
                       >
                         {deletingId === image.id ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -385,22 +385,22 @@ export default function WardrobePage() {
           </div>
 
           {/* Saved Designs (T7.3) */}
-          <section className="lg:col-span-2 rounded-2xl border border-[#E7E3DC] bg-white p-6 shadow-xs">
+          <section className="lg:col-span-2 rounded-2xl border border-[#E2DED4] bg-white p-6 shadow-xs">
             <div className="mb-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF8F4] text-[#8E6A4E] ring-1 ring-[#E7E3DC]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F7F5F0] text-[#8E6A4E] ring-1 ring-[#E2DED4]">
                   <Palette className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="text-[14px] font-semibold text-[#1E1E1E]">
+                  <h2 className="text-[14px] font-semibold text-[#181917]">
                     Saved Designs
                   </h2>
-                  <p className="text-[11.5px] text-[#9B9690]">
+                  <p className="text-[11.5px] text-[#6C6D68]">
                     Save custom outfit specs and optionally link a wardrobe garment image.
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#9B9690]">
+              <span className="text-[11px] font-semibold text-[#6C6D68]">
                 {designs.length} saved
               </span>
             </div>
@@ -409,10 +409,10 @@ export default function WardrobePage() {
               onSubmit={(e) => {
                 void handleSaveDesign(e);
               }}
-              className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-4 sm:grid-cols-2"
+              className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-[#E2DED4] bg-[#FDFCFA] p-4 sm:grid-cols-2"
             >
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Design Title
                 </label>
                 <input
@@ -420,17 +420,17 @@ export default function WardrobePage() {
                   value={designTitle}
                   onChange={(e) => setDesignTitle(e.target.value)}
                   placeholder="e.g. Olive Linen Kurta"
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Category
                 </label>
                 <select
                   value={designCategory}
                   onChange={(e) => setDesignCategory(e.target.value)}
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 >
                   {[
                     "Tops",
@@ -454,7 +454,7 @@ export default function WardrobePage() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Fabric
                 </label>
                 <input
@@ -462,11 +462,11 @@ export default function WardrobePage() {
                   value={designFabric}
                   onChange={(e) => setDesignFabric(e.target.value)}
                   placeholder="e.g. Linen, Raw Silk"
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Fit
                 </label>
                 <input
@@ -474,11 +474,11 @@ export default function WardrobePage() {
                   value={designFit}
                   onChange={(e) => setDesignFit(e.target.value)}
                   placeholder="e.g. Relaxed, Tailored"
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Colours (comma-separated hex)
                 </label>
                 <input
@@ -486,17 +486,17 @@ export default function WardrobePage() {
                   value={designColours}
                   onChange={(e) => setDesignColours(e.target.value)}
                   placeholder="#6B705C, #FFE8D6"
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Linked Garment Image (optional)
                 </label>
                 <select
                   value={designImageId}
                   onChange={(e) => setDesignImageId(e.target.value)}
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 >
                   <option value="">None</option>
                   {images.map((img, index) => (
@@ -507,7 +507,7 @@ export default function WardrobePage() {
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6A6A66]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#5F605B]">
                   Notes
                 </label>
                 <input
@@ -515,7 +515,7 @@ export default function WardrobePage() {
                   value={designNotes}
                   onChange={(e) => setDesignNotes(e.target.value)}
                   placeholder="Collar, sleeve, or tailoring notes..."
-                  className="w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E] outline-none focus:border-[#8E6A4E]"
+                  className="w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#8E6A4E]"
                 />
               </div>
               {designActionError && (
@@ -527,7 +527,7 @@ export default function WardrobePage() {
                 <button
                   type="submit"
                   disabled={savingDesign}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E1E1E] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#333] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#181917] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#333] disabled:opacity-60"
                 >
                   {savingDesign ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -540,11 +540,11 @@ export default function WardrobePage() {
             </form>
 
             {designsLoading ? (
-              <p className="text-[12.5px] text-[#9B9690]">Loading saved designs…</p>
+              <p className="text-[12.5px] text-[#6C6D68]">Loading saved designs…</p>
             ) : designsError ? (
               <p className="text-[12.5px] text-red-600">{designsError}</p>
             ) : designs.length === 0 ? (
-              <p className="text-[12.5px] text-[#9B9690]">
+              <p className="text-[12.5px] text-[#6C6D68]">
                 No saved designs yet. Create your first outfit spec above.
               </p>
             ) : (
@@ -552,14 +552,14 @@ export default function WardrobePage() {
                 {designs.map((design) => (
                   <li
                     key={design.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#E7E3DC] bg-[#FDFCFA] p-4"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2DED4] bg-[#FDFCFA] p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold text-[#1E1E1E]">
+                        <p className="truncate text-[13.5px] font-semibold text-[#181917]">
                           {design.title}
                         </p>
-                        <p className="text-[11.5px] text-[#6A6A66]">
+                        <p className="text-[11.5px] text-[#5F605B]">
                           {design.category}
                           {design.fabric ? ` · ${design.fabric}` : ""}
                           {design.fit ? ` · ${design.fit}` : ""}
@@ -571,7 +571,7 @@ export default function WardrobePage() {
                           void handleDeleteDesign(design.id);
                         }}
                         disabled={deletingDesignId === design.id}
-                        className="flex shrink-0 items-center gap-1 rounded-lg border border-[#E7E3DC] bg-white px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#6A6A66] hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                        className="flex shrink-0 items-center gap-1 rounded-lg border border-[#E2DED4] bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#5F605B] hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
                       >
                         {deletingDesignId === design.id ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -586,7 +586,7 @@ export default function WardrobePage() {
                         {design.colours.map((hex) => (
                           <span
                             key={hex}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#E7E3DC] bg-white px-2 py-0.5 text-[10.5px] text-[#6A6A66]"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#E2DED4] bg-white px-2 py-0.5 text-[10.5px] text-[#5F605B]"
                           >
                             <span
                               className="h-2.5 w-2.5 rounded-full border border-black/10"
@@ -598,7 +598,7 @@ export default function WardrobePage() {
                       </div>
                     )}
                     {design.notes && (
-                      <p className="text-[12px] text-[#6A6A66]">{design.notes}</p>
+                      <p className="text-[12px] text-[#5F605B]">{design.notes}</p>
                     )}
                     {design.image_url && (
                       // eslint-disable-next-line @next/next/no-img-element

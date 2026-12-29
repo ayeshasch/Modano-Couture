@@ -87,30 +87,30 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
         {/* LEFT SIDEBAR */}
         <aside className="flex flex-col gap-3">
-          <div className="bg-white border border-[#E7E3DC] rounded-2xl p-5 flex flex-col items-center text-center">
+          <div className="bg-white border border-[#E2DED4] rounded-2xl p-5 flex flex-col items-center text-center">
             <div className="relative mb-3">
               {user?.photoURL ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={user.photoURL}
                   alt={displayName}
-                  className="w-[72px] h-[72px] rounded-full object-cover border-2 border-[#E7E3DC]"
+                  className="w-[72px] h-[72px] rounded-full object-cover border-2 border-[#E2DED4]"
                 />
               ) : (
                 <div
                   aria-label={displayName}
-                  className="w-[72px] h-[72px] rounded-full border-2 border-[#E7E3DC] bg-[#EAF3DE] flex items-center justify-center text-[22px] font-bold text-[#3D5233]"
+                  className="w-[72px] h-[72px] rounded-full border-2 border-[#E2DED4] bg-[#ECEDE4] flex items-center justify-center text-[22px] font-bold text-[#181917]"
                 >
                   {getUserInitials(user)}
                 </div>
               )}
             </div>
-            <p className="text-[13.5px] font-bold text-[#000000] tracking-[-0.01em]">{displayName}</p>
-            <p className="text-[10.5px] text-[#9B9690] mt-0.5">{handle}</p>
+            <p className="text-[13.5px] font-bold text-[#181917] tracking-[-0.01em]">{displayName}</p>
+            <p className="text-[10.5px] text-[#6C6D68] mt-0.5">{handle}</p>
           </div>
 
           {/* Tab nav */}
-          <div className="bg-white border border-[#E7E3DC] rounded-2xl p-2 flex flex-col gap-1">
+          <div className="bg-white border border-[#E2DED4] rounded-2xl p-2 flex flex-col gap-1">
             {TABS.map((t) => {
               const Icon = t.icon;
               const isActive = active === t.id;
@@ -120,18 +120,18 @@ export default function ProfilePage() {
                   onClick={() => setActive(t.id)}
                   className={
                     "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors " +
-                    (isActive ? "bg-[#9CAF88]/15" : "hover:bg-[#F7F5F1]")
+                    (isActive ? "bg-[#8E9E7F]/15" : "hover:bg-[#F7F5F0]")
                   }
                 >
                   <div
                     className={
                       "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 " +
-                      (isActive ? "bg-[#9CAF88]" : "bg-[#F7F5F1]")
+                      (isActive ? "bg-[#8E9E7F]" : "bg-[#F7F5F0]")
                     }
                   >
-                    <Icon className={"h-3.5 w-3.5 " + (isActive ? "text-white" : "text-[#6A6A66]")} />
+                    <Icon className={"h-3.5 w-3.5 " + (isActive ? "text-white" : "text-[#5F605B]")} />
                   </div>
-                  <span className={"text-[12.5px] font-bold truncate " + (isActive ? "text-[#000000]" : "text-[#6A6A66]")}>
+                  <span className={"text-[12.5px] font-bold truncate " + (isActive ? "text-[#181917]" : "text-[#5F605B]")}>
                     {t.label}
                   </span>
                 </button>
@@ -141,21 +141,21 @@ export default function ProfilePage() {
         </aside>
 
         {/* RIGHT MAIN */}
-        <div className="bg-white border border-[#E7E3DC] rounded-2xl overflow-hidden h-fit">
-          <div className="flex items-center gap-3 px-4 md:px-5 py-3 md:py-4 border-b border-[#E7E3DC]">
-            <div className="w-7 h-7 rounded-lg bg-[#9CAF88]/15 flex items-center justify-center shrink-0">
-              <tab.icon className="h-3.5 w-3.5 text-[#5C7A4E]" />
+        <div className="bg-white border border-[#E2DED4] rounded-2xl overflow-hidden h-fit">
+          <div className="flex items-center gap-3 px-4 md:px-5 py-3 md:py-4 border-b border-[#E2DED4]">
+            <div className="w-7 h-7 rounded-lg bg-[#8E9E7F]/15 flex items-center justify-center shrink-0">
+              <tab.icon className="h-3.5 w-3.5 text-[#5C6B52]" />
             </div>
             <div className="min-w-0">
-              <p className="text-[13px] font-bold text-[#000000] truncate">{tab.label}</p>
-              <p className="text-[11px] text-[#9B9690]">{tab.desc}</p>
+              <p className="text-[13px] font-bold text-[#181917] truncate">{tab.label}</p>
+              <p className="text-[11px] text-[#6C6D68]">{tab.desc}</p>
             </div>
           </div>
           <div className="px-4 md:px-5 py-3 md:py-4">
             {active === "personal" && (
               loadingProfile ? (
-                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-[#9B9690]">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E7E3DC] border-t-[#9CAF88]" />
+                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-[#6C6D68]">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
                   Loading your profile…
                 </div>
               ) : (
@@ -175,8 +175,8 @@ export default function ProfilePage() {
             {active === "password" && <ProfilePasswordSection />}
             {active === "preferences" && (
               loadingProfile ? (
-                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-[#9B9690]">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E7E3DC] border-t-[#9CAF88]" />
+                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-[#6C6D68]">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
                   Loading your preferences…
                 </div>
               ) : (
@@ -189,7 +189,7 @@ export default function ProfilePage() {
             )}
             {active === "measurements" && (
               loadingProfile ? (
-                <p className="py-2 text-[12.5px] text-[#9B9690]">Loading your measurements…</p>
+                <p className="py-2 text-[12.5px] text-[#6C6D68]">Loading your measurements…</p>
               ) : (
                 <ProfileMeasurements
                   profile={profile}

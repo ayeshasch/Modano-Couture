@@ -188,7 +188,7 @@ export default function AvatarPage() {
 
   if (loading || loadError || !profile) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-[#6A6A66] sm:px-8">
+      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-[#5F605B] sm:px-8">
         {loading ? (
           <p className="flex items-center gap-2.5">
             <Loader2 className="h-4 w-4 animate-spin" /> Opening the avatar studio…
@@ -227,10 +227,10 @@ export default function AvatarPage() {
     <main className="mx-auto max-w-6xl min-h-screen px-4 py-7 pb-16 sm:px-8">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">
+          <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">
             Avatar studio
           </h1>
-          <p className="mt-1 text-[13px] text-[#6A6A66]">
+          <p className="mt-1 text-[13px] text-[#5F605B]">
             Turn one photo and your measurements into a fitting avatar.
           </p>
         </div>
@@ -243,8 +243,8 @@ export default function AvatarPage() {
               onClick={() => setFrame(mode)}
               className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 frame === mode
-                  ? "bg-[#3D4A35] text-[#FAF8F4]"
-                  : "border border-[#E5E0D7] bg-white text-[#6A6A66] hover:bg-[#FAF8F4]"
+                  ? "bg-[#181917] text-[#F7F5F0]"
+                  : "border border-[#E2DED4] bg-white text-[#5F605B] hover:bg-[#F7F5F0]"
               }`}
             >
               {mode === "men" ? "Men's" : mode === "women" ? "Women's" : "Neutral"}
@@ -273,15 +273,15 @@ export default function AvatarPage() {
             error={uploadError}
           />
           {photo && (
-            <div className="rounded-2xl border border-[#E7E3DC] bg-white p-4">
+            <div className="rounded-2xl border border-[#E2DED4] bg-white p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-[12.5px] font-bold text-[#000000]">Your photo</h2>
+                <h2 className="text-[12.5px] font-bold text-[#181917]">Your photo</h2>
                 <button
                   type="button"
                   onClick={() => {
                     void handleDeletePhoto();
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6A6A66] hover:text-red-600"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5F605B] hover:text-red-600"
                 >
                   <Trash2 className="h-3 w-3" /> Delete photo
                 </button>
@@ -290,7 +290,7 @@ export default function AvatarPage() {
               <img
                 src={photo.url}
                 alt="Uploaded profile photo"
-                className="max-h-56 w-full rounded-xl border border-[#E7E3DC] object-contain"
+                className="max-h-56 w-full rounded-xl border border-[#E2DED4] object-contain"
               />
             </div>
           )}
@@ -315,7 +315,7 @@ export default function AvatarPage() {
             <div
               data-testid="avatar-details"
               className={`rounded-xl px-4 py-3 text-[12px] leading-relaxed ${
-                changed ? "bg-[#FBF3E2] text-[#6b5320]" : "bg-[#EEF1E9] text-[#3D4A35]"
+                changed ? "bg-[#FBF3E2] text-[#6b5320]" : "bg-[#ECEDE4] text-[#181917]"
               }`}
             >
               <p>
@@ -338,13 +338,13 @@ export default function AvatarPage() {
                 }}
                 disabled={Boolean(missing)}
                 title={missing || undefined}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E3DC] bg-white py-3 text-[12.5px] font-semibold text-[#3D4A35] hover:bg-[#FAF8F4] disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2DED4] bg-white py-3 text-[12.5px] font-semibold text-[#181917] hover:bg-[#F7F5F0] disabled:opacity-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Make a new one
               </button>
               <Link
                 href="/try-on"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3D4A35] py-3 text-[12.5px] font-semibold text-white hover:bg-[#2f3a29]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#181917] py-3 text-[12.5px] font-semibold text-white hover:bg-[#2F312C]"
               >
                 <Shirt className="h-3.5 w-3.5" /> Try clothes on <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -360,7 +360,7 @@ export default function AvatarPage() {
                     aria-label="Show this avatar"
                     aria-pressed={avatar?.id === item.id}
                     className={`block h-24 w-[72px] overflow-hidden rounded-lg border-2 ${
-                      avatar?.id === item.id ? "border-[#3D4A35]" : "border-[#E7E3DC]"
+                      avatar?.id === item.id ? "border-[#181917]" : "border-[#E2DED4]"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -372,7 +372,7 @@ export default function AvatarPage() {
                       void handleDeleteAvatar(item.id);
                     }}
                     aria-label="Delete this avatar"
-                    className="absolute right-1 top-1 rounded-md bg-white/90 p-1 text-[#6A6A66] hover:text-red-600"
+                    className="absolute right-1 top-1 rounded-md bg-white/90 p-1 text-[#5F605B] hover:text-red-600"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -399,7 +399,7 @@ export default function AvatarPage() {
               void handleSaveMetrics();
             }}
             disabled={saving || saved}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E3DC] bg-white py-2.5 text-[12px] font-semibold text-[#3D4A35] hover:bg-[#FAF8F4] disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2DED4] bg-white py-2.5 text-[12px] font-semibold text-[#181917] hover:bg-[#F7F5F0] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
             {saved ? "Measurements saved" : saving ? "Saving…" : "Save measurements for size advice"}
@@ -411,13 +411,13 @@ export default function AvatarPage() {
               void handleGenerate();
             }}
             disabled={Boolean(missing) || generating}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3D4A35] py-3.5 text-[13.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:cursor-not-allowed disabled:bg-[#B9BFB0]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#181917] py-3.5 text-[13.5px] font-semibold text-white hover:bg-[#2F312C] disabled:cursor-not-allowed disabled:bg-[#B9BFB0]"
           >
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {generating ? "Making your avatar…" : missing || (avatar && changed ? "Update my avatar" : "Create my avatar")}
           </button>
           {!live && (
-            <p className="text-[11.5px] leading-relaxed text-[#6A6A66]">
+            <p className="text-[11.5px] leading-relaxed text-[#5F605B]">
               Live AI is switched off, so you will see a labelled sample instead of an AI avatar.
             </p>
           )}

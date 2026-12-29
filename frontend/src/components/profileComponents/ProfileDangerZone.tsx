@@ -39,11 +39,11 @@ export default function ProfileDangerZone() {
     >
       <p
         id="danger-zone-title"
-        className="text-[10px] font-semibold uppercase tracking-[0.22em] text-red-500"
+        className="text-[10px] font-semibold text-red-500"
       >
         Danger zone
       </p>
-      <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#6A6A66]">
+      <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5F605B]">
         Permanently delete your account, style profile, uploaded photos, garment images, seller product listings, thrift listings and photo metadata.
         Legally required financial records, once ledger features ship, are retained only in
         anonymised form. This cannot be undone.
@@ -54,13 +54,13 @@ export default function ProfileDangerZone() {
           type="button"
           onClick={() => setConfirming(true)}
           disabled={busy}
-          className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
+          className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-2 text-[11px] font-bold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
         >
           Delete account
         </button>
       ) : (
         <div className="mt-3 rounded-xl border border-red-200 bg-white p-3.5">
-          <p className="text-[11.5px] font-semibold text-[#1a1a18]">
+          <p className="text-[11.5px] font-semibold text-[#181917]">
             Delete your account and all stored photos permanently?
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -68,7 +68,7 @@ export default function ProfileDangerZone() {
               type="button"
               onClick={() => setConfirming(false)}
               disabled={busy}
-              className="rounded-xl border border-[#E7E3DC] bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6A66] transition-colors hover:bg-[#F7F5F1] disabled:opacity-60"
+              className="rounded-xl border border-[#E2DED4] bg-white px-4 py-2 text-[11px] font-bold text-[#5F605B] transition-colors hover:bg-[#F7F5F0] disabled:opacity-60"
             >
               Cancel
             </button>
@@ -76,7 +76,7 @@ export default function ProfileDangerZone() {
               type="button"
               onClick={() => { void handleDelete(); }}
               disabled={busy}
-              className="rounded-xl bg-red-600 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+              className="rounded-xl bg-red-600 px-4 py-2 text-[11px] font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
             >
               {busy ? "Deleting…" : "Delete my account permanently"}
             </button>

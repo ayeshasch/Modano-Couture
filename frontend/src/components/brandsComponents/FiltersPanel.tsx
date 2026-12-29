@@ -27,7 +27,7 @@ interface FiltersPanelProps {
 }
 
 const selectClass =
-  "rounded-lg border border-[#e8e2d9] bg-[#F5F2EE] px-2.5 py-1.5 text-[11.5px] font-medium text-[#3D5233] outline-none transition-colors focus:border-[#9CAF88]";
+  "rounded-lg border border-[#E2DED4] bg-[#F1EEE6] px-2.5 py-1.5 text-[11.5px] font-medium text-[#181917] outline-none transition-colors focus:border-[#8E9E7F]";
 
 export default function FiltersPanel({
   q,
@@ -63,7 +63,7 @@ export default function FiltersPanel({
   );
 
   return (
-    <div className="mb-6 rounded-2xl border border-[#e8e2d9] bg-white px-5 py-4">
+    <div className="mb-6 rounded-2xl border border-[#E2DED4] bg-white px-5 py-4">
       <div className="flex flex-col gap-4">
         {/* Search */}
         <form
@@ -76,7 +76,7 @@ export default function FiltersPanel({
         >
           <label
             htmlFor="catalog-search"
-            className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9B9690]"
+            className="text-[10px] font-semibold text-[#6C6D68]"
           >
             Search
           </label>
@@ -88,11 +88,11 @@ export default function FiltersPanel({
             defaultValue={q}
             aria-label="Search catalog"
             placeholder="Garment, brand, colour, size or outlet…"
-            className="min-w-[220px] flex-1 rounded-lg border border-[#e8e2d9] bg-[#F5F2EE] px-3.5 py-2 text-[12px] text-[#1a2417] outline-none transition-colors placeholder:text-[#9B9690] focus:border-[#9CAF88]"
+            className="min-w-[220px] flex-1 rounded-lg border border-[#E2DED4] bg-[#F1EEE6] px-3.5 py-2 text-[12px] text-[#181917] outline-none transition-colors placeholder:text-[#6C6D68] focus:border-[#8E9E7F]"
           />
           <button
             type="submit"
-            className="rounded-lg bg-[#3D5233] px-4 py-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#32452a]"
+            className="rounded-full bg-[#181917] px-4 py-2 text-[10.5px] font-bold text-white transition-colors hover:bg-[#2F312C]"
           >
             Search
           </button>
@@ -100,7 +100,7 @@ export default function FiltersPanel({
             <button
               type="button"
               onClick={onReset}
-              className="rounded-lg border border-[#e8e2d9] bg-white px-3.5 py-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6b7a60] transition-colors hover:border-[#9CAF88] hover:text-[#3D5233]"
+              className="rounded-lg border border-[#E2DED4] bg-white px-3.5 py-2 text-[10.5px] font-bold text-[#6b7a60] transition-colors hover:border-[#8E9E7F] hover:text-[#181917]"
             >
               Reset filters
             </button>
@@ -109,7 +109,7 @@ export default function FiltersPanel({
 
         {/* Style tags */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9B9690]">
+          <span className="mr-1 shrink-0 text-[10px] font-semibold text-[#6C6D68]">
             Style
           </span>
           {styles.map((tag) => (
@@ -123,8 +123,8 @@ export default function FiltersPanel({
               }}
               className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150 ${
                 activeStyle === tag
-                  ? "bg-[#9CAF88] text-white shadow-sm"
-                  : "bg-[#F5F2EE] text-[#4a5e3a] hover:bg-[#e8ede3]"
+                  ? "bg-[#8E9E7F] text-white shadow-sm"
+                  : "bg-[#F1EEE6] text-[#5C6B52] hover:bg-[#ECEDE4]"
               }`}
             >
               {tag}
@@ -132,7 +132,7 @@ export default function FiltersPanel({
           ))}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-[#e8e2d9] pt-3 lg:flex-row lg:items-center lg:gap-5">
+        <div className="flex flex-col gap-3 border-t border-[#E2DED4] pt-3 lg:flex-row lg:items-center lg:gap-5">
           {/* Category, size, colour */}
           <div className="flex flex-wrap items-center gap-2.5">
             <label htmlFor="filter-category" className="sr-only">
@@ -186,7 +186,7 @@ export default function FiltersPanel({
           <div className="flex min-w-[220px] items-center gap-3 lg:ml-auto">
             <label
               htmlFor="filter-max-price"
-              className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9B9690]"
+              className="shrink-0 text-[10px] font-semibold text-[#6C6D68]"
             >
               Max
             </label>
@@ -202,12 +202,12 @@ export default function FiltersPanel({
                 const nextPkr = Number(event.target.value);
                 onMaxPriceChange(nextPkr >= maxPkr ? null : nextPkr * 100);
               }}
-              className="h-[3px] w-[120px] cursor-pointer appearance-none rounded-full [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-thumb]:mt-[-5.5px] [&::-webkit-slider-thumb]:h-[14px] [&::-webkit-slider-thumb]:w-[14px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#3D5233] [&::-webkit-slider-thumb]:shadow-md"
+              className="h-[3px] w-[120px] cursor-pointer appearance-none rounded-full [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-thumb]:mt-[-5.5px] [&::-webkit-slider-thumb]:h-[14px] [&::-webkit-slider-thumb]:w-[14px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#181917] [&::-webkit-slider-thumb]:shadow-md"
               style={{
                 background: `linear-gradient(to right, #3D5233 0%, #3D5233 ${sliderPct}%, #ddd8d0 ${sliderPct}%, #ddd8d0 100%)`,
               }}
             />
-            <span className="whitespace-nowrap text-[12px] font-semibold text-[#3D5233]">
+            <span className="whitespace-nowrap text-[12px] font-semibold text-[#181917]">
               PKR {sliderValue.toLocaleString("en-US")}
             </span>
           </div>
@@ -216,7 +216,7 @@ export default function FiltersPanel({
         {/* Outlet and location */}
         {(facets?.outlets.length ?? 0) > 0 && (
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="mr-1 shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9B9690]">
+            <span className="mr-1 shrink-0 text-[10px] font-semibold text-[#6C6D68]">
               Availability
             </span>
             <select

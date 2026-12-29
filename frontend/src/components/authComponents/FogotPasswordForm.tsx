@@ -57,8 +57,8 @@ export default function ForgotPasswordForm() {
             <div className="flex flex-col justify-center w-full max-w-[380px] mx-auto px-2 py-12">
 
                 <Link
-                    href="/sign-in"
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-stone-400 hover:text-stone-600 transition-colors mb-10 w-fit group"
+                    href="/sign-in#enter"
+                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-stone-600 hover:text-stone-600 transition-colors mb-10 w-fit group"
                 >
                     <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
                     Back to sign in
@@ -67,21 +67,21 @@ export default function ForgotPasswordForm() {
                 {!sent ? (
                     <>
                         <div className="mb-8">
-                            <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-5 bg-[#EAF3DE] border border-[#9CAF88]/30">
-                                <Mail size={18} className="text-[#5C7A4E]" strokeWidth={1.75} />
+                            <div className="w-11 h-11 rounded-2xl flex items-center justify-center mb-5 bg-[#ECEDE4] border border-[#8E9E7F]/30">
+                                <Mail size={18} className="text-[#5C6B52]" strokeWidth={1.75} />
                             </div>
 
-                            <h1 className="text-[28px] font-semibold text-stone-900 tracking-[-0.5px] leading-tight">
+                            <h1 className="font-serif text-[44px] italic leading-[1.02] tracking-[-0.03em]">
                                 Reset your<br />password
                             </h1>
-                            <p className="mt-2 text-[13px] text-stone-400 leading-relaxed">
+                            <p className="mt-2 text-[15px] text-stone-600 leading-relaxed">
                                 Enter your email and we&apos;ll send you a secure reset link right away.
                             </p>
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
                             <div>
-                                <label className="block text-[12px] font-semibold text-stone-500 uppercase tracking-wide mb-1.5">
+                                <label className="block text-[14px] font-medium text-stone-700  mb-1.5">
                                     Email
                                 </label>
                                 <input
@@ -93,7 +93,7 @@ export default function ForgotPasswordForm() {
                                     className={inputCls(!!error)}
                                 />
                                 {error && (
-                                    <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-red-500">
+                                    <p className="mt-1.5 flex items-center gap-1 text-[13px] text-red-700">
                                         <span className="w-1 h-1 rounded-full bg-red-400 inline-block" />
                                         {error}
                                     </p>
@@ -103,7 +103,7 @@ export default function ForgotPasswordForm() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13.5px] font-semibold text-white transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-[#9CAF88]/20 hover:brightness-105 bg-[#9CAF88]"
+                                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full min-h-12 text-[16px] font-medium text-white transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-125 bg-[#181917]"
                             >
                                 {loading ? (
                                     <span className="flex items-center gap-2"><Spinner /> Sending…</span>
@@ -113,30 +113,30 @@ export default function ForgotPasswordForm() {
                             </button>
                         </form>
 
-                        <p className="text-center text-[12px] text-stone-300 mt-6 leading-relaxed">
+                        <p className="text-center text-[12px] text-stone-600 mt-6 leading-relaxed">
                             Check your spam folder if you don&apos;t see it within a minute.
                         </p>
                     </>
                 ) : (
                     <div className="flex flex-col items-center text-center">
                         <div className="relative w-16 h-16 mb-6">
-                            <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-[#EAF3DE] border border-[#9CAF88]/30">
+                            <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-[#ECEDE4] border border-[#8E9E7F]/30">
                                 <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
                                     <path d="M5 14l7 7L23 7" stroke="#5C7A4E" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
                             </div>
-                            <div className="absolute inset-0 rounded-2xl animate-ping opacity-20 bg-[#9CAF88]" />
+                            <div className="absolute inset-0 rounded-2xl animate-ping opacity-20 bg-[#181917]" />
                         </div>
 
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#EAF3DE] border border-[#9CAF88]/30 mb-4">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#9CAF88]" />
-                            <span className="text-[11px] font-medium text-[#3B6D11] tracking-wide">Email sent</span>
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#ECEDE4] border border-[#8E9E7F]/30 mb-4">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#181917]" />
+                            <span className="text-[11px] font-medium text-[#5C6B52] tracking-wide">Email sent</span>
                         </div>
 
                         <h2 className="text-[22px] font-semibold text-stone-900 tracking-tight mb-2">
                             Check your inbox
                         </h2>
-                        <p className="text-[13px] text-stone-400 leading-relaxed mb-1">
+                        <p className="text-[13px] text-stone-600 leading-relaxed mb-1">
                             We sent a reset link to
                         </p>
                         <p className="text-[13px] font-semibold text-stone-700 mb-6">
@@ -146,7 +146,7 @@ export default function ForgotPasswordForm() {
                         <button
                             disabled={loading}
                             onClick={() => { void handleResend(); }}
-                            className="text-[12.5px] font-medium text-[#5C7A4E] hover:text-[#3B6D11] transition-colors mb-4 disabled:opacity-50"
+                            className="text-[14px] font-medium text-[#5C6B52] hover:text-[#5C6B52] transition-colors mb-4 disabled:opacity-50"
                         >
                             Didn&apos;t get it? Resend
                         </button>
@@ -158,15 +158,15 @@ export default function ForgotPasswordForm() {
                                 { step: "3", text: "Set your new password" },
                             ].map(({ step, text }) => (
                                 <div key={step} className="flex items-center gap-3">
-                                    <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold text-[#5C7A4E] bg-[#EAF3DE] border border-[#9CAF88]/30">
+                                    <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold text-[#5C6B52] bg-[#ECEDE4] border border-[#8E9E7F]/30">
                                         {step}
                                     </div>
-                                    <span className="text-[12.5px] text-stone-500">{text}</span>
+                                    <span className="text-[14px] text-stone-500">{text}</span>
                                 </div>
                             ))}
                         </div>
 
-                        <Link href="/sign-in" className="mt-6 text-[12.5px] font-semibold text-stone-800 hover:text-stone-900 transition-colors">
+                        <Link href="/sign-in#enter" className="mt-6 text-[14px] font-semibold text-stone-800 hover:text-stone-900 transition-colors">
                             Back to sign in →
                         </Link>
                     </div>
@@ -177,10 +177,10 @@ export default function ForgotPasswordForm() {
 }
 
 const inputCls = (hasError: boolean) =>
-    `w-full px-3.5 py-2.5 text-[13px] bg-white border rounded-xl outline-none transition-all duration-150 placeholder:text-stone-300 text-stone-800
+    `w-full px-3.5 py-2.5 text-[16px] bg-white border rounded-xl outline-none transition-all duration-150 placeholder:text-stone-500 text-stone-800
   ${hasError
         ? "border-red-300 ring-2 ring-red-100"
-        : "border-stone-200 hover:border-stone-300 focus:border-[#9CAF88] focus:ring-2 focus:ring-[#9CAF88]/10"
+        : "border-stone-200 hover:border-stone-300 focus:border-[#8E9E7F] focus:ring-2 focus:ring-[#8E9E7F]/10"
     }`;
 
 function Spinner() {

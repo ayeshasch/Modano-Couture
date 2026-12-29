@@ -32,10 +32,10 @@ const FILTER_KEYS = [
 
 function BrandsLoadingShell() {
   return (
-    <main className="min-h-screen flex-1 bg-[#9CAF8820]">
+    <main className="min-h-screen flex-1 bg-[#F7F5F0]">
       <div className="max-w-[1400px] px-4 py-7 md:px-8">
         <div className="flex items-center gap-3 text-[12.5px] text-[#6b7a60]">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#e8e2d9] border-t-[#9CAF88]" />
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
           Loading catalog…
         </div>
       </div>
@@ -129,7 +129,7 @@ function CatalogBrowser() {
   const brands = facets?.brands ?? [];
 
   return (
-    <main className="min-h-screen flex-1 bg-[#9CAF8820]">
+    <main className="min-h-screen flex-1 bg-[#F7F5F0]">
       <div className="max-w-[1400px] px-4 py-7 md:px-8">
         {/* Heading */}
         <div className="mb-6">
@@ -143,9 +143,9 @@ function CatalogBrowser() {
         {catalog?.is_sample_catalog && (
           <div
             role="status"
-            className="mb-5 rounded-xl border border-[#d8e3cf] bg-[#F4F8F0] px-4 py-3 text-[11.5px] leading-relaxed text-[#3D5233]"
+            className="mb-5 rounded-xl border border-[#d8e3cf] bg-[#F4F8F0] px-4 py-3 text-[11.5px] leading-relaxed text-[#181917]"
           >
-            <span className="font-bold uppercase tracking-[0.12em]">
+            <span className="font-bold">
               Sample catalogue
             </span>{" "}
             — {catalog.catalog_total} clearly labelled demo products. Names,
@@ -204,8 +204,8 @@ function CatalogBrowser() {
 
         {/* Product grid states */}
         {loading ? (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-[#e8e2d9] bg-white px-5 py-10 text-[12.5px] text-[#9B9690]">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#e8e2d9] border-t-[#9CAF88]" />
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#E2DED4] bg-white px-5 py-10 text-[12.5px] text-[#6C6D68]">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#E2DED4] border-t-[#8E9E7F]" />
             Loading catalog…
           </div>
         ) : error ? (
@@ -221,7 +221,7 @@ function CatalogBrowser() {
                 setLoading(true);
                 setReloadKey((key) => key + 1);
               }}
-              className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-red-700 hover:bg-red-50"
+              className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-1.5 text-[10.5px] font-bold text-red-700 hover:bg-red-50"
             >
               Retry
             </button>
@@ -239,7 +239,7 @@ function CatalogBrowser() {
             )}
             {forYou.others.length > 0 && (
               <section aria-label="More colours to explore" className="mt-9">
-                <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#1a1a18]">More colours to explore</h2>
+                <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#181917]">More colours to explore</h2>
                 <p className="mb-4 mt-0.5 text-[12.5px] text-[#6b6a64]">
                   {forYou.items.length === 0
                     ? "Nothing here is in your colours with these filters, but these fit the rest."
@@ -254,7 +254,7 @@ function CatalogBrowser() {
                   <button
                     type="button"
                     onClick={() => setShowAllOthers((all) => !all)}
-                    className="mx-auto mt-5 block rounded-xl border border-[#d8d2c8] bg-white px-5 py-2.5 text-[12.5px] font-semibold text-[#3D5233] hover:border-[#9CAF88]"
+                    className="mx-auto mt-5 block rounded-xl border border-[#D3CEC2] bg-white px-5 py-2.5 text-[12.5px] font-semibold text-[#181917] hover:border-[#8E9E7F]"
                   >
                     {showAllOthers ? "Show fewer" : `Show all ${forYou.others.length} other pieces`}
                   </button>

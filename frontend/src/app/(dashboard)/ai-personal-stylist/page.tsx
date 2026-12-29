@@ -46,7 +46,7 @@ export default function AIFashionStylistPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
-      <h1 className="mb-5 font-serif text-[30px] font-medium tracking-[-0.01em] text-[#1E1E1E]">
+      <h1 className="mb-5 font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">
         Personal stylist
       </h1>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr] lg:items-start">

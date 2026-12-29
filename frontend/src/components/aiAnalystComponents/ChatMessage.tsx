@@ -20,8 +20,8 @@ export default function ChatMessage({ message }: { message: Message }) {
       <div
         className={
           isStylist
-            ? "max-w-[85%] rounded-2xl rounded-tl-sm bg-[#EEF1E9] px-4 py-3 text-[13px] leading-relaxed text-[#1E1E1E]"
-            : "ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#3D4A35] px-4 py-3 text-[13px] leading-relaxed text-white"
+            ? "max-w-[85%] rounded-2xl rounded-tl-sm bg-[#ECEDE4] px-4 py-3 text-[13px] leading-relaxed text-[#181917]"
+            : "ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#181917] px-4 py-3 text-[13px] leading-relaxed text-white"
         }
       >
         {message.text}
@@ -29,19 +29,19 @@ export default function ChatMessage({ message }: { message: Message }) {
       {message.items && message.items.length > 0 && (
         <ul className="mt-1.5 grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {message.items.map((item) => (
-            <li key={item.id} className="flex flex-col overflow-hidden rounded-xl border border-[#E7E3DC] bg-white">
+            <li key={item.id} className="flex flex-col overflow-hidden rounded-xl border border-[#E2DED4] bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.image_url} alt={item.name} className="h-40 w-full bg-[#F3EFE8] object-contain" />
+              <img src={item.image_url} alt={item.name} className="h-40 w-full bg-[#F1EEE6] object-contain" />
               <div className="flex flex-1 flex-col gap-2 p-3">
                 <div>
-                  <p className="text-[12.5px] font-semibold leading-snug text-[#1E1E1E]">{item.name}</p>
-                  <p className="text-[12px] text-[#6A6A66]">{formatPkr(item.price_minor)}</p>
-                  <p className="mt-1 text-[11.5px] leading-snug text-[#6A6A66]">{item.reason}</p>
+                  <p className="text-[12.5px] font-semibold leading-snug text-[#181917]">{item.name}</p>
+                  <p className="text-[12px] text-[#5F605B]">{formatPkr(item.price_minor)}</p>
+                  <p className="mt-1 text-[11.5px] leading-snug text-[#5F605B]">{item.reason}</p>
                 </div>
                 <div className="mt-auto space-y-2">
                   <Link
                     href={tryOnLink("product", item.id)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#9CAF88] py-2 text-[12px] font-semibold text-[#3D4A35] hover:bg-[#EEF1E9]"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#8E9E7F] py-2 text-[12px] font-semibold text-[#181917] hover:bg-[#ECEDE4]"
                   >
                     <Sparkles className="h-3.5 w-3.5" /> Try on
                   </Link>

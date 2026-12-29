@@ -2,7 +2,7 @@ export default function Header() {
   return (
     <header className="flex flex-col gap-4 border-b border-primary-soft pb-6 md:flex-row md:items-center md:justify-between">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary-dark">
+        <p className="font-mono text-[11px] text-primary-dark">
           + Atelier AI Styling Engine
         </p>
         <h1 className="mt-2 font-serif text-3xl text-foreground">

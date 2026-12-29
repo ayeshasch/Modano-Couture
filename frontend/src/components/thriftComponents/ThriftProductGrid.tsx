@@ -18,12 +18,12 @@ export default function ThriftProductGrid({
 }) {
   return (
     <div>
-      <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9B9690]">
+      <p className="mb-4 text-[10px] font-semibold text-[#6C6D68]">
         Pre-loved listings · {total} item{total === 1 ? "" : "s"} found
       </p>
       {listings.length === 0 ? (
-        <div className="rounded-2xl border border-[#e8e2d9] bg-white py-14 text-center">
-          <p className="text-[13px] text-[#9B9690]">
+        <div className="rounded-2xl border border-[#E2DED4] bg-white py-14 text-center">
+          <p className="text-[13px] text-[#6C6D68]">
             {hasFilters
               ? "No pre-loved items match your current search and filters."
               : "No pre-loved listings are available yet."}
@@ -37,7 +37,7 @@ export default function ThriftProductGrid({
             <button
               type="button"
               onClick={onResetFilters}
-              className="mt-4 rounded-lg bg-[#3D5233] px-4 py-2 text-[10.5px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#32452a]"
+              className="mt-4 rounded-full bg-[#181917] px-4 py-2 text-[10.5px] font-bold text-white transition-colors hover:bg-[#2F312C]"
             >
               Reset filters
             </button>

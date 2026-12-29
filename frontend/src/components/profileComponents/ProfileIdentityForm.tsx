@@ -76,7 +76,7 @@ export default function ProfileIdentityForm({
   }
 
   const fieldCls =
-    "w-full px-3.5 py-2.5 rounded-xl border border-[#e8e2d9] bg-[#F7F5F1] text-[13px] text-[#1a1a18] outline-none transition-colors focus:border-[#3D5233] disabled:opacity-70";
+    "w-full px-3.5 py-2.5 rounded-xl border border-[#E2DED4] bg-[#F7F5F0] text-[13px] text-[#181917] outline-none transition-colors focus:border-[#181917] disabled:opacity-70";
 
   return (
     <div className="space-y-3">
@@ -86,7 +86,7 @@ export default function ProfileIdentityForm({
         </div>
       )}
       <div>
-        <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690] mb-1.5">Full Name</label>
+        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Full Name</label>
         <input
           type="text"
           value={name}
@@ -97,17 +97,17 @@ export default function ProfileIdentityForm({
         />
       </div>
       <div>
-        <label className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9B9690] mb-1.5">Email Address</label>
+        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Email Address</label>
         <input type="email" value={defaultEmail} readOnly className={fieldCls} />
-        <p className="mt-1 text-[10.5px] text-[#9B9690]">Email is managed by your sign-in account.</p>
+        <p className="mt-1 text-[10.5px] text-[#6C6D68]">Email is managed by your sign-in account.</p>
       </div>
       {error && <p className="text-[11px] text-red-500">{error}</p>}
       <button
         type="button"
         onClick={() => { void handleSave(); }}
         disabled={status === "saving" || !profile}
-        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold uppercase tracking-[0.14em] transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed
-          ${status === "saved" ? "bg-[#3D5233] text-white" : "bg-[#1a2417] text-white hover:bg-[#3D5233]"}`}
+        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed
+          ${status === "saved" ? "bg-[#181917] text-white" : "bg-[#181917] text-white hover:bg-[#181917]"}`}
       >
         {status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Save changes"}
       </button>

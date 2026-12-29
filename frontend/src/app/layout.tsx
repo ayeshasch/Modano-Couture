@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Tinos } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/authComponents/AuthProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// Times Roman shapes, bundled so that phones without Times show the same letters.
+const times = Tinos({
+  variable: "--font-times",
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
 });
 
 const geistMono = Geist_Mono({
@@ -26,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${times.variable} antialiased`}
       >
         <AuthProvider>{children}</AuthProvider>
       </body>

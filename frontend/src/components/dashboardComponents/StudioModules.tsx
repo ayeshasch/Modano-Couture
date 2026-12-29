@@ -38,8 +38,8 @@ export default function StudioModules() {
   return (
     <section className="mb-7">
       <div className="flex items-center justify-between mb-3.5">
-        <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#B0ACA5]">AI Modules</span>
-        <button className="text-[10px] font-bold tracking-[0.13em] uppercase text-[#9CAF88] hover:text-[#6A8A5A] transition-colors">
+        <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#85857E]">AI Modules</span>
+        <button className="text-[10px] font-bold tracking-[0.13em] uppercase text-[#8E9E7F] hover:text-[#5C6B52] transition-colors">
           View all
         </button>
       </div>

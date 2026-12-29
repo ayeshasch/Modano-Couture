@@ -93,16 +93,16 @@ export default function SkinTonePanel({
   }
 
   return (
-    <section aria-label="Skin tone" className="rounded-2xl border border-[#E7E3DC] bg-white p-5">
+    <section aria-label="Skin tone" className="rounded-2xl border border-[#E2DED4] bg-white p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-[14px] font-bold text-[#000000]">Your skin tone</h2>
+        <h2 className="text-[14px] font-bold text-[#181917]">Your skin tone</h2>
         {reading && settings && hex !== reading.skin_hex && (
           <button
             type="button"
             onClick={() =>
               change({ ...settings, undertone: reading.palette.undertone, lightness: reading.palette.lightness })
             }
-            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#6A6A66] hover:text-[#3D4A35]"
+            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5F605B] hover:text-[#181917]"
           >
             <RotateCcw className="h-3 w-3" /> Same as photo
           </button>
@@ -110,17 +110,17 @@ export default function SkinTonePanel({
       </div>
       {!reading || !settings ? (
         problem ? (
-          <p className="text-[12px] leading-relaxed text-[#6A6A66]">
+          <p className="text-[12px] leading-relaxed text-[#5F605B]">
             {problem} Your avatar will copy the skin tone in the photo as it is.
           </p>
         ) : (
-          <p className="flex items-center gap-2 text-[12px] text-[#6A6A66]">
+          <p className="flex items-center gap-2 text-[12px] text-[#5F605B]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading it from your photo…
           </p>
         )
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2 text-[11.5px] text-[#6A6A66]">
+          <div className="mb-3 grid grid-cols-2 gap-2 text-[11.5px] text-[#5F605B]">
             <div>
               <div className="mb-1 h-9 rounded-lg border border-black/10" style={{ background: reading.skin_hex }} />
               In your photo
@@ -135,7 +135,7 @@ export default function SkinTonePanel({
               Used for you
             </div>
           </div>
-          <label className="block text-[12px] text-[#6A6A66]">
+          <label className="block text-[12px] text-[#5F605B]">
             Darker or lighter
             <input
               type="range"
@@ -144,16 +144,16 @@ export default function SkinTonePanel({
               max={Math.min(100, reading.lightness + RANGE)}
               value={settings.lightness}
               onChange={(e) => change({ ...settings, lightness: Number(e.target.value) })}
-              className="mt-2 w-full accent-[#3D4A35]"
+              className="mt-2 w-full accent-[#181917]"
             />
           </label>
-          <label className="mt-2 block text-[12px] text-[#6A6A66]">
+          <label className="mt-2 block text-[12px] text-[#5F605B]">
             Undertone
             <select
               aria-label="Skin undertone"
               value={settings.undertone}
               onChange={(e) => change({ ...settings, undertone: e.target.value as Undertone })}
-              className="mt-1 w-full rounded-lg border border-[#E7E3DC] bg-white px-3 py-2 text-[13px] text-[#1E1E1E]"
+              className="mt-1 w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917]"
             >
               <option value="warm">Warm</option>
               <option value="neutral">Neutral</option>
@@ -166,7 +166,7 @@ export default function SkinTonePanel({
               {problem}
             </p>
           )}
-          <p className="mt-3 text-[11.5px] leading-relaxed text-[#6A6A66]">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-[#5F605B]">
             Correct it if the light in your photo was off. Creating your avatar also saves it for your colours and the
             shop.
           </p>
