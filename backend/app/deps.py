@@ -6,9 +6,11 @@ from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from firebase_admin.auth import CertificateFetchError
+from firebase_admin.exceptions import DeadlineExceededError, UnavailableError
 from pydantic import BaseModel
 
-from app.errors import unauthorized
+from app.errors import AppError, unauthorized
 from app.firebase import verify_id_token
 
 _bearer = HTTPBearer(auto_error=False)
@@ -28,6 +30,11 @@ def get_current_user(
         raise unauthorized()
     try:
         payload = verify_id_token(credentials.credentials)
+    except (UnavailableError, DeadlineExceededError, CertificateFetchError) as exc:
+        # The sign-in service is away. That must not look like a rejected sign-in.
+        raise AppError(
+            503, "auth_unavailable", "Sign-in service is not ready. Please retry."
+        ) from exc
     except Exception as exc:  # noqa: BLE001 - any verification failure is an auth failure
         raise unauthorized("Invalid or expired session token.") from exc
     uid = payload.get("uid") or payload.get("sub")

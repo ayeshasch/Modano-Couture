@@ -2,11 +2,15 @@
 
 ## Now
 - Goal: open house demo on Saturday 2 January 2027, one account, try-on first. No payment gateway.
-- Start with `start-demo.ps1` (see README). It saves on stop and reloads on start.
+- Start with `start-demo.cmd` (see README). It saves on stop and reloads on start.
 - Working in the browser, sample mode: avatar, try-on, colours from a photo, stylist, sizes, shop with Modano merch, cart, wallet, refunds, thrift buying, sketches, tailor requests.
 - **Waiting on Ayesha:** billing on the Gemini key. A real call returned 429 with free plan limit 0 for `gemini-3.1-flash-image`. No picture has been made and nothing was spent.
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
+
+## Sign-in loop and start file fixed (2026-12-30)
+- Sign-in loop: a sign-in kept by the browser but rejected by the server (after demo data was reset or reloaded) sent people between `/sign-in` and `/dashboard` forever. A rejected sign-in now also signs out of Firebase, once, and the form says why. The server answers 503, not 401, when the sign-in service is away, and an outage does not sign anyone out. Tests: `e2e/stale-session.spec.ts`, `test_health.py`.
+- `start-demo.cmd` is now the only file with that name; the script moved to `scripts/run-demo.ps1` because the old `.ps1` opened in Notepad. It shows readable errors, and opens the browser if the demo is already running. Ayesha also has an "Open MODANO" desktop shortcut (outside the repository).
 
 ## New design (branch `new-design`, 2026-12-30)
 - Source: Ayesha's AI Studio export `remix_-modano-couture-ai (1).zip`: its pictures, near-black and warm white palette, sage and champagne accents, dark menu. Only the look was taken. Its fake login, fake balances and own Gemini server were not used; every screen still calls our FastAPI backend.
@@ -21,7 +25,7 @@
 - Height, bust, waist, hips, frame and corrected skin tone all go into the avatar request, in numbers and words. A test per control proves the request changes. Try-on also gets the saved measurements and corrected skin tone. This is an instruction built from the inputs, not RAG.
 - Skin tone: read from the photo, shown beside the corrected one. Corrections are limited to 12 points of lightness on screen and 16 on the server, because they fix light and must not change a person's skin colour. Very light and very dark skin use the same small steps.
 - `GET /api/v1/products/for-you`: shop by palette, favourite colours (`PUT /palette/liked`) and size, with the other pieces returned in `others`, plus outfit ideas. Rules only, no Gemini.
-- Fixed: two skin readings at the same moment crashed the server (shared OpenCV face finder). Now one at a time, with a test. `start-demo.ps1` also restarts the server or website if either stops (tried: back in 3 seconds).
+- Fixed: two skin readings at the same moment crashed the server (shared OpenCV face finder). Now one at a time, with a test. `start-demo.cmd` also restarts the server or website if either stops (tried: back in 3 seconds).
 - Do not run `catalog.spec.ts` beside `seller-products.spec.ts`: both use "Sage" pieces.
 - Skin reading gives colour only, not texture. It has been tried on synthetic colours and four project pictures, not on a range of real people.
 

@@ -1,17 +1,18 @@
 <#
   Starts the whole MODANO demo: Firebase emulators, server and website.
 
-  .\start-demo.ps1            start, keeping the accounts and pictures from last time
-  .\start-demo.ps1 -Fresh     start again with clean demo data
-  .\start-demo.ps1 -Rebuild   also rebuild the website after code changes
+  .\start-demo.cmd            start, keeping the accounts and pictures from last time
+  .\start-demo.cmd -Fresh     start again with clean demo data
+  .\start-demo.cmd -Rebuild   also rebuild the website after code changes
 
-  .\start-demo.ps1 -Stop     save and stop from another window
+  .\start-demo.cmd -Stop     save and stop from another window
 
   Keep this window open. Press Ctrl+C here once to stop everything and save.
 #>
 param([switch]$Fresh, [switch]$Rebuild, [switch]$NoBrowser, [switch]$Stop)
 $ErrorActionPreference = "Stop"
-$root = $PSScriptRoot
+$root = Split-Path $PSScriptRoot
+$host.UI.RawUI.WindowTitle = "MODANO - keep this window open"
 $python = Join-Path $root ".venv\Scripts\python.exe"
 $state = Join-Path $root ".demo"
 $data = Join-Path $state "data"
@@ -50,8 +51,26 @@ function Invoke-Tool($name, $exe, $arguments, $folder) {
   if ($p.ExitCode -ne 0) { throw "$name failed. Look in $logs." }
 }
 
-$busy = 3000, 5000, 8080, 9099, 9199 | Where-Object { Test-Port $_ }
-if ($busy) { throw "Port $($busy -join ', ') is already in use. Close the other MODANO windows first." }
+# Double-clicking twice should show the app, not an error.
+$busy = @(3000, 5000, 8080, 9099, 9199 | Where-Object { Test-Port $_ })
+if ($busy.Count -eq 5) {
+  Write-Host "MODANO is already running. Opening it in your browser." -ForegroundColor Green
+  if (-not $NoBrowser) { Start-Process "http://localhost:3000/sign-in" }
+  exit
+}
+if ($busy) {
+  Write-Host "MODANO cannot start yet, because another program is using port $($busy -join ', ')." -ForegroundColor Red
+  Write-Host "If you have just closed MODANO, wait 10 seconds and try again. Otherwise restart the computer."
+  exit 1
+}
+$missing = @()
+if (-not (Test-Path $python)) { $missing += "the server's Python folder (.venv)" }
+if (-not (Test-Path (Join-Path $root "frontend\node_modules"))) { $missing += "the website's parts (frontend\node_modules)" }
+foreach ($tool in "node", "java") { if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { $missing += $tool } }
+if ($missing) {
+  Write-Host "MODANO is not set up on this computer. Missing: $($missing -join ', ')." -ForegroundColor Red
+  exit 1
+}
 
 try {
   $env:TMP = $temp; $env:TEMP = $temp
@@ -113,6 +132,13 @@ try {
     Start-Sleep -Seconds 2
   }
 }
+catch {
+  Write-Host ""
+  Write-Host "MODANO could not start or had to stop:" -ForegroundColor Red
+  Write-Host "  $($_.Exception.Message)"
+  Write-Host "Send Claude a screenshot of this window."
+  $failed = $true
+}
 finally {
   if (Test-Port 8080) {
     Write-Host "Saving demo data..."
@@ -125,3 +151,4 @@ finally {
     if (-not $part.HasExited) { cmd.exe /c "taskkill /PID $($part.Id) /T /F >nul 2>&1" }
   }
 }
+if ($failed) { exit 1 }

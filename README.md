@@ -7,13 +7,13 @@ Next.js App Router frontend (`frontend/`) + FastAPI backend (`backend/`) with Fi
 Double-click `start-demo.cmd`, or run:
 
 ```powershell
-.\start-demo.ps1
+.\start-demo.cmd
 ```
 
 Wait for "MODANO is ready", then open http://localhost:3000. The first start takes about two minutes.
 
 - Demo sign-in: `ayesha@modano.com` / `DemoPassword123!`. Demo seller: `murtaza@modano.com`, same password. Both exist only in the local emulator.
-- Stop with Ctrl+C or `.\start-demo.ps1 -Stop`. This saves the data; closing the window does not.
+- Stop with Ctrl+C or `.\start-demo.cmd -Stop`. This saves the data; closing the window does not.
 - `-Fresh` starts with clean demo data and sets the old data aside. `-Rebuild` rebuilds the website after code changes.
 
 Real pictures need billing on the Gemini key (the free plan allows zero image requests). In `backend\.env` set `GEMINI_MOCK=false`, `GEMINI_LIVE_FEATURES=avatar,tryon` and `GEMINI_SPEND_CAP_USD=9`, then restart. Everything else stays in sample mode.

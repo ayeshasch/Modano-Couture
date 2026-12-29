@@ -24,6 +24,7 @@ type AuthState = {
   error: string | null;
   setUser: (user: User | null) => void;
   clearAuth: () => void;
+  endSession: () => Promise<void>;
   setError: (error: string | null) => void;
   init: () => () => void;
   signOut: () => Promise<void>;
@@ -41,6 +42,8 @@ function toAuthUser(user: User | null): AuthUser | null {
   };
 }
 
+const SESSION_ENDED = "Your last sign-in has ended. Please sign in again.";
+
 let unsubscribeAuth: (() => void) | null = null;
 let authInitialized = false;
 
@@ -57,6 +60,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }),
 
   clearAuth: () => set({ user: null, status: "unauthenticated", error: null }),
+
+  // The server no longer accepts this sign-in. Firebase must forget it too: it is
+  // kept in the browser, and would send the person straight back to the dashboard.
+  endSession: async () => {
+    try {
+      await firebaseSignOut(getFirebaseAuth());
+    } finally {
+      set({ user: null, status: "unauthenticated", error: SESSION_ENDED });
+    }
+  },
 
   setError: (error) => set({ error }),
 

@@ -34,14 +34,20 @@ API.interceptors.request.use(
     }
 
     if (typeof window !== "undefined") {
-      try {
-        const currentUser = getFirebaseAuth().currentUser;
-        if (currentUser && !config.headers.Authorization) {
+      const currentUser = getFirebaseAuth().currentUser;
+      if (currentUser && !config.headers.Authorization) {
+        try {
           const token = await currentUser.getIdToken();
           config.headers.Authorization = `Bearer ${token}`;
+        } catch (error) {
+          const code = (error as { code?: string }).code;
+          // The sign-in service being away says nothing about the person's sign-in.
+          if (code === "auth/network-request-failed") {
+            throw new AxiosError("Sign-in service unreachable", AxiosError.ERR_NETWORK, config);
+          }
+          await useAuthStore.getState().endSession();
+          throw error;
         }
-      } catch {
-        // Request proceeds unauthenticated; the API returns 401 if auth is required.
       }
     }
 
@@ -52,15 +58,12 @@ API.interceptors.request.use(
 
 API.interceptors.response.use(
   (response: AxiosResponse) => response,
-  (error: AxiosError<ErrorEnvelope>) => {
-    const status = error.response?.status;
-
-    if (status === 401 && typeof window !== "undefined") {
-      useAuthStore.getState().clearAuth();
-      const path = window.location.pathname;
-      if (!path.includes("/sign-in") && !path.includes("/sign-up")) {
-        window.location.assign("/sign-in");
-      }
+  async (error: AxiosError<ErrorEnvelope>) => {
+    if (error.response?.status === 401 && typeof window !== "undefined") {
+      const sent = String(error.config?.headers?.Authorization ?? "").replace("Bearer ", "");
+      const current = await getFirebaseAuth().currentUser?.getIdToken().catch(() => null);
+      // A late answer to an older sign-in must not end a newer one.
+      if (!current || current === sent) await useAuthStore.getState().endSession();
     }
 
     return Promise.reject(error);

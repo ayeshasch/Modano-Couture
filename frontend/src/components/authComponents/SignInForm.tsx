@@ -29,6 +29,7 @@ export default function SignInForm() {
     const { toasts, toast, remove } = useToast();
     const router = useRouter();
     const status = useAuthStore((state) => state.status);
+    const ended = useAuthStore((state) => state.error);
 
     useEffect(() => {
         if (status === "authenticated") {
@@ -70,6 +71,11 @@ export default function SignInForm() {
                     <p className="mt-2 text-[15px] text-stone-600 leading-relaxed">
                         Your style profile is waiting for you.
                     </p>
+                    {ended && (
+                        <p role="status" className="mt-4 rounded-xl bg-[#EFECE4] px-4 py-3 text-[14px] text-[#181917]">
+                            {ended}
+                        </p>
+                    )}
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>

@@ -17,7 +17,7 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace("/sign-in");
+      router.replace(useAuthStore.getState().error ? "/sign-in#enter" : "/sign-in");
     }
   }, [status, router]);
 
