@@ -3,14 +3,18 @@
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import BrandCarousel from "@/components/brandsComponents/BrandCarousel";
+import ForYouBar from "@/components/brandsComponents/ForYouBar";
 import FiltersPanel from "@/components/brandsComponents/FiltersPanel";
+import ProductCard from "@/components/brandsComponents/ProductCard";
 import ProductGrid from "@/components/brandsComponents/ProductGrid";
 import StorefrontHeading from "@/components/brandsComponents/StorefrontHeading";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   catalogQueryFromSearchParams,
   listCatalog,
+  listForYou,
   type CatalogResponse,
+  type PersonalCatalog,
 } from "@/lib/catalogApi";
 
 const FILTER_KEYS = [
@@ -23,6 +27,7 @@ const FILTER_KEYS = [
   "outlet",
   "location",
   "max_price_minor",
+  "my_size",
 ] as const;
 
 function BrandsLoadingShell() {
@@ -45,17 +50,28 @@ function CatalogBrowser() {
   const queryKey = searchParams.toString();
 
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
+  const [forYou, setForYou] = useState<PersonalCatalog | null>(null);
+  const [showAllOthers, setShowAllOthers] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    const query = catalogQueryFromSearchParams(new URLSearchParams(queryKey));
-    listCatalog(query)
-      .then((data) => {
+    const params = new URLSearchParams(queryKey);
+    const query = catalogQueryFromSearchParams(params);
+    Promise.all([
+      listCatalog(query),
+      listForYou(query, {
+        // Choosing one colour by hand is a clearer wish than the saved palette.
+        myColours: params.get("palette") !== "off" && !query.colour,
+        mySize: params.get("my_size") === "1",
+      }),
+    ])
+      .then(([data, mine]) => {
         if (cancelled) return;
         setCatalog(data);
+        setForYou(mine);
         setError("");
       })
       .catch((err: unknown) => {
@@ -145,6 +161,16 @@ function CatalogBrowser() {
           onBrandSelect={(id) => updateFilters({ brand_id: id })}
         />
 
+        {forYou && (
+          <ForYouBar
+            personal={forYou.personal}
+            coloursOn={forYou.personal.has_colours && searchParams.get("palette") !== "off" && !colour}
+            sizeOn={searchParams.get("my_size") === "1"}
+            onColours={(on) => updateFilters({ palette: on ? null : "off", ...(on ? { colour: null } : {}) })}
+            onSize={(on) => updateFilters({ my_size: on ? "1" : null })}
+          />
+        )}
+
         {/* Filters bar — horizontal, above grid */}
         <FiltersPanel
           q={q}
@@ -200,14 +226,42 @@ function CatalogBrowser() {
               Retry
             </button>
           </div>
-        ) : catalog ? (
-          <ProductGrid
-            products={catalog.items}
-            total={catalog.total}
-            catalogTotal={catalog.catalog_total}
-            hasFilters={activeFilterCount > 0}
-            onResetFilters={resetFilters}
-          />
+        ) : catalog && forYou ? (
+          <>
+            {(forYou.items.length > 0 || forYou.others.length === 0) && (
+              <ProductGrid
+                products={forYou.items}
+                total={forYou.total}
+                catalogTotal={catalog.catalog_total}
+                hasFilters={activeFilterCount > 0}
+                onResetFilters={resetFilters}
+              />
+            )}
+            {forYou.others.length > 0 && (
+              <section aria-label="More colours to explore" className="mt-9">
+                <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#1a1a18]">More colours to explore</h2>
+                <p className="mb-4 mt-0.5 text-[12.5px] text-[#6b6a64]">
+                  {forYou.items.length === 0
+                    ? "Nothing here is in your colours with these filters, but these fit the rest."
+                    : "Outside your palette, in case you want a change."}
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                  {(showAllOthers ? forYou.others : forYou.others.slice(0, 6)).map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+                {forYou.others.length > 6 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllOthers((all) => !all)}
+                    className="mx-auto mt-5 block rounded-xl border border-[#d8d2c8] bg-white px-5 py-2.5 text-[12.5px] font-semibold text-[#3D5233] hover:border-[#9CAF88]"
+                  >
+                    {showAllOthers ? "Show fewer" : `Show all ${forYou.others.length} other pieces`}
+                  </button>
+                )}
+              </section>
+            )}
+          </>
         ) : null}
       </div>
     </main>

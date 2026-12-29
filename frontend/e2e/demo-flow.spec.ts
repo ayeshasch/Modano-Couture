@@ -52,7 +52,23 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create my avatar" }).click();
   await expect(page.getByRole("img", { name: "Generated AI avatar" })).toBeVisible();
-  await page.getByRole("button", { name: /Save measurements/ }).click();
+  await expect(page.getByText("Measurements saved")).toBeVisible();
+  await expect(page.getByTestId("avatar-details")).toContainText("165 cm tall");
+
+  // Every control changes what goes into the next picture, and the screen says so.
+  const photoTone = await page.getByTestId("skin-used").getAttribute("data-hex");
+  await page.getByLabel("Height", { exact: true }).fill("180");
+  await page.getByLabel("Chest or bust").fill("104");
+  await page.getByLabel("Skin tone, darker or lighter").press("ArrowLeft");
+  await page.getByLabel("Skin tone, darker or lighter").press("ArrowLeft");
+  await page.getByLabel("Skin tone, darker or lighter").press("ArrowLeft");
+  await expect(page.getByTestId("skin-used")).not.toHaveAttribute("data-hex", photoTone ?? "");
+  const usedTone = await page.getByTestId("skin-used").getAttribute("data-hex");
+  const sent = page.waitForRequest((r) => r.url().endsWith("/avatar") && r.method() === "POST");
+  await page.getByRole("button", { name: "Update my avatar" }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ height_cm: 180, chest_cm: 104, skin_hex: usedTone });
+  await expect(page.getByTestId("avatar-details")).toContainText("180 cm tall, bust or chest 104");
+  await expect(page.getByTestId("avatar-details")).toContainText("corrected skin tone");
   await expect(page.getByText("Measurements saved")).toBeVisible();
   await shot(page, "02-avatar");
 
@@ -77,10 +93,26 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
 
   await page.goto("/color-palette");
   await page.getByRole("button", { name: "Find my colours from this photo" }).click();
-  await expect(page.getByText("Colour read")).toBeVisible();
+  await expect(page.getByText(/Saved from your photo/)).toBeVisible();
+  await expect(page.getByTestId("palette-skin")).toBeVisible();
+  await page.getByRole("button", { name: "Lilac" }).click();
+  await expect(page.getByRole("region", { name: "Outfits in your colours" }).getByRole("listitem").first()).toBeVisible();
+  await page.getByLabel(/Skin lightness/).press("ArrowRight");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved. The stylist will use these colours.")).toBeVisible();
+  await expect(page.getByText("Saved. The shop and stylist will use these colours.")).toBeVisible();
   await shot(page, "06-palette");
+
+  // The shop follows the saved colours by itself, and still offers the rest.
+  await page.goto("/brands");
+  const bar = page.getByRole("region", { name: "Picked for you" });
+  await expect(bar.getByRole("button", { name: "My colours" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("A colour you like").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "More colours to explore" })).toBeVisible();
+  await shot(page, "06b-shop-my-colours");
+  await bar.getByRole("button", { name: "My size" }).click();
+  await expect(page.getByText(/^Your size: /).first()).toBeVisible();
+  await bar.getByRole("button", { name: "My colours" }).click();
+  await expect(page.getByRole("region", { name: "More colours to explore" })).toHaveCount(0);
 
   await page.goto("/ai-personal-stylist");
   await page.getByLabel("Message to the stylist").fill("Formal dress under PKR 20000");

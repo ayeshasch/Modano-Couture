@@ -8,8 +8,17 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Added later on 2026-12-30: body and colour choices
+- Height, bust, waist, hips, frame and corrected skin tone all go into the avatar request, in numbers and words. A test per control proves the request changes. Try-on also gets the saved measurements and corrected skin tone. This is an instruction built from the inputs, not RAG.
+- Skin tone: read from the photo, shown beside the corrected one. Corrections are limited to 12 points of lightness on screen and 16 on the server, because they fix light and must not change a person's skin colour. Very light and very dark skin use the same small steps.
+- `GET /api/v1/products/for-you`: shop by palette, favourite colours (`PUT /palette/liked`) and size, with the other pieces returned in `others`, plus outfit ideas. Rules only, no Gemini.
+- Fixed: two skin readings at the same moment crashed the server (shared OpenCV face finder). Now one at a time, with a test. `start-demo.ps1` also restarts the server or website if either stops (tried: back in 3 seconds).
+- Do not run `catalog.spec.ts` beside `seller-products.spec.ts`: both use "Sage" pieces.
+- Skin reading gives colour only, not texture. It has been tried on synthetic colours and four project pictures, not on a range of real people.
+- Next: redesign of the sign-in page and hero (motion, serif italic, French feel, not the usual AI look). Waiting for Ayesha's AI Studio export and video; the shared link needs a Google sign-in. Use `ui-ux-pro-max-skill`.
+
 ## Evidence
-- Server: full test suite passes (103 tests, emulators, no real Gemini). Ruff and mypy clean.
+- Server: full test suite passes (122 tests, emulators, no real Gemini). Ruff and mypy clean.
 - Website: tsc, build pass; eslint 0 errors, 3 warnings. Browser tests: 13 of 13 pass against the running demo in sample mode. No sideways scrolling at 390 px on ten main screens.
 
 ## Next

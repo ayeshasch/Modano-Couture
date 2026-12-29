@@ -32,6 +32,8 @@ test("photo consent gate and real upload with stripped metadata preview", async 
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (message) => {
+    // The fixture has no face, so the skin tone reading is refused and the browser logs that.
+    if (message.location().url.endsWith("/color-analysis")) return;
     if (message.type() === "error") consoleErrors.push(message.text());
   });
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -104,6 +106,7 @@ test("photo consent gate and real upload with stripped metadata preview", async 
   expect(tampered.status()).toBe(403);
 
   expect(pageErrors).toEqual([]);
+  await expect(page.getByText(/No clear face was found/)).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });
 

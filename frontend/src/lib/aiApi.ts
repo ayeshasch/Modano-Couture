@@ -11,8 +11,19 @@ export interface AiImage {
   is_sample: boolean;
   garment_source: GarmentSource | null;
   garment_id: string | null;
+  details: PictureDetails | null;
   created_at: string;
   reused: boolean;
+}
+
+/** What the member entered that went into a picture. */
+export interface PictureDetails {
+  height_cm: number | null;
+  chest_cm: number | null;
+  waist_cm: number | null;
+  hips_cm: number | null;
+  frame: AvatarFrame | null;
+  skin_hex: string | null;
 }
 
 export interface AiStatus {
@@ -27,6 +38,7 @@ export interface AvatarPayload {
   chest_cm: number;
   waist_cm: number;
   hips_cm: number;
+  skin_hex?: string | null;
   adult_confirmed: boolean;
   regenerate?: boolean;
 }

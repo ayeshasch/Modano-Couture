@@ -26,17 +26,20 @@ from app.ai.gemini_client import (
     request_fingerprint,
 )
 from app.ai.previews import sample_board
+from app.color_analysis_service import analyze_skin_tone
 from app.config import ROOT, get_settings
 from app.deps import CurrentUser
 from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
 from app.media_signing import sign_media, verify_media_signature
+from app.palette_service import get_user_palette, lightness_gap
 from app.photo_service import has_photo_consent, load_owned_photo
+from app.profile_service import profile_ref
 
 AI_IMAGES_COLLECTION = "ai_images"
 AI_MEDIA_RESOURCE = "ai_image"
-AVATAR_PROMPT_VERSION = "avatar_v2"
-TRYON_PROMPT_VERSION = "tryon_v2"
+AVATAR_PROMPT_VERSION = "avatar_v3"
+TRYON_PROMPT_VERSION = "tryon_v3"
 PUBLIC_DIR = ROOT / "frontend" / "public"
 
 GarmentSource = Literal["product", "thrift", "wardrobe"]
@@ -52,6 +55,8 @@ class AvatarRequest(BaseModel):
     chest_cm: int = Field(ge=50, le=200)
     waist_cm: int = Field(ge=40, le=200)
     hips_cm: int = Field(ge=50, le=220)
+    # The member's own skin colour, when they corrected what the photo's light did to it.
+    skin_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     adult_confirmed: bool = False
     regenerate: bool = False
 
@@ -73,6 +78,17 @@ class TryOnRequest(BaseModel):
         return self
 
 
+class PictureDetails(BaseModel):
+    """What the member entered that went into this picture."""
+
+    height_cm: int | None = None
+    chest_cm: int | None = None
+    waist_cm: int | None = None
+    hips_cm: int | None = None
+    frame: Frame | None = None
+    skin_hex: str | None = None
+
+
 class AiImageRecord(BaseModel):
     id: str
     kind: str
@@ -83,6 +99,7 @@ class AiImageRecord(BaseModel):
     model: str
     garment_source: str | None = None
     garment_id: str | None = None
+    details: PictureDetails | None = None
     created_at: datetime
     reused: bool = False
 
@@ -208,6 +225,7 @@ def _view(request: Request, record: dict[str, Any], *, reused: bool = False) -> 
         model=record["model"],
         garment_source=record.get("garment_source"),
         garment_id=record.get("garment_id"),
+        details=record.get("details"),
         created_at=record["created_at"],
         reused=reused,
     )
@@ -271,6 +289,7 @@ def _save(
     model: str,
     is_sample: bool,
     fingerprint: str,
+    details: PictureDetails,
     garment_source: str | None = None,
     garment_id: str | None = None,
 ) -> dict[str, Any]:
@@ -288,6 +307,7 @@ def _save(
         "model": model,
         "is_sample": is_sample,
         "fingerprint": fingerprint,
+        "details": details.model_dump(),
         "garment_source": garment_source,
         "garment_id": garment_id,
         "created_at": datetime.now(UTC),
@@ -323,20 +343,154 @@ def _find_existing(uid: str, fingerprint: str) -> dict[str, Any] | None:
     return None
 
 
-def _build(waist: int, hips: int, chest: int) -> str:
-    return f"chest {chest} cm, waist {waist} cm, hips {hips} cm"
+# How far a correction may move from the photo, in L*. A bigger gap is not lighting.
+MAX_SKIN_CORRECTION = 16
+
+
+def _check_skin_correction(photo: bytes, skin_hex: str) -> None:
+    """Corrections fix the light in a photo. They are not for changing someone's skin colour."""
+    try:
+        reading = analyze_skin_tone(photo)
+    except AppError:
+        return  # No face to compare with.
+    if lightness_gap(reading.skin_hex, skin_hex) > MAX_SKIN_CORRECTION:
+        raise AppError(
+            422,
+            "skin_tone_too_far",
+            "That skin tone is too far from your photo. Use a photo taken in better light.",
+        )
+
+
+def _saved_skin(uid: str, photo: bytes) -> str | None:
+    """The member's corrected skin colour, if they set it from this same photo."""
+    palette = get_user_palette(uid)
+    if not palette.photo_skin_hex or palette.skin_hex == palette.photo_skin_hex:
+        return None
+    try:
+        reading = analyze_skin_tone(photo)
+    except AppError:
+        return None
+    if reading.skin_hex != palette.photo_skin_hex:
+        return None
+    if lightness_gap(reading.skin_hex, palette.skin_hex) > MAX_SKIN_CORRECTION:
+        return None
+    return palette.skin_hex
+
+
+def _body_words(d: PictureDetails) -> str:
+    """Say what the numbers look like, because image models follow words better than cm."""
+    words: list[str] = []
+    if d.height_cm:
+        short, tall = (166, 182) if d.frame == "men" else (156, 171)
+        height = "short" if d.height_cm < short else "tall" if d.height_cm > tall else "average"
+        words.append(f"{d.height_cm} cm tall ({height} height)")
+    if d.chest_cm:
+        words.append(f"chest or bust {d.chest_cm} cm")
+    if d.waist_cm:
+        words.append(f"waist {d.waist_cm} cm")
+    if d.hips_cm:
+        words.append(f"hips {d.hips_cm} cm")
+    if d.height_cm and d.waist_cm:
+        ratio = d.waist_cm / d.height_cm
+        build = (
+            "slim" if ratio < 0.42 else "medium" if ratio < 0.5
+            else "full" if ratio < 0.58 else "plus-size"
+        )
+        words.append(f"a {build} build")
+    if d.waist_cm and d.hips_cm:
+        ratio = d.waist_cm / d.hips_cm
+        words.append(
+            "a clearly defined waist" if ratio < 0.75
+            else "a softly defined waist" if ratio < 0.86 else "a straight waistline"
+        )
+    if d.chest_cm and d.hips_cm:
+        gap = d.chest_cm - d.hips_cm
+        words.append(
+            "hips wider than the chest" if gap < -6
+            else "chest wider than the hips" if gap > 6 else "chest and hips about equal"
+        )
+    return ", ".join(words)
+
+
+def _skin_words(skin_hex: str | None) -> str:
+    if not skin_hex:
+        return "Keep the skin tone exactly as in the photo. "
+    return (
+        f"The photo's light is slightly off: the person's true skin colour is {skin_hex}, on "
+        "face, neck, arms and hands alike. Correct only the light to match it. "
+    )
+
+
+REAL_LOOK = (
+    "It must look like a real photograph of a real person: natural skin texture, real fabric "
+    "and true shadows. Not a cartoon, 3D render, doll, game character or beauty filter. "
+)
+
+
+def avatar_prompt(d: PictureDetails) -> str:
+    clothing = {
+        "women": "a plain modest long tunic and straight trousers",
+        "men": "a plain crew-neck t-shirt and straight trousers",
+        "neutral": "a plain long-sleeve top and straight trousers",
+    }[d.frame or "neutral"]
+    return (
+        "Create a full-body studio photo of the adult person in the reference photo, for "
+        "trying clothes on. Keep the same face, hair or head covering, and age. Do not "
+        f"lighten, slim or beautify the person. {_skin_words(d.skin_hex)}"
+        f"Their real body, which the picture must show: {_body_words(d)}. "
+        f"{REAL_LOOK}Clothing: {clothing} in light grey. Standing straight, facing the camera, "
+        "arms relaxed slightly away from the body, whole body from head to shoes in frame, "
+        "plain off-white studio background, soft even light. No text or logos."
+    )
+
+
+def tryon_prompt(title: str, d: PictureDetails) -> str:
+    body = _body_words(d)
+    fit = (
+        f"The person is {body}. Use this only for how long and how loose the item sits on "
+        "them; do not reshape the body. "
+        if body
+        else ""
+    )
+    return (
+        "Virtual try-on. The first image is an adult person. The second image shows a "
+        f"garment or accessory ({title!r}). Create one photo of the same person wearing that "
+        "item. Keep the person's face, hair or head covering, body shape, pose and background "
+        f"unchanged. {_skin_words(d.skin_hex)}{fit}{REAL_LOOK}Copy the item's colour, print, "
+        "neckline, sleeve length and overall length exactly, with natural folds and shadows. "
+        "The second image may be a drawing: show the item as real cloth. Ignore any label, "
+        "watermark or mannequin in it. If the item covers only the upper or lower body, keep "
+        "the rest of the outfit modest and matching. Never add skin exposure that the item "
+        "does not have. Show the person from head to at least mid-thigh. No text."
+    )
+
+
+def _tryon_details(uid: str, person: bytes, avatar: dict[str, Any] | None) -> PictureDetails:
+    if avatar is not None:
+        # The avatar already shows the corrected skin tone, so only its body is repeated.
+        return PictureDetails(**{**(avatar.get("details") or {}), "skin_hex": None})
+    snap = profile_ref(get_db(), uid).get()
+    profile = (snap.to_dict() or {}) if snap.exists else {}
+    body = {
+        key: round(profile[key]) if profile.get(key) else None
+        for key in ("height_cm", "chest_cm", "waist_cm", "hips_cm")
+    }
+    frame: Frame = "men" if profile.get("gender_presentation") == "masculine" else "neutral"
+    return PictureDetails(**body, frame=frame, skin_hex=_saved_skin(uid, person))
 
 
 def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -> AiImageRecord:
     _require_person_consent(user.uid, payload.adult_confirmed)
     photo, _ = load_owned_photo(user.uid, payload.photo_id)
+    if payload.skin_hex:
+        _check_skin_correction(photo, payload.skin_hex)
+    details = PictureDetails(**payload.model_dump(include=set(PictureDetails.model_fields)))
     fingerprint = request_fingerprint(
         "avatar",
         AVATAR_PROMPT_VERSION,
         image_model("avatar"),
         payload.photo_id,
-        payload.frame,
-        str((payload.height_cm, payload.chest_cm, payload.waist_cm, payload.hips_cm)),
+        details.model_dump_json(),
     )
     with _single_run(f"{user.uid}:{fingerprint}"):
         if not payload.regenerate:
@@ -347,23 +501,9 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
         title = "My avatar"
         live = is_live("avatar")
         if live:
-            clothing = {
-                "women": "a plain modest long tunic and straight trousers",
-                "men": "a plain crew-neck t-shirt and straight trousers",
-                "neutral": "a plain long-sleeve top and straight trousers",
-            }[payload.frame]
-            body = _build(payload.waist_cm, payload.hips_cm, payload.chest_cm)
-            prompt = (
-                "Create a photorealistic full-body fitting avatar of the adult person in the "
-                "reference photo. Keep the same face, skin tone, hair or head covering, and age. "
-                "Do not lighten, slim or beautify the person. "
-                f"Body: height {payload.height_cm} cm, {body}. "
-                f"Clothing: {clothing} in light grey. Standing straight, facing the camera, arms "
-                "relaxed slightly away from the body, whole body from head to shoes in frame, "
-                "plain off-white studio background, soft even light. No text or logos."
-            )
             result = generate_live_image(
-                uid=user.uid, feature="avatar", prompt=prompt, references=[_shrink(photo)]
+                uid=user.uid, feature="avatar", prompt=avatar_prompt(details),
+                references=[_shrink(photo)],
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:
@@ -378,12 +518,14 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
             model=model,
             is_sample=not live,
             fingerprint=fingerprint,
+            details=details,
         )
     return _view(request, record)
 
 
 def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> AiImageRecord:
     _require_person_consent(user.uid, payload.adult_confirmed)
+    avatar: dict[str, Any] | None = None
     if payload.photo_id:
         person, _ = load_owned_photo(user.uid, payload.photo_id)
     else:
@@ -397,6 +539,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         person = get_bucket().blob(str(avatar["storage_path"])).download_as_bytes()
 
     garment, title = _load_garment(user, payload.garment_source, payload.garment_id)
+    details = _tryon_details(user.uid, person, avatar)
     fingerprint = request_fingerprint(
         "tryon",
         TRYON_PROMPT_VERSION,
@@ -404,6 +547,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         payload.photo_id or str(payload.avatar_id),
         payload.garment_source,
         payload.garment_id,
+        details.model_dump_json(),
     )
     with _single_run(f"{user.uid}:{fingerprint}"):
         if not payload.regenerate:
@@ -413,21 +557,10 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
 
         live = is_live("tryon")
         if live:
-            prompt = (
-                "Virtual try-on. The first image is an adult person. The second image shows a "
-                f"garment or accessory ({title!r}). Create one photorealistic photo of the same "
-                "person wearing that item. Keep the person's face, skin tone, hair or head "
-                "covering, body shape, pose and background unchanged. Copy the item's colour, "
-                "print, neckline, sleeve length and overall length exactly, with natural folds "
-                "and shadows. Ignore any label, watermark or mannequin in the second image. If "
-                "the item covers only the upper or lower body, keep the rest of the outfit "
-                "modest and matching. Never add skin exposure that the item does not have. "
-                "Show the person from head to at least mid-thigh. No text."
-            )
             result = generate_live_image(
                 uid=user.uid,
                 feature="tryon",
-                prompt=prompt,
+                prompt=tryon_prompt(title, details),
                 references=[_shrink(person), _shrink(garment)],
             )
             data, content_type, model = result.data, result.mime_type, result.model
@@ -443,6 +576,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             model=model,
             is_sample=not live,
             fingerprint=fingerprint,
+            details=details,
             garment_source=payload.garment_source,
             garment_id=payload.garment_id,
         )

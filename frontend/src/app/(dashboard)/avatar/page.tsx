@@ -9,6 +9,7 @@ import MannequinPreview from "@/components/avatarComponents/MannequinPreview";
 import TailoringMetrics, { type BodyMetrics } from "@/components/avatarComponents/TailoringMetrics";
 import AdultCheck from "@/components/studio/AdultCheck";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
+import SkinTonePanel, { type SkinChoice } from "@/components/studio/SkinTonePanel";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   createAvatar,
@@ -18,6 +19,7 @@ import {
   type AiImage,
   type AvatarFrame,
 } from "@/lib/aiApi";
+import { savePalette } from "@/lib/paletteApi";
 import {
   deletePhoto,
   listPhotos,
@@ -48,6 +50,7 @@ export default function AvatarPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const [skin, setSkin] = useState<SkinChoice>({ hex: null, settings: null });
   const [adult, setAdult] = useState(false);
   const [avatar, setAvatar] = useState<AiImage | null>(null);
   const [history, setHistory] = useState<AiImage[]>([]);
@@ -131,11 +134,15 @@ export default function AvatarPage() {
         chest_cm: metrics.bust,
         waist_cm: metrics.waist,
         hips_cm: metrics.hips,
+        skin_hex: skin.hex,
         adult_confirmed: adult,
         regenerate,
       });
       setAvatar(made);
       setHistory((current) => [made, ...current.filter((item) => item.id !== made.id)]);
+      // Try-on, size advice and the shop read these from the profile and palette.
+      if (skin.settings) await savePalette(skin.settings);
+      await handleSaveMetrics();
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not make your avatar. Please try again."));
     } finally {
@@ -205,6 +212,15 @@ export default function AvatarPage() {
     );
   }
 
+  const made = avatar?.details ?? null;
+  const changed =
+    made !== null &&
+    (made.height_cm !== metrics.height ||
+      made.chest_cm !== metrics.bust ||
+      made.waist_cm !== metrics.waist ||
+      made.hips_cm !== metrics.hips ||
+      made.frame !== frame ||
+      (photo !== null && made.skin_hex !== skin.hex));
   const missing = !photo ? "Upload your photo first" : !adult ? "Tick the box to continue" : "";
 
   return (
@@ -295,6 +311,24 @@ export default function AvatarPage() {
             isSample={avatar?.is_sample ?? false}
             loading={generating}
           />
+          {made && !generating && (
+            <div
+              data-testid="avatar-details"
+              className={`rounded-xl px-4 py-3 text-[12px] leading-relaxed ${
+                changed ? "bg-[#FBF3E2] text-[#6b5320]" : "bg-[#EEF1E9] text-[#3D4A35]"
+              }`}
+            >
+              <p>
+                Made for {made.height_cm} cm tall, bust or chest {made.chest_cm}, waist {made.waist_cm}, hips{" "}
+                {made.hips_cm}, {made.skin_hex ? "with your corrected skin tone" : "with the skin tone in the photo"}.
+              </p>
+              {changed && (
+                <p className="mt-1 font-semibold">
+                  You changed something since. Press “Update my avatar” to put it in the picture.
+                </p>
+              )}
+            </div>
+          )}
           {avatar && !generating && (
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -349,6 +383,9 @@ export default function AvatarPage() {
         </div>
 
         <div className="flex flex-col gap-4">
+          {photo && profile.consent_photo_processing && (
+            <SkinTonePanel key={photo.id} photoId={photo.id} onChange={setSkin} />
+          )}
           <TailoringMetrics
             value={metrics}
             onChange={(next) => {
@@ -377,7 +414,7 @@ export default function AvatarPage() {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3D4A35] py-3.5 text-[13.5px] font-semibold text-white hover:bg-[#2f3a29] disabled:cursor-not-allowed disabled:bg-[#B9BFB0]"
           >
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {generating ? "Making your avatar…" : missing || "Create my avatar"}
+            {generating ? "Making your avatar…" : missing || (avatar && changed ? "Update my avatar" : "Create my avatar")}
           </button>
           {!live && (
             <p className="text-[11.5px] leading-relaxed text-[#6A6A66]">

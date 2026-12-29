@@ -85,6 +85,16 @@
             "title": "Created At",
             "type": "string"
           },
+          "details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -219,6 +229,18 @@
             "default": false,
             "title": "Regenerate",
             "type": "boolean"
+          },
+          "skin_hex": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skin Hex"
           },
           "waist_cm": {
             "maximum": 200.0,
@@ -1271,6 +1293,24 @@
         "title": "LedgerEntryView",
         "type": "object"
       },
+      "LikedColoursRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "colours": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 19,
+            "title": "Colours",
+            "type": "array"
+          }
+        },
+        "required": [
+          "colours"
+        ],
+        "title": "LikedColoursRequest",
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "email": {
@@ -1434,6 +1474,32 @@
         "title": "OrderRecord",
         "type": "object"
       },
+      "OutfitIdea": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "product_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "product_ids",
+          "note"
+        ],
+        "title": "OutfitIdea",
+        "type": "object"
+      },
       "PaletteResponse": {
         "properties": {
           "avoid_colours": {
@@ -1450,6 +1516,91 @@
             "title": "Best Colours",
             "type": "array"
           },
+          "colour_choices": {
+            "default": [
+              {
+                "hex": "#C8A2C8",
+                "name": "Lilac"
+              },
+              {
+                "hex": "#6B3F5E",
+                "name": "Plum"
+              },
+              {
+                "hex": "#E8C4C0",
+                "name": "Blush"
+              },
+              {
+                "hex": "#C96A7B",
+                "name": "Rose"
+              },
+              {
+                "hex": "#7A1F2B",
+                "name": "Burgundy"
+              },
+              {
+                "hex": "#B3262E",
+                "name": "Red"
+              },
+              {
+                "hex": "#A64B2A",
+                "name": "Rust"
+              },
+              {
+                "hex": "#B85C38",
+                "name": "Terracotta"
+              },
+              {
+                "hex": "#C99A2E",
+                "name": "Mustard"
+              },
+              {
+                "hex": "#E3A21A",
+                "name": "Saffron"
+              },
+              {
+                "hex": "#6B7A4A",
+                "name": "Olive"
+              },
+              {
+                "hex": "#9CAF88",
+                "name": "Sage"
+              },
+              {
+                "hex": "#2F4F3A",
+                "name": "Forest"
+              },
+              {
+                "hex": "#2A6F77",
+                "name": "Teal"
+              },
+              {
+                "hex": "#8DB4D6",
+                "name": "Sky blue"
+              },
+              {
+                "hex": "#24364B",
+                "name": "Navy"
+              },
+              {
+                "hex": "#F2EDE4",
+                "name": "Ivory"
+              },
+              {
+                "hex": "#3A3A38",
+                "name": "Charcoal"
+              },
+              {
+                "hex": "#1F1F1D",
+                "name": "Black"
+              }
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PaletteSwatch"
+            },
+            "title": "Colour Choices",
+            "type": "array"
+          },
           "contrast": {
             "enum": [
               "low",
@@ -1462,6 +1613,14 @@
           "lightness": {
             "title": "Lightness",
             "type": "integer"
+          },
+          "liked_colours": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Liked Colours",
+            "type": "array"
           },
           "metals": {
             "items": {
@@ -1477,8 +1636,23 @@
             "title": "Neutrals",
             "type": "array"
           },
+          "photo_skin_hex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Skin Hex"
+          },
           "season": {
             "title": "Season",
+            "type": "string"
+          },
+          "skin_hex": {
+            "title": "Skin Hex",
             "type": "string"
           },
           "source": {
@@ -1515,6 +1689,7 @@
           "avoid_colours",
           "metals",
           "source",
+          "skin_hex",
           "updated_at"
         ],
         "title": "PaletteResponse",
@@ -1558,6 +1733,18 @@
             "title": "Lightness",
             "type": "integer"
           },
+          "photo_skin_hex": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9A-Fa-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Skin Hex"
+          },
           "source": {
             "default": "manual",
             "enum": [
@@ -1580,6 +1767,264 @@
           }
         },
         "title": "PaletteUpdateRequest",
+        "type": "object"
+      },
+      "PersonalCatalogResponse": {
+        "properties": {
+          "catalog_total": {
+            "title": "Catalog Total",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalProduct"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalProduct"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "outfits": {
+            "items": {
+              "$ref": "#/components/schemas/OutfitIdea"
+            },
+            "title": "Outfits",
+            "type": "array"
+          },
+          "personal": {
+            "$ref": "#/components/schemas/PersonalProfile"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "others",
+          "total",
+          "catalog_total",
+          "personal",
+          "outfits"
+        ],
+        "title": "PersonalCatalogResponse",
+        "type": "object"
+      },
+      "PersonalMatch": {
+        "properties": {
+          "colour": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour"
+          },
+          "colour_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "liked",
+                  "suits"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colour Reason"
+          },
+          "your_size": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Size"
+          }
+        },
+        "title": "PersonalMatch",
+        "type": "object"
+      },
+      "PersonalProduct": {
+        "properties": {
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "brand_id": {
+            "title": "Brand Id",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "colours": {
+            "items": {
+              "$ref": "#/components/schemas/ColourResponse"
+            },
+            "title": "Colours",
+            "type": "array"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "is_exclusive": {
+            "default": false,
+            "title": "Is Exclusive",
+            "type": "boolean"
+          },
+          "is_sample": {
+            "title": "Is Sample",
+            "type": "boolean"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "match": {
+            "$ref": "#/components/schemas/PersonalMatch"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outlet": {
+            "title": "Outlet",
+            "type": "string"
+          },
+          "price_minor": {
+            "title": "Price Minor",
+            "type": "integer"
+          },
+          "sample_notice": {
+            "title": "Sample Notice",
+            "type": "string"
+          },
+          "seller_id": {
+            "title": "Seller Id",
+            "type": "string"
+          },
+          "seller_name": {
+            "title": "Seller Name",
+            "type": "string"
+          },
+          "sizes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sizes",
+            "type": "array"
+          },
+          "stock": {
+            "title": "Stock",
+            "type": "integer"
+          },
+          "style_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Style Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "brand_id",
+          "brand",
+          "category",
+          "style_tags",
+          "colours",
+          "sizes",
+          "price_minor",
+          "currency",
+          "stock",
+          "image_url",
+          "outlet",
+          "location",
+          "seller_id",
+          "seller_name",
+          "is_sample",
+          "sample_notice",
+          "match"
+        ],
+        "title": "PersonalProduct",
+        "type": "object"
+      },
+      "PersonalProfile": {
+        "properties": {
+          "has_colours": {
+            "title": "Has Colours",
+            "type": "boolean"
+          },
+          "has_measurements": {
+            "title": "Has Measurements",
+            "type": "boolean"
+          },
+          "liked_colours": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Liked Colours",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          },
+          "skin_hex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skin Hex"
+          }
+        },
+        "required": [
+          "has_colours",
+          "has_measurements"
+        ],
+        "title": "PersonalProfile",
         "type": "object"
       },
       "PhotoDeleteResponse": {
@@ -1664,6 +2109,84 @@
           "created_at"
         ],
         "title": "PhotoResponse",
+        "type": "object"
+      },
+      "PictureDetails": {
+        "description": "What the member entered that went into this picture.",
+        "properties": {
+          "chest_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chest Cm"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "enum": [
+                  "women",
+                  "men",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "height_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
+          },
+          "hips_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hips Cm"
+          },
+          "skin_hex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skin Hex"
+          },
+          "waist_cm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waist Cm"
+          }
+        },
+        "title": "PictureDetails",
         "type": "object"
       },
       "ProductResponse": {
@@ -4405,6 +4928,52 @@
         ]
       }
     },
+    "/api/v1/palette/liked": {
+      "put": {
+        "operationId": "update_liked_colours_api_v1_palette_liked_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LikedColoursRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaletteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Liked Colours",
+        "tags": [
+          "palette"
+        ]
+      }
+    },
     "/api/v1/palette/preview": {
       "post": {
         "description": "Calculate a palette without saving it.",
@@ -4816,6 +5385,218 @@
           }
         },
         "summary": "Browse Catalog",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/products/for-you": {
+      "get": {
+        "description": "The same shop and filters, sorted by the member's own colours and size.",
+        "operationId": "browse_for_you_api_v1_products_for_you_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "my_colours",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "My Colours",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "my_size",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "My Size",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "brand_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Brand Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "style",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Style"
+            }
+          },
+          {
+            "in": "query",
+            "name": "colour",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Colour"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Size"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outlet",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outlet"
+            }
+          },
+          {
+            "in": "query",
+            "name": "location",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_price_minor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Price Minor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalCatalogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Browse For You",
         "tags": [
           "catalog"
         ]

@@ -16,15 +16,16 @@ from tests.helpers import Member, error_code, needs_emulator
 pytestmark = needs_emulator
 
 
-_CREATED: list[str] = []
+_CREATED: list[tuple[str, str]] = []
 
 
 @pytest.fixture(autouse=True)
-def _remove_products():
+def _remove_rows():
     """These rows are minimal, so they must not stay behind in the shop."""
     yield
     while _CREATED:
-        get_db().collection("products").document(_CREATED.pop()).delete()
+        collection, row_id = _CREATED.pop()
+        get_db().collection(collection).document(row_id).delete()
 
 
 @pytest.fixture(scope="module")
@@ -49,7 +50,7 @@ def _product(stock: int = 5, price: int = 100_000, owner: str | None = None) -> 
     if owner:
         data["owner_uid"] = owner
     get_db().collection("products").document(pid).set(data)
-    _CREATED.append(pid)
+    _CREATED.append(("products", pid))
     return pid
 
 
@@ -67,6 +68,7 @@ def _listing(owner: Member, price: int = 200_000) -> str:
             "price_minor": price,
         }
     )
+    _CREATED.append(("thrift_listings", lid))
     return lid
 
 

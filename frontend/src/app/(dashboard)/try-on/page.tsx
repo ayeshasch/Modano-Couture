@@ -353,7 +353,7 @@ function Studio() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={g.image} alt="" className="h-32 w-full bg-[#F3EFE8] object-contain" />
                     <span className="block px-2.5 py-2">
-                      <span className="line-clamp-1 text-[12px] font-semibold text-[#1E1E1E]">{g.title}</span>
+                      <span className="line-clamp-2 text-[12px] font-semibold text-[#1E1E1E]">{g.title}</span>
                       {g.price !== undefined && (
                         <span className="text-[11px] text-[#6A6A66]">{formatPkrMinor(g.price)}</span>
                       )}
@@ -405,6 +405,16 @@ function Studio() {
           </div>
 
           <div className="mt-4 space-y-3">
+            {!result && person?.type === "photo" && (
+              <p className="text-[11.5px] leading-relaxed text-[#6A6A66]">
+                {profile.height_cm && profile.waist_cm
+                  ? `The fit uses your saved measurements: ${Math.round(profile.height_cm)} cm tall, waist ${Math.round(profile.waist_cm)} cm. `
+                  : "Add your measurements for a better idea of the fit. "}
+                <Link href="/avatar" className="font-semibold text-[#3D4A35] underline">
+                  {profile.height_cm && profile.waist_cm ? "Change them" : "Add them"}
+                </Link>
+              </p>
+            )}
             {!result && person && <AdultCheck checked={adult} onChange={setAdult} />}
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">

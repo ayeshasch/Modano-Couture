@@ -72,7 +72,9 @@ try {
   Invoke-Tool "seed" $python "scripts/seed_demo.py" (Join-Path $root "backend")
 
   Write-Host "3/4 Starting the server..."
-  $server = Start-Part "server" $python "-m uvicorn app.main:app --host 127.0.0.1 --port 5000" (Join-Path $root "backend")
+  function Start-Server { Start-Part "server" $python "-m uvicorn app.main:app --host 127.0.0.1 --port 5000" (Join-Path $root "backend") }
+  function Start-Website { Start-Part "website" "cmd.exe" "/c npm run start" (Join-Path $root "frontend") }
+  $server = Start-Server
   Wait-Port 5000 "The server" $server 60
 
   $site = Join-Path $root "frontend"
@@ -81,7 +83,7 @@ try {
     Invoke-Tool "build" "cmd.exe" "/c npm run build" $site
   }
   Write-Host "4/4 Starting the website..."
-  $web = Start-Part "website" "cmd.exe" "/c npm run start" $site
+  $web = Start-Website
   Wait-Port 3000 "The website" $web 60
 
   Write-Host ""
@@ -90,9 +92,23 @@ try {
   Write-Host "Keep this window open. Press Ctrl+C to stop and save."
   if (-not $NoBrowser) { Start-Process "http://localhost:3000/sign-in" }
 
+  $restarts = 0
   while (-not (Test-Path $stopFile)) {
-    foreach ($part in @($emulators, $server, $web)) {
-      if ($part.HasExited) { throw "A part of the demo stopped. Look in $logs, then start again." }
+    if ($emulators.HasExited) { throw "The database stopped. Look in $logs, then start again." }
+    # A crash in the middle of a demo should cost seconds, not the whole demo.
+    if (($server.HasExited -or $web.HasExited) -and $restarts -ge 10) {
+      throw "A part of the demo keeps stopping. Look in $logs, then start again."
+    }
+    if ($server.HasExited) {
+      $restarts++
+      Copy-Item (Join-Path $logs "server-errors.log") (Join-Path $logs "server-crash-$restarts.log")
+      Write-Host "The server stopped. Starting it again..."
+      $server = Start-Server
+    }
+    if ($web.HasExited) {
+      $restarts++
+      Write-Host "The website stopped. Starting it again..."
+      $web = Start-Website
     }
     Start-Sleep -Seconds 2
   }

@@ -15,7 +15,7 @@ export default function ColorsToAvoid({ palette }: { palette: PaletteResponse })
           </div>
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wide text-[#9B9690]">Less flattering</p>
-            <h2 className="text-[16px] font-bold text-[#000000] tracking-[-0.01em]">Colors to avoid</h2>
+            <h2 className="text-[16px] font-bold text-[#000000] tracking-[-0.01em]">Colours to avoid</h2>
           </div>
         </div>
         <p className="text-[12px] text-[#9B9690] leading-relaxed">

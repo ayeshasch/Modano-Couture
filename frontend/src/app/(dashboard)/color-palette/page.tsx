@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import ColorsToAvoid from "@/components/colorPalleteCompoenets/ColorsToAvoid";
+import LikedColours from "@/components/colorPalleteCompoenets/LikedColours";
+import OutfitIdeas from "@/components/colorPalleteCompoenets/OutfitIdeas";
 import PersonalUndertonePanel from "@/components/colorPalleteCompoenets/PersonalUndertonePanel";
 import SeasonHarmonisationSet from "@/components/colorPalleteCompoenets/SeasonHarmonisationSet";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
@@ -12,6 +14,7 @@ import {
   getPalette,
   previewPalette,
   resetPalette,
+  saveLikedColours,
   savePalette,
   type ColourReading,
   type ContrastLevel,
@@ -26,6 +29,7 @@ const settingsOf = (p: PaletteResponse): PaletteUpdatePayload => ({
   undertone: p.undertone,
   lightness: p.lightness,
   contrast: p.contrast,
+  photo_skin_hex: p.photo_skin_hex,
 });
 
 export default function ColorSeasonPage() {
@@ -33,6 +37,8 @@ export default function ColorSeasonPage() {
   const [settings, setSettings] = useState<PaletteUpdatePayload | null>(null);
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [photo, setPhoto] = useState<PhotoResponse | null>(null);
+  const [liked, setLiked] = useState<string[]>([]);
+  const [version, setVersion] = useState(0);
   const [reading, setReading] = useState<ColourReading | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
@@ -51,6 +57,7 @@ export default function ColorSeasonPage() {
         if (cancelled) return;
         setPalette(saved);
         setSettings(settingsOf(saved));
+        setLiked(saved.liked_colours);
         setProfile(prof);
         setPhoto(photos[0] ?? null);
         setError("");
@@ -104,6 +111,7 @@ export default function ColorSeasonPage() {
       setSettings(settingsOf(saved));
       setDirty(false);
       setStatus(message);
+      setVersion((n) => n + 1);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not save your colours."));
     } finally {
@@ -120,12 +128,33 @@ export default function ColorSeasonPage() {
       const result = await analyseColours(target.id);
       setReading(result);
       setPalette(result.palette);
-      setSettings({ ...settingsOf(result.palette), source: "photo" });
+      const read = { ...settingsOf(result.palette), source: "photo" as const };
+      setSettings(read);
       setDirty(true);
+      // A clear reading is saved at once, so the shop and stylist follow it straight away.
+      if (result.confidence >= 0.5) {
+        await store(() => savePalette(read), "Saved from your photo. The shop now shows these colours first.");
+      }
     } catch (err) {
       setPhotoError(getApiErrorMessage(err, "Could not read that photo."));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function changeLiked(names: string[]) {
+    const before = liked;
+    setLiked(names);
+    setSaving(true);
+    setError("");
+    try {
+      setLiked((await saveLikedColours(names)).liked_colours);
+      setVersion((n) => n + 1);
+    } catch (err) {
+      setLiked(before);
+      setError(getApiErrorMessage(err, "Could not save the colours you like."));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -234,7 +263,7 @@ export default function ColorSeasonPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    void store(() => savePalette(settings), "Saved. The stylist will use these colours.");
+                    void store(() => savePalette(settings), "Saved. The shop and stylist will use these colours.");
                   }}
                   disabled={saving || busy}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#3D4A35] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2f3a29] disabled:opacity-60"
@@ -258,7 +287,7 @@ export default function ColorSeasonPage() {
                 </select>
               </label>
               <label className="text-[12px] font-medium text-[#6A6A66]">
-                Lightness ({settings.lightness})
+                Skin lightness ({settings.lightness})
                 <input
                   type="range"
                   min={0}
@@ -286,8 +315,19 @@ export default function ColorSeasonPage() {
             </p>
           </section>
           <SeasonHarmonisationSet palette={palette} />
+          <LikedColours
+            choices={palette.colour_choices}
+            liked={liked}
+            busy={saving}
+            onChange={(names) => {
+              void changeLiked(names);
+            }}
+          />
         </div>
         <ColorsToAvoid palette={palette} />
+      </div>
+      <div className="mt-4">
+        <OutfitIdeas version={String(version)} />
       </div>
     </main>
   );

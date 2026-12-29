@@ -17,7 +17,11 @@ export interface PaletteResponse {
   neutrals: PaletteSwatch[];
   avoid_colours: PaletteSwatch[];
   metals: string[];
-  source: string;
+  source: "default" | "manual" | "photo";
+  skin_hex: string;
+  photo_skin_hex: string | null;
+  liked_colours: string[];
+  colour_choices: PaletteSwatch[];
   updated_at: string;
 }
 
@@ -26,6 +30,7 @@ export interface PaletteUpdatePayload {
   lightness: number;
   contrast: ContrastLevel;
   source?: "manual" | "photo";
+  photo_skin_hex?: string | null;
 }
 
 export async function getPalette(): Promise<PaletteResponse> {
@@ -37,6 +42,11 @@ export async function savePalette(
   payload: PaletteUpdatePayload,
 ): Promise<PaletteResponse> {
   const res = await api.put<PaletteResponse>("/palette", payload);
+  return res.data;
+}
+
+export async function saveLikedColours(colours: string[]): Promise<PaletteResponse> {
+  const res = await api.put<PaletteResponse>("/palette/liked", { colours });
   return res.data;
 }
 

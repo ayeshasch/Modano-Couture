@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends
 
 from app.deps import CurrentUser, get_current_user
 from app.palette_service import (
+    LikedColoursRequest,
     PaletteResponse,
     PaletteUpdateRequest,
     compute_palette,
     get_user_palette,
     reset_user_palette,
+    save_liked_colours,
     save_user_palette,
 )
 
@@ -28,6 +30,13 @@ def update_palette(
     user: CurrentUser = Depends(get_current_user),
 ) -> PaletteResponse:
     return save_user_palette(user.uid, payload)
+
+
+@palette_router.put("/liked", response_model=PaletteResponse)
+def update_liked_colours(
+    payload: LikedColoursRequest, user: CurrentUser = Depends(get_current_user)
+) -> PaletteResponse:
+    return save_liked_colours(user.uid, payload)
 
 
 @palette_router.post("/preview", response_model=PaletteResponse)

@@ -135,6 +135,80 @@ def test_live_avatar_then_tryon_reuses_paid_pictures(client: TestClient, live: l
     assert spend_guard.spent_usd() == pytest.approx(2 * 0.06835, abs=1e-4)
 
 
+def _portrait(member: Member) -> tuple[str, dict]:
+    """A project picture with a clear face, and its colour reading."""
+    data = (ROOT / "frontend/public/img/fashion-woman-1.png").read_bytes()
+    photo = member.call("POST", "/photos", files={"file": ("me.png", data, "image/png")}).json()
+    reading = member.call("POST", "/color-analysis", json={"photo_id": photo["id"]}).json()
+    return photo["id"], reading
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"height_cm": 182}, "182 cm tall (tall height)"),
+        ({"chest_cm": 112}, "chest or bust 112 cm"),
+        ({"waist_cm": 62}, "waist 62 cm"),
+        ({"hips_cm": 118}, "hips 118 cm"),
+        ({"frame": "men"}, "crew-neck t-shirt"),
+        ({"skin_hex": "#96694F"}, "true skin colour is #96694F"),
+    ],
+)
+def test_each_control_changes_what_is_sent(
+    client: TestClient, live: list, change: dict, expected: str
+) -> None:
+    member, photo = _person(client)
+    first = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo}).json()
+    second = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo, **change}).json()
+    assert second["id"] != first["id"] and second["reused"] is False
+    before, after = (call["contents"][-1] for call in live)
+    assert expected not in before and expected in after
+    for key, value in change.items():
+        assert second["details"][key] == value
+
+
+def test_skin_correction_stays_near_the_photo(client: TestClient, live: list) -> None:
+    member = Member(client)
+    member.allow_photos()
+    photo, reading = _portrait(member)
+    near = {"undertone": reading["undertone"], "photo_skin_hex": reading["skin_hex"]}
+    fixed = member.call(
+        "POST", "/palette/preview", json={**near, "lightness": reading["lightness"] - 15}
+    ).json()["skin_hex"]
+    body = {**AVATAR, "photo_id": photo}
+    assert member.call("POST", "/avatar", json={**body, "skin_hex": fixed}).status_code == 200
+    refused = member.call("POST", "/avatar", json={**body, "skin_hex": "#FFF1E6"})
+    assert error_code(refused) == "skin_tone_too_far"
+    assert len(live) == 1
+
+
+def test_tryon_uses_saved_measurements_and_skin_tone(client: TestClient, live: list) -> None:
+    member = Member(client)
+    member.allow_photos(height_value=158, chest_cm=94, waist_cm=76, hips_cm=101)
+    photo, reading = _portrait(member)
+    body = {
+        "photo_id": photo,
+        "garment_source": "product",
+        "garment_id": "sample-001",
+        "adult_confirmed": True,
+    }
+    assert member.call("POST", "/tryon", json=body).status_code == 200
+    saved = member.call(
+        "PUT",
+        "/palette",
+        json={
+            "undertone": reading["undertone"],
+            "lightness": reading["lightness"] - 12,
+            "photo_skin_hex": reading["skin_hex"],
+        },
+    ).json()
+    assert member.call("POST", "/tryon", json=body).json()["reused"] is False
+    first, second = (call["contents"][-1] for call in live)
+    assert "158 cm tall" in first and "waist 76 cm" in first and "do not reshape" in first
+    assert "Keep the skin tone exactly" in first
+    assert f"true skin colour is {saved['skin_hex']}" in second
+
+
 def test_free_plan_refusal_says_billing_is_needed(
     client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import math
 from functools import lru_cache
+from threading import Lock
 
 import cv2
 import numpy as np
@@ -20,7 +21,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from skimage.color import rgb2lab
 
 from app.errors import AppError
-from app.palette_service import PaletteResponse, Undertone, compute_palette
+from app.palette_service import (
+    PaletteResponse,
+    Undertone,
+    compute_palette,
+    slider_from_l_star,
+    undertone_of,
+)
 
 MIN_CONFIDENCE = 0.5
 
@@ -69,24 +76,18 @@ def read_skin(pixels: np.ndarray) -> SkinReading:
     red, green, blue = (int(v) for v in np.median(pixels.reshape(-1, 3)[keep], axis=0))
 
     ita = math.degrees(math.atan2(l_star - 50.0, max(b_star, 1e-3)))
-    hue = math.degrees(math.atan2(b_star, a_star))
-    undertone: Undertone
-    if math.hypot(a_star, b_star) < 4:
-        undertone = "uncertain"
-    elif hue >= 62:
-        undertone = "warm"
-    elif hue <= 50:
-        undertone = "cool"
-    else:
-        undertone = "neutral"
     return SkinReading(
         ita_angle=round(ita, 1),
         tone_bucket=_ita_bucket(ita),
-        undertone=undertone,
-        # Human skin spans roughly L* 20 to 80; stretch that to the 0-100 slider.
-        lightness=int(np.clip(round((l_star - 20) / 60 * 100), 0, 100)),
+        undertone=undertone_of(a_star, b_star),
+        lightness=slider_from_l_star(l_star),
         skin_hex=f"#{red:02X}{green:02X}{blue:02X}",
     )
+
+
+# OpenCV face finders keep scratch memory: two readings at once in the same finder give wrong
+# faces or crash the whole server.
+_FACE_LOCK = Lock()
 
 
 @lru_cache
@@ -105,13 +106,14 @@ def find_face(rgb: np.ndarray) -> tuple[int, int, int, int] | None:
     smallest = max(40, min(grey.shape) // 12)
     for clip in (2.0, 5.0):
         prepared = cv2.createCLAHE(clipLimit=clip, tileGridSize=(8, 8)).apply(grey)
-        for cascade in _cascades():
-            faces = cascade.detectMultiScale(
-                prepared, scaleFactor=1.08, minNeighbors=6, minSize=(smallest, smallest)
-            )
-            if len(faces):
-                x, y, w, h = max(faces, key=lambda f: int(f[2]) * int(f[3]))
-                return int(x), int(y), int(w), int(h)
+        with _FACE_LOCK:
+            for cascade in _cascades():
+                faces = cascade.detectMultiScale(
+                    prepared, scaleFactor=1.08, minNeighbors=6, minSize=(smallest, smallest)
+                )
+                if len(faces):
+                    x, y, w, h = max(faces, key=lambda f: int(f[2]) * int(f[3]))
+                    return int(x), int(y), int(w), int(h)
     return None
 
 
@@ -172,5 +174,6 @@ def analyze_skin_tone(image_bytes: bytes) -> ColorAnalysisResponse:
             lightness=reading.lightness,
             contrast="medium",
             source="photo",
+            photo_skin_hex=reading.skin_hex,
         ),
     )

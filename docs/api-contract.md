@@ -37,12 +37,14 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | POST | `/api/v1/orders/{order_id}/refund` | Bearer | Post Refund Order |
 | GET | `/api/v1/palette` | Bearer | Read Palette |
 | PUT | `/api/v1/palette` | Bearer | Update Palette |
+| PUT | `/api/v1/palette/liked` | Bearer | Update Liked Colours |
 | POST | `/api/v1/palette/preview` | Bearer | Preview Palette |
 | POST | `/api/v1/palette/reset` | Bearer | Reset Palette |
 | GET | `/api/v1/photos` | Bearer | Get Photos |
 | POST | `/api/v1/photos` | Bearer | Upload Photo |
 | DELETE | `/api/v1/photos/{photo_id}` | Bearer | Remove Photo |
 | GET | `/api/v1/products` | Public | Browse Catalog |
+| GET | `/api/v1/products/for-you` | Bearer | Browse For You |
 | GET | `/api/v1/products/{product_id}` | Public | Read Catalog Product |
 | GET | `/api/v1/profile` | Bearer | Read Profile |
 | PUT | `/api/v1/profile` | Bearer | Write Profile |
@@ -173,6 +175,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "format": "date-time",
       "title": "Created At",
       "type": "string"
+    },
+    "details": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/PictureDetails"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "expires_at": {
       "format": "date-time",
@@ -318,6 +330,18 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "default": false,
       "title": "Regenerate",
       "type": "boolean"
+    },
+    "skin_hex": {
+      "anyOf": [
+        {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Skin Hex"
     },
     "waist_cm": {
       "maximum": 200.0,
@@ -1517,6 +1541,29 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### LikedColoursRequest
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "colours": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 19,
+      "title": "Colours",
+      "type": "array"
+    }
+  },
+  "required": [
+    "colours"
+  ],
+  "title": "LikedColoursRequest",
+  "type": "object"
+}
+```
+
 ### MeResponse
 
 ```json
@@ -1700,6 +1747,37 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 }
 ```
 
+### OutfitIdea
+
+```json
+{
+  "properties": {
+    "note": {
+      "title": "Note",
+      "type": "string"
+    },
+    "product_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Product Ids",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "product_ids",
+    "note"
+  ],
+  "title": "OutfitIdea",
+  "type": "object"
+}
+```
+
 ### PaletteResponse
 
 ```json
@@ -1719,6 +1797,91 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Best Colours",
       "type": "array"
     },
+    "colour_choices": {
+      "default": [
+        {
+          "hex": "#C8A2C8",
+          "name": "Lilac"
+        },
+        {
+          "hex": "#6B3F5E",
+          "name": "Plum"
+        },
+        {
+          "hex": "#E8C4C0",
+          "name": "Blush"
+        },
+        {
+          "hex": "#C96A7B",
+          "name": "Rose"
+        },
+        {
+          "hex": "#7A1F2B",
+          "name": "Burgundy"
+        },
+        {
+          "hex": "#B3262E",
+          "name": "Red"
+        },
+        {
+          "hex": "#A64B2A",
+          "name": "Rust"
+        },
+        {
+          "hex": "#B85C38",
+          "name": "Terracotta"
+        },
+        {
+          "hex": "#C99A2E",
+          "name": "Mustard"
+        },
+        {
+          "hex": "#E3A21A",
+          "name": "Saffron"
+        },
+        {
+          "hex": "#6B7A4A",
+          "name": "Olive"
+        },
+        {
+          "hex": "#9CAF88",
+          "name": "Sage"
+        },
+        {
+          "hex": "#2F4F3A",
+          "name": "Forest"
+        },
+        {
+          "hex": "#2A6F77",
+          "name": "Teal"
+        },
+        {
+          "hex": "#8DB4D6",
+          "name": "Sky blue"
+        },
+        {
+          "hex": "#24364B",
+          "name": "Navy"
+        },
+        {
+          "hex": "#F2EDE4",
+          "name": "Ivory"
+        },
+        {
+          "hex": "#3A3A38",
+          "name": "Charcoal"
+        },
+        {
+          "hex": "#1F1F1D",
+          "name": "Black"
+        }
+      ],
+      "items": {
+        "$ref": "#/components/schemas/PaletteSwatch"
+      },
+      "title": "Colour Choices",
+      "type": "array"
+    },
     "contrast": {
       "enum": [
         "low",
@@ -1731,6 +1894,14 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "lightness": {
       "title": "Lightness",
       "type": "integer"
+    },
+    "liked_colours": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Liked Colours",
+      "type": "array"
     },
     "metals": {
       "items": {
@@ -1746,8 +1917,23 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Neutrals",
       "type": "array"
     },
+    "photo_skin_hex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Photo Skin Hex"
+    },
     "season": {
       "title": "Season",
+      "type": "string"
+    },
+    "skin_hex": {
+      "title": "Skin Hex",
       "type": "string"
     },
     "source": {
@@ -1784,6 +1970,7 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "avoid_colours",
     "metals",
     "source",
+    "skin_hex",
     "updated_at"
   ],
   "title": "PaletteResponse",
@@ -1837,6 +2024,18 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Lightness",
       "type": "integer"
     },
+    "photo_skin_hex": {
+      "anyOf": [
+        {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Photo Skin Hex"
+    },
     "source": {
       "default": "manual",
       "enum": [
@@ -1859,6 +2058,284 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     }
   },
   "title": "PaletteUpdateRequest",
+  "type": "object"
+}
+```
+
+### PersonalCatalogResponse
+
+```json
+{
+  "properties": {
+    "catalog_total": {
+      "title": "Catalog Total",
+      "type": "integer"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/PersonalProduct"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "others": {
+      "items": {
+        "$ref": "#/components/schemas/PersonalProduct"
+      },
+      "title": "Others",
+      "type": "array"
+    },
+    "outfits": {
+      "items": {
+        "$ref": "#/components/schemas/OutfitIdea"
+      },
+      "title": "Outfits",
+      "type": "array"
+    },
+    "personal": {
+      "$ref": "#/components/schemas/PersonalProfile"
+    },
+    "total": {
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "others",
+    "total",
+    "catalog_total",
+    "personal",
+    "outfits"
+  ],
+  "title": "PersonalCatalogResponse",
+  "type": "object"
+}
+```
+
+### PersonalMatch
+
+```json
+{
+  "properties": {
+    "colour": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Colour"
+    },
+    "colour_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "liked",
+            "suits"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Colour Reason"
+    },
+    "your_size": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Your Size"
+    }
+  },
+  "title": "PersonalMatch",
+  "type": "object"
+}
+```
+
+### PersonalProduct
+
+```json
+{
+  "properties": {
+    "brand": {
+      "title": "Brand",
+      "type": "string"
+    },
+    "brand_id": {
+      "title": "Brand Id",
+      "type": "string"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "colours": {
+      "items": {
+        "$ref": "#/components/schemas/ColourResponse"
+      },
+      "title": "Colours",
+      "type": "array"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "title": "Image Url",
+      "type": "string"
+    },
+    "is_exclusive": {
+      "default": false,
+      "title": "Is Exclusive",
+      "type": "boolean"
+    },
+    "is_sample": {
+      "title": "Is Sample",
+      "type": "boolean"
+    },
+    "location": {
+      "title": "Location",
+      "type": "string"
+    },
+    "match": {
+      "$ref": "#/components/schemas/PersonalMatch"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "outlet": {
+      "title": "Outlet",
+      "type": "string"
+    },
+    "price_minor": {
+      "title": "Price Minor",
+      "type": "integer"
+    },
+    "sample_notice": {
+      "title": "Sample Notice",
+      "type": "string"
+    },
+    "seller_id": {
+      "title": "Seller Id",
+      "type": "string"
+    },
+    "seller_name": {
+      "title": "Seller Name",
+      "type": "string"
+    },
+    "sizes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Sizes",
+      "type": "array"
+    },
+    "stock": {
+      "title": "Stock",
+      "type": "integer"
+    },
+    "style_tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Style Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "brand_id",
+    "brand",
+    "category",
+    "style_tags",
+    "colours",
+    "sizes",
+    "price_minor",
+    "currency",
+    "stock",
+    "image_url",
+    "outlet",
+    "location",
+    "seller_id",
+    "seller_name",
+    "is_sample",
+    "sample_notice",
+    "match"
+  ],
+  "title": "PersonalProduct",
+  "type": "object"
+}
+```
+
+### PersonalProfile
+
+```json
+{
+  "properties": {
+    "has_colours": {
+      "title": "Has Colours",
+      "type": "boolean"
+    },
+    "has_measurements": {
+      "title": "Has Measurements",
+      "type": "boolean"
+    },
+    "liked_colours": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Liked Colours",
+      "type": "array"
+    },
+    "season": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Season"
+    },
+    "skin_hex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Skin Hex"
+    }
+  },
+  "required": [
+    "has_colours",
+    "has_measurements"
+  ],
+  "title": "PersonalProfile",
   "type": "object"
 }
 ```
@@ -1958,6 +2435,89 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "created_at"
   ],
   "title": "PhotoResponse",
+  "type": "object"
+}
+```
+
+### PictureDetails
+
+```json
+{
+  "description": "What the member entered that went into this picture.",
+  "properties": {
+    "chest_cm": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Chest Cm"
+    },
+    "frame": {
+      "anyOf": [
+        {
+          "enum": [
+            "women",
+            "men",
+            "neutral"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Frame"
+    },
+    "height_cm": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Height Cm"
+    },
+    "hips_cm": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Hips Cm"
+    },
+    "skin_hex": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Skin Hex"
+    },
+    "waist_cm": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Waist Cm"
+    }
+  },
+  "title": "PictureDetails",
   "type": "object"
 }
 ```

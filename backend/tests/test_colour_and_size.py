@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import warnings
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 import pytest
 from PIL import Image
 from skimage.color import lab2rgb
 
-from app.color_analysis_service import find_face, photo_confidence, read_skin
+from app.color_analysis_service import (
+    analyze_skin_tone,
+    find_face,
+    photo_confidence,
+    read_skin,
+)
 from app.config import ROOT
 from app.palette_service import colour_distance, compute_palette
 from app.sizing_service import recommend_size
@@ -93,3 +100,12 @@ def test_size_edge_cases() -> None:
     unavailable = recommend_size(chest_cm=120, waist_cm=103, available_sizes=["S", "M"])
     assert unavailable.recommended_size == "M" and "XXL" in unavailable.fit_note
     assert recommend_size(available_sizes=["One Size"]).recommended_size == "One Size"
+
+
+def test_readings_at_the_same_moment_do_not_disturb_each_other() -> None:
+    folder = Path(__file__).resolve().parents[2] / "frontend" / "public" / "img"
+    photos = [(folder / name).read_bytes() for name in ("avatar-men.jpg", "fashion-woman-1.png")]
+    alone = [analyze_skin_tone(photo).skin_hex for photo in photos]
+    with ThreadPoolExecutor(8) as pool:
+        together = list(pool.map(lambda n: analyze_skin_tone(photos[n % 2]).skin_hex, range(24)))
+    assert together == [alone[n % 2] for n in range(24)]

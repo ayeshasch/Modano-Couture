@@ -26,6 +26,30 @@ export interface CatalogProduct {
   is_sample: boolean;
   is_exclusive?: boolean;
   sample_notice: string;
+  match?: PersonalMatch;
+}
+
+export interface PersonalMatch {
+  colour_reason: "liked" | "suits" | null;
+  colour: string | null;
+  your_size: string | null;
+}
+
+export interface PersonalProfile {
+  has_colours: boolean;
+  has_measurements: boolean;
+  season: string | null;
+  skin_hex: string | null;
+  liked_colours: string[];
+}
+
+export interface PersonalCatalog {
+  items: CatalogProduct[];
+  others: CatalogProduct[];
+  total: number;
+  catalog_total: number;
+  personal: PersonalProfile;
+  outfits: { title: string; product_ids: string[]; note: string }[];
 }
 
 export interface BrandFacet {
@@ -126,6 +150,16 @@ export async function listCatalog(
 ): Promise<CatalogResponse> {
   const response = await API.get<CatalogResponse>("/products", {
     params: buildCatalogParams(query),
+  });
+  return response.data;
+}
+
+export async function listForYou(
+  query: CatalogQuery,
+  options: { myColours: boolean; mySize: boolean },
+): Promise<PersonalCatalog> {
+  const response = await API.get<PersonalCatalog>("/products/for-you", {
+    params: { ...buildCatalogParams(query), my_colours: options.myColours, my_size: options.mySize },
   });
   return response.data;
 }

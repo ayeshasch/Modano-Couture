@@ -53,10 +53,20 @@ export default function PersonalUndertonePanel({
             <dd className="font-semibold capitalize text-[#1E1E1E]">{value.replace(/_/g, " ")}</dd>
           </div>
         ))}
-        {reading && (
+        {palette.photo_skin_hex && (
           <div className="flex items-center justify-between">
-            <dt className="text-[#6A6A66]">Colour read</dt>
-            <dd className="h-4 w-8 rounded border border-black/10" style={{ background: reading.skin_hex }} />
+            <dt className="text-[#6A6A66]">Read from photo</dt>
+            <dd className="h-4 w-8 rounded border border-black/10" style={{ background: palette.photo_skin_hex }} />
+          </div>
+        )}
+        {palette.source !== "default" && (
+          <div className="flex items-center justify-between">
+            <dt className="text-[#6A6A66]">Your skin tone</dt>
+            <dd
+              data-testid="palette-skin"
+              className="h-4 w-8 rounded border border-black/10"
+              style={{ background: palette.skin_hex }}
+            />
           </div>
         )}
       </dl>

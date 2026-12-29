@@ -64,6 +64,20 @@ export default function ProductCard({ product }: ProductCardProps) {
             ))}
             <span>{product.colours.map((colour) => colour.name).join(", ")}</span>
           </p>
+          {(product.match?.colour_reason || product.match?.your_size) && (
+            <p className="flex flex-wrap gap-1.5 pt-0.5">
+              {product.match.colour_reason && (
+                <span className="rounded-full bg-[#EEF1E9] px-2 py-0.5 text-[11px] font-semibold text-[#3D5233]">
+                  {product.match.colour_reason === "liked" ? "A colour you like" : "In your palette"}
+                </span>
+              )}
+              {product.match.your_size && product.match.your_size !== "One Size" && (
+                <span className="rounded-full bg-[#F3EFE8] px-2 py-0.5 text-[11px] font-semibold text-[#5b564e]">
+                  Your size: {product.match.your_size}
+                </span>
+              )}
+            </p>
+          )}
           <p>
             {product.stock} in stock · {product.location}
           </p>

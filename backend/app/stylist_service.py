@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.catalog_service import catalog_view, list_active_products
 from app.firebase import get_db
-from app.palette_service import PALETTES_COLLECTION, colour_distance
+from app.palette_service import get_user_palette
+from app.personal_shop import colour_match, has_personal_colours
 from app.profile_service import profile_ref
 
 _STOP = {
@@ -121,12 +122,7 @@ def recommend_products(
         saved = (profile.to_dict() or {}).get("default_budget_minor") if profile.exists else None
         budget = int(saved) if saved else None
 
-    palette_snap = db.collection(PALETTES_COLLECTION).document(uid).get()
-    best_hexes = (
-        [str(c["hex"]) for c in (palette_snap.to_dict() or {}).get("best_colours", [])]
-        if palette_snap.exists
-        else []
-    )
+    palette = get_user_palette(uid)
 
     available = [p for p in list_active_products() if int(p.get("stock", 0)) > 0]
     affordable = [
@@ -143,10 +139,7 @@ def recommend_products(
     ranked: list[tuple[float, bool, dict[str, Any], list[str]]] = []
     for product in affordable:
         score, matched = _score(product, tokens)
-        hexes = [str(c.get("hex", "")) for c in product.get("colours") or [] if c.get("hex")]
-        suits = bool(best_hexes) and any(
-            colour_distance(a, b) < 22 for a in hexes for b in best_hexes
-        )
+        suits = colour_match(product, palette) is not None
         ranked.append((score, suits, product, matched))
 
     found = any(score > 0 for score, *_ in ranked)
@@ -192,8 +185,8 @@ def recommend_products(
     if len(items) > 1:
         advice += f" I also found {len(items) - 1} more that could work."
     if any("palette" in item.reason for item in items):
-        advice += " Items marked 'close to your palette' suit the colours you saved."
+        advice += " Items marked 'close to your palette' fit the colours you saved."
     advice += " Tap Try on to see any of them on your photo."
     return StylistResponse(
-        advice=advice, items=items, budget_minor=budget, used_palette=bool(best_hexes)
+        advice=advice, items=items, budget_minor=budget, used_palette=has_personal_colours(palette)
     )
