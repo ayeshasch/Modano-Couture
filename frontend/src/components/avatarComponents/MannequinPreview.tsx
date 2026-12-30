@@ -1,80 +1,61 @@
-// components/avatarComponents/MannequinPreview.tsx
 "use client";
 
 interface Props {
-  bust?: number;
-  waist?: number;
-  hips?: number;
-  frameMode?: "women" | "men" | "neutral";
-  imageSrc?: string | null;
-  isSample?: boolean;
-  loading?: boolean;
+  bust: number;
+  waist: number;
+  hips: number;
+  frameMode: "women" | "men" | "neutral";
+  imageSrc: string | null;
+  isSample: boolean;
+  loading: boolean;
 }
 
-export default function MannequinPreview({
-  bust = 86,
-  waist = 68,
-  hips = 92,
-  frameMode = "neutral",
-  imageSrc = null,
-  isSample = false,
-  loading = false,
-}: Props) {
-  const defaultMannequin =
-    frameMode === "men" ? "/img/avatar-men.jpg" : "/img/avatar3.png";
-  const topLabel = frameMode === "men" ? "C" : "B";
+/** The avatar stands on the page itself, without a card around it. */
+export default function MannequinPreview({ bust, waist, hips, frameMode, imageSrc, isSample, loading }: Props) {
+  const men = frameMode === "men";
+  const tags: [string, number, string][] = [
+    [men ? "Chest" : "Bust", bust, men ? "top-[24%]" : "top-[25%]"],
+    ["Waist", waist, men ? "top-[36%]" : "top-[35%]"],
+    ["Hips", hips, men ? "top-[45%]" : "top-[45%]"],
+  ];
+
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 flex flex-col items-center min-h-[600px]">
-      <div className="self-start mb-4">
-        <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wide text-moss bg-sage/15 rounded-full px-3 py-1">
-          {!imageSrc ? "Example mannequin" : isSample ? "Sample, not AI" : "Your AI avatar"}
-        </span>
-      </div>
-
-      <div className="relative w-full flex-1 flex items-center justify-center">
-        {loading ? (
-          <div className="flex flex-col items-center gap-3 text-ink-2">
-            <span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-ink" />
-            <p className="text-[12.5px]">Generating your AI avatar…</p>
+    <figure className="flex flex-col items-center">
+      <div className="relative flex h-[clamp(400px,64svh,660px)] w-full items-center justify-center">
+        <div className={`relative h-full transition-opacity duration-500 ${loading ? "opacity-30" : ""}`}>
+          {imageSrc ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img key={imageSrc} src={imageSrc} alt="Generated AI avatar" className="reveal h-full max-w-full rounded-3xl object-contain" />
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                key={frameMode}
+                src={men ? "/img/avatar-men.jpg" : "/img/avatar3.png"}
+                alt={men ? "Men's mannequin avatar" : "Women's mannequin avatar"}
+                className={`reveal h-full object-contain ${
+                  men ? "mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_78%,transparent)] dark:rounded-3xl dark:mix-blend-normal dark:[mask-image:none]" : ""
+                }`}
+              />
+              {tags.map(([label, value, top]) => (
+                <span key={label} className={`absolute left-[78%] flex items-center gap-2 whitespace-nowrap text-[13.5px] text-ink-2 ${men ? "dark:text-[#5F605B]" : ""} ${top}`}>
+                  <span className="h-px w-6 bg-sage" aria-hidden />
+                  {label} <span className={`text-ink ${men ? "dark:text-[#181917]" : ""}`}>{value}</span>
+                </span>
+              ))}
+            </>
+          )}
+        </div>
+        {loading && (
+          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-ink">
+            <span className="h-9 w-9 animate-spin rounded-full border-2 border-line border-t-moss" />
+            <p className="text-[15px]">Generating your AI avatar…</p>
           </div>
-        ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={imageSrc || defaultMannequin}
-            alt={
-              imageSrc
-                ? "Generated AI avatar"
-                : frameMode === "men"
-                  ? "Men's mannequin avatar"
-                  : "Women's mannequin avatar"
-            }
-            className="max-h-[540px] rounded-xl object-contain"
-          />
-        )}
-
-        {!imageSrc && !loading && (
-          <>
-        <div className="absolute right-4 top-[28%] flex items-center gap-2">
-          <span className="h-px w-4 bg-sage" />
-          <span className="rounded-full bg-surface border border-line text-[11px] font-bold text-ink px-3 py-1">
-            {topLabel}: {bust}
-          </span>
-        </div>
-        <div className="absolute right-4 top-[42%] flex items-center gap-2">
-          <span className="h-px w-4 bg-sage" />
-          <span className="rounded-full bg-surface border border-line text-[11px] font-bold text-ink px-3 py-1">
-            W: {waist}
-          </span>
-        </div>
-        <div className="absolute right-4 top-[54%] flex items-center gap-2">
-          <span className="h-px w-4 bg-sage" />
-          <span className="rounded-full bg-surface border border-line text-[11px] font-bold text-ink px-3 py-1">
-            H: {hips}
-          </span>
-        </div>
-          </>
         )}
       </div>
-    </div>
+      <figcaption className="mt-4 text-[14px] text-ink-2">
+        {!imageSrc ? "Example mannequin" : isSample ? "Sample, not AI" : "Your AI avatar"}
+      </figcaption>
+    </figure>
   );
 }

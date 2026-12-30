@@ -5,15 +5,10 @@ import { useState } from "react";
 import AvatarPanel from "@/components/aiAnalystComponents/AvatarPanel";
 import type { Message } from "@/components/aiAnalystComponents/ChatMessage";
 import ChatPanel from "@/components/aiAnalystComponents/ChatPanel";
+import SuggestionChips from "@/components/aiAnalystComponents/SuggestionChips";
+import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { askStylist } from "@/lib/aiApi";
-
-const SUGGESTIONS = [
-  "Formal dress in my colours",
-  "Casual outfit under PKR 8000",
-  "Modano exclusive prints",
-  "Smart blazer for work",
-];
 
 const clock = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -44,19 +39,32 @@ export default function AIFashionStylistPage() {
     }
   };
 
+  const ask = (text: string) => {
+    void handleSend(text);
+  };
+
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
-      <h1 className="mb-5 font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">
-        Personal stylist
-      </h1>
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr] lg:items-start">
-        <div className="order-2 lg:order-1">
-          <AvatarPanel />
+    <Page className="!pb-10">
+      <PageHeading
+        sweep
+        label="Your style companion"
+        title="Personal Stylist"
+        intro="Outfit ideas and picks from the shop, tailored to you."
+      />
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start xl:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="lg:order-2">
+          <ChatPanel messages={messages} onSend={ask} thinking={thinking}>
+            {messages.length === 1 && <SuggestionChips slim disabled={thinking} onSelect={ask} />}
+          </ChatPanel>
         </div>
-        <div className="order-1 lg:order-2">
-          <ChatPanel messages={messages} suggestions={SUGGESTIONS} onSend={handleSend} thinking={thinking} />
+        <div className="space-y-9">
+          <AvatarPanel />
+          <section aria-label="Try these" className="hidden lg:block">
+            <SectionTitle>Try these</SectionTitle>
+            <SuggestionChips disabled={thinking} onSelect={ask} />
+          </section>
         </div>
       </div>
-    </main>
+    </Page>
   );
 }

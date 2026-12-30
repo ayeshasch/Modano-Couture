@@ -1,83 +1,81 @@
-// components/colorPalleteCompoenets/SeasonHarmonisationSet.tsx
 "use client";
 
 import { useState } from "react";
-import type { PaletteResponse } from "@/lib/paletteApi";
+import { Check, Copy } from "lucide-react";
+import Button from "@/components/ui/Button";
+import type { PaletteResponse, PaletteSwatch } from "@/lib/paletteApi";
 
+/** The swatches are flat, so the colour on screen is exactly the colour named under it. */
 export default function SeasonHarmonisationSet({ palette }: { palette: PaletteResponse }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const swatches = [...palette.best_colours, ...palette.neutrals];
-  const sel = swatches.find((s) => s.hex === selected);
+  const chosen = swatches.find((s) => s.hex === selected);
 
-  const copy = () => {
-    if (selected) {
-      void navigator.clipboard.writeText(selected).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1200);
-      });
-    }
-  };
+  function copy(hex: string) {
+    void navigator.clipboard.writeText(hex).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    });
+  }
+
+  const swatch = (s: PaletteSwatch, tall: boolean) => (
+    <button
+      key={s.hex}
+      type="button"
+      aria-pressed={selected === s.hex}
+      onClick={() => setSelected(s.hex === selected ? null : s.hex)}
+      className="group flex cursor-pointer flex-col items-stretch text-left"
+    >
+      <span
+        className={`block w-full ring-1 ring-inset ring-black/5 transition-[transform,background-color] duration-500 ease-settle motion-safe:group-hover:-translate-y-0.5 ${
+          tall ? "h-[clamp(130px,24svh,220px)] rounded-2xl" : "h-14 rounded-xl"
+        } ${selected === s.hex ? "outline-2 outline-offset-[3px] outline-moss" : ""}`}
+        style={{ background: s.hex }}
+      />
+      <span className={`mt-2.5 leading-tight text-ink ${tall ? "text-[16px]" : "text-[14px]"}`}>{s.name}</span>
+      <span className="mt-0.5 text-[13.5px] tabular-nums text-ink-2">{s.hex}</span>
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
-      <div className="flex items-center justify-between">
+    <section aria-label="Colours to wear" className="rounded-[24px] bg-surface p-5 sm:p-7">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-ink-3">
-            Your best colours
-          </p>
-          <h2 className="text-[16px] font-bold text-ink tracking-[-0.01em]">
-            Colours to wear
-          </h2>
+          <p className="label-caps">Your best colours</p>
+          <h2 className="mt-1.5 font-serif text-[32px] italic leading-tight tracking-[-0.01em] text-ink">Colours to wear</h2>
         </div>
-        <div className="flex items-center gap-1.5 bg-wash rounded-full px-3 py-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-          <span className="text-[10px] font-bold uppercase text-moss">{palette.season}</span>
+        <p className="flex items-center gap-2 text-[14.5px] text-ink-2">
+          <span className="h-2 w-2 rounded-full bg-sage" aria-hidden /> {palette.season}
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">{swatches.slice(0, 4).map((s) => swatch(s, true))}</div>
+      <div className="mt-7 border-t border-line pt-6">
+        <h3 className="label-caps mb-4">A curated palette</h3>
+        <div className="grid grid-cols-3 gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(88px,1fr))]">
+          {swatches.slice(4).map((s) => swatch(s, false))}
         </div>
       </div>
-
-      <div className="grid grid-cols-4 gap-2.5 bg-canvas rounded-xl p-3">
-        {swatches.map((s) => (
-          <button
-            key={s.hex}
-            onClick={() => setSelected(s.hex === selected ? null : s.hex)}
-            className="flex flex-col items-center gap-1.5"
-          >
-            <div
-              className="w-full aspect-square rounded-lg transition-transform hover:-translate-y-0.5"
-              style={{
-                background: s.hex,
-                boxShadow:
-                  selected === s.hex
-                    ? `0 0 0 2px #fff, 0 0 0 4px ${s.hex}`
-                    : "inset 0 0 0 0.5px rgba(0,0,0,0.08)",
-              }}
-            />
-            <p className="text-[11px] font-semibold text-ink text-center leading-tight">{s.name}</p>
-            <p className="text-[10px] text-ink-3">{s.hex}</p>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-3 bg-canvas rounded-xl px-4 py-3">
-        {sel ? (
+      <div className="mt-6 flex min-h-10 items-center gap-3 text-[14.5px] text-ink-2">
+        {chosen ? (
           <>
-            <div className="h-9 w-9 rounded-lg shrink-0" style={{ background: sel.hex }} />
-            <div className="flex-1">
-              <p className="text-[13px] font-bold text-ink">{sel.name}</p>
-              <p className="text-[11px] text-ink-3">{sel.hex}</p>
-            </div>
-            <button
-              onClick={copy}
-              className="text-[11px] font-bold rounded-lg px-3 py-1.5 border border-line bg-surface text-ink-2 hover:border-sage hover:text-moss transition-colors"
+            <span className="h-8 w-8 rounded-lg" style={{ background: chosen.hex }} />
+            <span className="flex-1">
+              <span className="text-ink">{chosen.name}</span> {chosen.hex}
+            </span>
+            <Button
+              look="quiet"
+              size="sm"
+              icon={copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
+              onClick={() => copy(chosen.hex)}
             >
               {copied ? "Copied" : "Copy code"}
-            </button>
+            </Button>
           </>
         ) : (
-          <p className="text-[12px] text-ink-3">Choose a colour to see it closer</p>
+          "Choose a colour to copy its code."
         )}
       </div>
-    </div>
+    </section>
   );
 }

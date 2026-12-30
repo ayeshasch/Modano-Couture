@@ -1,18 +1,18 @@
 // app/(dashboard)/wardrobe/page.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  ImageIcon,
-  Loader2,
-  Palette,
-  Plus,
-  Shirt,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Bookmark, PencilLine, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import DesignSketcher from "@/components/studio/DesignSketcher";
+import Button, { IconButton } from "@/components/ui/Button";
+import { linkClass } from "@/components/ui/buttonStyles";
+import { Field, Input, Select } from "@/components/ui/Field";
+import GarmentPicture from "@/components/ui/Garment";
+import { Page, PageHeading } from "@/components/ui/Page";
+import Segmented from "@/components/ui/Segmented";
+import { Empty, ErrorNote, Loading, Problem, TileSkeletons } from "@/components/ui/States";
+import { useFilePicker } from "@/components/ui/Upload";
 import { tryOnLink } from "@/lib/aiApi";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
@@ -35,8 +35,41 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const GRID = "grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6";
+const CATEGORIES = [
+  "Tops",
+  "Bottoms",
+  "Dresses",
+  "Outerwear",
+  "Formal",
+  "Menswear",
+  "Suiting",
+  "Kurta & Shalwar",
+  "Knitwear",
+  "Co-ords",
+  "Accessories",
+];
+
+/** A wide way in to another part of the wardrobe. */
+function Band({ icon, title, text, ground, onClick }: { icon: React.ReactNode; title: string; text: string; ground: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group flex min-h-[104px] cursor-pointer items-center gap-6 rounded-[20px] px-7 text-left text-ink transition-[background-color,filter] duration-300 ${ground}`}
+    >
+      {icon}
+      <span className="flex-1">
+        <span className="block font-serif text-[25px] italic leading-tight">{title}</span>
+        <span className="mt-1 block text-[15px] text-ink-2">{text}</span>
+      </span>
+      <ArrowRight className="h-5 w-5 transition-transform duration-500 ease-settle group-hover:translate-x-1" strokeWidth={1.4} aria-hidden />
+    </button>
+  );
+}
+
 export default function WardrobePage() {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [view, setView] = useState<"pieces" | "designs" | "sketch">("pieces");
   const [images, setImages] = useState<GarmentImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -44,9 +77,10 @@ export default function WardrobePage() {
   const [uploading, setUploading] = useState(false);
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
 
-  // Saved Designs (T7.3)
+  const [formOpen, setFormOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
   const [designs, setDesigns] = useState<DesignRecord[]>([]);
   const [designsLoading, setDesignsLoading] = useState(true);
   const [designsError, setDesignsError] = useState("");
@@ -111,6 +145,7 @@ export default function WardrobePage() {
       setDesignFit("");
       setDesignNotes("");
       setDesignImageId("");
+      setFormOpen(false);
     } catch (err) {
       setDesignActionError(
         getApiErrorMessage(err, "Could not save design."),
@@ -191,430 +226,290 @@ export default function WardrobePage() {
     }
   }
 
+  const picker = useFilePicker((file) => {
+    void handleUpload(file);
+  }, uploading);
+
+  const word = search.trim().toLowerCase();
+  const found = designs.filter(
+    (design) =>
+      (!category || design.category === category) &&
+      (!word || [design.title, design.fabric, design.fit, design.notes].join(" ").toLowerCase().includes(word)),
+  );
+  const designCategories = [...new Set(designs.map((design) => design.category))];
+  const retry = () => {
+    setLoadError("");
+    setDesignsError("");
+    setLoading(true);
+    setDesignsLoading(true);
+    setReloadKey((key) => key + 1);
+  };
+
   return (
-    <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 pb-16 sm:px-8 sm:py-7">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sage/20">
-            <Shirt className="h-4 w-4 text-moss" />
-          </div>
-          <div>
-            <h1 className="font-serif text-[30px] font-medium text-ink">
-              Wardrobe
-            </h1>
-            <p className="text-[11.5px] text-ink-3">
-              Upload garment photos for listings, styling and your wardrobe.
-            </p>
-          </div>
-        </div>
+    <Page>
+      <PageHeading
+        sweep
+        label="Your personal collection"
+        title="Wardrobe"
+        intro="Store your clothing pieces, try them on and keep your design ideas."
+      />
 
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr] lg:items-start">
-          <section className="rounded-2xl border border-line bg-surface p-5">
-            <h2 className="text-[14px] font-bold text-ink">
-              Add garment image
-            </h2>
-            <p className="mb-3 mt-1 text-[11.5px] leading-relaxed text-ink-3">
-              JPEG or PNG up to 5 MB. Images are checked, stripped of location
-              metadata and kept private to your account until attached to a listing.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <Segmented
+          label="Wardrobe sections"
+          options={[
+            { id: "pieces", label: "All pieces" },
+            { id: "designs", label: "Saved designs" },
+            { id: "sketch", label: "Sketch an idea" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {view === "pieces" && (
+          <div className="flex items-center gap-5">
+            {!loading && !loadError && <span className="text-[14.5px] text-ink-2">{images.length} saved</span>}
+            <Button
+              busy={uploading}
               disabled={uploading}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                const file = e.dataTransfer.files?.[0];
-                if (file) {
-                  void handleUpload(file);
-                }
-              }}
-              className={
-                "flex w-full flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed px-4 py-6 transition-colors disabled:cursor-wait " +
-                (dragging
-                  ? "border-sage bg-sage/10"
-                  : "border-line hover:border-sage hover:bg-sage/5")
+              icon={<Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden />}
+              onClick={picker.open}
+            >
+              {uploading ? "Checking the picture…" : "Add garment"}
+            </Button>
+          </div>
+        )}
+        {view === "designs" && !designsLoading && !designsError && (
+          <div className="flex items-center gap-5">
+            <span className="text-[14.5px] text-ink-2">{designs.length} saved</span>
+            <Button
+              aria-expanded={formOpen}
+              look={formOpen ? "outline" : "primary"}
+              onClick={() => setFormOpen((open) => !open)}
+              icon={!formOpen && <Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden />}
+            >
+              {formOpen ? "Close" : "New design"}
+            </Button>
+          </div>
+        )}
+      </div>
+      {picker.input("Upload garment image")}
+
+      {view === "pieces" && (
+        <section aria-label="Your garments" {...picker.drop} className={`rounded-2xl transition-shadow duration-300 ${picker.over ? "bg-wash shadow-[0_0_0_10px_var(--wash)]" : ""}`}>
+          {actionError && <ErrorNote className="mb-5">{actionError}</ErrorNote>}
+          {loading ? (
+            <>
+              <p role="status" className="sr-only">Loading your garment images…</p>
+              <TileSkeletons count={5} className={GRID} />
+            </>
+          ) : loadError ? (
+            <Problem onRetry={retry}>{loadError}</Problem>
+          ) : images.length === 0 ? (
+            <Empty
+              title="No garment images yet"
+              action={
+                <Button look="key" onClick={picker.open} disabled={uploading}>
+                  Add your first garment
+                </Button>
               }
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas">
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-moss" />
-                ) : (
-                  <Upload className="h-4 w-4 text-moss" />
-                )}
-              </div>
-              <span className="text-[12.5px] font-bold text-ink">
-                {uploading ? "Uploading garment image…" : "Upload garment image"}
-              </span>
-              <span className="text-[10.5px] text-ink-3">
-                {uploading
-                  ? "Verifying image and removing metadata…"
-                  : "Click to choose a file or drop it here"}
-              </span>
-            </button>
-
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              aria-label="Upload garment image"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void handleUpload(file);
-                }
-                e.target.value = "";
-              }}
-            />
-
-            {actionError && (
-              <p
-                role="alert"
-                className="mt-2.5 rounded-lg bg-danger-wash px-3 py-2 text-[11px] text-danger"
-              >
-                {actionError}
-              </p>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-line bg-surface p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-[14px] font-bold text-ink">
-                Your garment images
-              </h2>
-              <span className="text-[10px] font-semibold text-ink-3">
-                {images.length} saved
-              </span>
-            </div>
-
-            {loading ? (
-              <div className="flex items-center gap-2.5 py-6 text-[12.5px] text-ink-3">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-sage" />
-                Loading your garment images…
-              </div>
-            ) : loadError ? (
-              <div
-                role="alert"
-                className="rounded-xl bg-danger-wash px-4 py-3 text-[11.5px] text-danger"
-              >
-                <p>{loadError}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoadError("");
-                    setLoading(true);
-                    setReloadKey((key) => key + 1);
-                  }}
-                  className="mt-2 rounded-lg border border-danger-line bg-surface px-3 py-1.5 text-[10.5px] font-bold text-danger hover:bg-danger-wash"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : images.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line px-4 py-8 text-center">
-                <ImageIcon className="h-6 w-6 text-ink-3" />
-                <p className="text-[12.5px] font-semibold text-ink-2">
-                  No garment images yet
-                </p>
-                <p className="max-w-xs text-[11px] leading-relaxed text-ink-3">
-                  Upload a JPEG or PNG photo to start your wardrobe image library.
-                </p>
-              </div>
-            ) : (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {images.map((image) => (
-                  <li
-                    key={image.id}
-                    className="overflow-hidden rounded-xl border border-line bg-surface-soft"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={image.url}
-                      alt={`Garment image ${image.id}`}
-                      className="h-40 w-full object-cover"
-                    />
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-[10px] font-semibold text-moss">
-                          Private
-                          <span className="text-ink-3">·</span>
-                          <span className="font-medium normal-case tracking-normal text-ink-3">
-                            {image.width} × {image.height} ·{" "}
-                            {formatSize(image.size_bytes)}
-                          </span>
-                        </p>
-                      </div>
-                      <Link
-                        href={tryOnLink("wardrobe", image.id)}
-                        className="ml-auto shrink-0 rounded-full bg-fill px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-fill-hover"
-                      >
-                        Try on
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleDelete(image.id);
-                        }}
-                        disabled={deletingId === image.id}
-                        aria-label={`Delete garment image ${image.id}`}
-                        className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[10.5px] font-bold text-ink-2 transition-colors hover:border-danger-line hover:bg-danger-wash hover:text-danger disabled:opacity-60"
-                      >
-                        {deletingId === image.id ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3 w-3" />
-                        )}
-                        {deletingId === image.id ? "Deleting…" : "Delete"}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <div className="lg:col-span-2">
-            <DesignSketcher onSaved={(saved) => setDesigns((current) => [saved, ...current])} />
-          </div>
-
-          {/* Saved Designs (T7.3) */}
-          <section className="lg:col-span-2 rounded-2xl border border-line bg-surface p-6 shadow-xs">
-            <div className="mb-5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-canvas text-notice ring-1 ring-line">
-                  <Palette className="h-4 w-4" />
-                </div>
-                <div>
-                  <h2 className="text-[14px] font-semibold text-ink">
-                    Saved Designs
-                  </h2>
-                  <p className="text-[11.5px] text-ink-3">
-                    Save custom outfit specs and optionally link a wardrobe garment image.
+              Photograph a piece you own on a plain background. You can then see it on yourself, or list it for sale.
+            </Empty>
+          ) : (
+            <ul className={GRID}>
+              {images.map((image, index) => (
+                <li key={image.id} className="reveal">
+                  <GarmentPicture src={image.url} alt={`Garment image ${image.id}`} cover />
+                  <p className="mt-3 text-[15.5px] text-ink">Wardrobe piece {images.length - index}</p>
+                  <p className="mt-0.5 text-[14px] text-ink-2" title={`${image.width} × ${image.height}, ${formatSize(image.size_bytes)}`}>
+                    Added {new Date(image.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · Private
                   </p>
-                </div>
-              </div>
-              <span className="text-[11px] font-semibold text-ink-3">
-                {designs.length} saved
-              </span>
-            </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <Link href={tryOnLink("wardrobe", image.id)} className={`inline-flex min-h-10 items-center text-[14.5px] ${linkClass}`}>
+                      Try on
+                    </Link>
+                    <IconButton
+                      label={`Delete garment image ${image.id}`}
+                      title="Delete"
+                      look="remove"
+                      className="-mr-2"
+                      busy={deletingId === image.id}
+                      disabled={deletingId === image.id}
+                      onClick={() => {
+                        void handleDelete(image.id);
+                      }}
+                    >
+                      <Trash2 className="h-[17px] w-[17px]" strokeWidth={1.5} />
+                    </IconButton>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-8 max-w-[90ch] text-[14px] leading-relaxed text-ink-2">
+            JPEG or PNG up to 5 MB. You can also drop a picture here. Images are checked, stripped of location metadata and
+            kept private to your account until you attach them to a listing.
+          </p>
 
+          <div className="mt-9 grid gap-4 border-t border-line pt-9 md:grid-cols-2">
+            <Band
+              icon={<PencilLine className="h-7 w-7" strokeWidth={1.2} aria-hidden />}
+              title="Sketch an idea"
+              text="Describe a garment and see it drawn."
+              ground="bg-wash hover:bg-sage/30"
+              onClick={() => setView("sketch")}
+            />
+            <Band
+              icon={<Bookmark className="h-7 w-7" strokeWidth={1.2} aria-hidden />}
+              title="Saved designs"
+              text="View and manage your own designs."
+              ground="bg-blush hover:brightness-[0.97] dark:hover:brightness-110"
+              onClick={() => setView("designs")}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Kept in the page so a sketch is still there after looking at another section. */}
+      <div className={view === "sketch" ? "page-in" : "hidden"}>
+        <DesignSketcher onSaved={(saved) => setDesigns((current) => [saved, ...current])} />
+      </div>
+
+      {view === "designs" && (
+        <section aria-label="Your designs" className="page-in">
+          {formOpen && (
             <form
               onSubmit={(e) => {
                 void handleSaveDesign(e);
               }}
-              className="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface-soft p-4 sm:grid-cols-2"
+              className="reveal mb-10 grid grid-cols-1 gap-x-6 gap-y-4 border-y border-line py-7 sm:grid-cols-2 xl:grid-cols-3"
             >
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Design Title
-                </label>
-                <input
-                  type="text"
-                  value={designTitle}
-                  onChange={(e) => setDesignTitle(e.target.value)}
-                  placeholder="e.g. Olive Linen Kurta"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Category
-                </label>
-                <select
-                  value={designCategory}
-                  onChange={(e) => setDesignCategory(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                >
-                  {[
-                    "Tops",
-                    "Bottoms",
-                    "Dresses",
-                    "Outerwear",
-                    "Formal",
-                    "Menswear",
-                    "Suiting",
-                    "Kurta & Shalwar",
-                    "Knitwear",
-                    "Co-ords",
-                    "Accessories",
-                  ].map(
-                    (cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Fabric
-                </label>
-                <input
-                  type="text"
-                  value={designFabric}
-                  onChange={(e) => setDesignFabric(e.target.value)}
-                  placeholder="e.g. Linen, Raw Silk"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Fit
-                </label>
-                <input
-                  type="text"
-                  value={designFit}
-                  onChange={(e) => setDesignFit(e.target.value)}
-                  placeholder="e.g. Relaxed, Tailored"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Colours (comma-separated hex)
-                </label>
-                <input
-                  type="text"
-                  value={designColours}
-                  onChange={(e) => setDesignColours(e.target.value)}
-                  placeholder="#6B705C, #FFE8D6"
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Linked Garment Image (optional)
-                </label>
-                <select
-                  value={designImageId}
-                  onChange={(e) => setDesignImageId(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
-                >
+              <Field label="Design title">
+                <Input value={designTitle} onChange={(e) => setDesignTitle(e.target.value)} placeholder="Olive linen kurta" />
+              </Field>
+              <Field label="Category">
+                <Select value={designCategory} onChange={(e) => setDesignCategory(e.target.value)}>
+                  {CATEGORIES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Fabric">
+                <Input value={designFabric} onChange={(e) => setDesignFabric(e.target.value)} placeholder="Linen, raw silk" />
+              </Field>
+              <Field label="Fit">
+                <Input value={designFit} onChange={(e) => setDesignFit(e.target.value)} placeholder="Relaxed, tailored" />
+              </Field>
+              <Field label="Colours (codes, separated by commas)">
+                <Input value={designColours} onChange={(e) => setDesignColours(e.target.value)} placeholder="#6B705C, #FFE8D6" />
+              </Field>
+              <Field label="Wardrobe picture (optional)">
+                <Select value={designImageId} onChange={(e) => setDesignImageId(e.target.value)}>
                   <option value="">None</option>
                   {images.map((img, index) => (
                     <option key={img.id} value={img.id}>
-                      Wardrobe picture {index + 1} ({img.width}×{img.height})
+                      Wardrobe piece {images.length - index}
                     </option>
                   ))}
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-[11px] font-semibold text-ink-2">
-                  Notes
-                </label>
-                <input
-                  type="text"
+                </Select>
+              </Field>
+              <Field label="Notes" className="sm:col-span-2 xl:col-span-3">
+                <Input
                   value={designNotes}
                   onChange={(e) => setDesignNotes(e.target.value)}
-                  placeholder="Collar, sleeve, or tailoring notes..."
-                  className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-notice-line"
+                  placeholder="Collar, sleeve or tailoring notes"
                 />
-              </div>
-              {designActionError && (
-                <p className="sm:col-span-2 text-[12px] text-danger">
-                  {designActionError}
-                </p>
-              )}
-              <div className="sm:col-span-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingDesign}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-fill px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-fill disabled:opacity-60"
-                >
-                  {savingDesign ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Plus className="h-3.5 w-3.5" />
-                  )}
-                  {savingDesign ? "Saving…" : "Save Design"}
-                </button>
+              </Field>
+              <div className="flex flex-wrap items-center gap-4 sm:col-span-2 xl:col-span-3">
+                <Button type="submit" look="key" busy={savingDesign} disabled={savingDesign}>
+                  {savingDesign ? "Saving…" : "Save design"}
+                </Button>
               </div>
             </form>
+          )}
+          {designActionError && <ErrorNote className="mb-6">{designActionError}</ErrorNote>}
 
-            {designsLoading ? (
-              <p className="text-[12.5px] text-ink-3">Loading saved designs…</p>
-            ) : designsError ? (
-              <p className="text-[12.5px] text-danger">{designsError}</p>
-            ) : designs.length === 0 ? (
-              <p className="text-[12.5px] text-ink-3">
-                No saved designs yet. Create your first outfit spec above.
-              </p>
-            ) : (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {designs.map((design) => (
-                  <li
-                    key={design.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-surface-soft p-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold text-ink">
-                          {design.title}
-                        </p>
-                        <p className="text-[11.5px] text-ink-2">
-                          {design.category}
-                          {design.fabric ? ` · ${design.fabric}` : ""}
-                          {design.fit ? ` · ${design.fit}` : ""}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleDeleteDesign(design.id);
-                        }}
-                        disabled={deletingDesignId === design.id}
-                        className="flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[10.5px] font-bold text-ink-2 hover:border-danger-line hover:bg-danger-wash hover:text-danger disabled:opacity-60"
-                      >
-                        {deletingDesignId === design.id ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3 w-3" />
-                        )}
-                        Delete
-                      </button>
-                    </div>
-                    {design.colours.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {design.colours.map((hex) => (
-                          <span
-                            key={hex}
-                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[10.5px] text-ink-2"
-                          >
-                            <span
-                              className="h-2.5 w-2.5 rounded-full border border-line"
-                              style={{ backgroundColor: hex }}
-                            />
-                            {hex}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {design.notes && (
-                      <p className="text-[12px] text-ink-2">{design.notes}</p>
-                    )}
+          {designsLoading ? (
+            <Loading>Loading saved designs…</Loading>
+          ) : designsError ? (
+            <Problem onRetry={retry}>{designsError}</Problem>
+          ) : designs.length === 0 ? (
+            <Empty
+              title="No saved designs yet"
+              action={
+                <Button look="key" onClick={() => setView("sketch")}>
+                  Sketch an idea
+                </Button>
+              }
+            >
+              Sketch something, or write down a design yourself, and it will be kept here.
+            </Empty>
+          ) : (
+            <>
+              {designs.length > 3 && (
+                <div className="mb-7 flex flex-wrap gap-3">
+                  <Input
+                    type="search"
+                    aria-label="Search your designs"
+                    placeholder="Search your designs"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="sm:max-w-[320px]"
+                  />
+                  <Select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)} className="w-52">
+                    <option value="">All categories</option>
+                    {designCategories.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+              {found.length === 0 && <p className="py-6 text-[15px] text-ink-2">No design matches that search.</p>}
+              <ul className="grid gap-x-14 border-t border-line lg:grid-cols-2">
+                {found.map((design) => (
+                  <li key={design.id} className="reveal flex gap-5 border-b border-line py-6">
                     {design.image_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={design.image_url}
-                        alt={design.title}
-                        className="h-32 w-full rounded-lg object-cover"
-                      />
+                      <GarmentPicture src={design.image_url} alt={design.title} cover className="w-24 shrink-0 self-start !rounded-xl" />
                     )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[17px] text-ink">{design.title}</p>
+                      <p className="mt-0.5 text-[14.5px] text-ink-2">
+                        {[design.category, design.fabric, design.fit].filter(Boolean).join(" · ")}
+                      </p>
+                      {design.colours.length > 0 && (
+                        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+                          {design.colours.map((hex) => (
+                            <li key={hex} className="flex items-center gap-2 text-[13.5px] tabular-nums text-ink-2">
+                              <span className="h-5 w-5 rounded-md ring-1 ring-inset ring-black/10" style={{ backgroundColor: hex }} />
+                              {hex}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {design.notes && <p className="mt-3 max-w-[60ch] text-[14.5px] leading-relaxed text-ink-2">{design.notes}</p>}
+                    </div>
+                    <IconButton
+                      label={`Delete ${design.title}`}
+                      look="remove"
+                      busy={deletingDesignId === design.id}
+                      disabled={deletingDesignId === design.id}
+                      onClick={() => {
+                        void handleDeleteDesign(design.id);
+                      }}
+                    >
+                      <Trash2 className="h-[17px] w-[17px]" strokeWidth={1.5} />
+                    </IconButton>
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
-        </div>
-      </div>
-    </main>
+            </>
+          )}
+        </section>
+      )}
+    </Page>
   );
 }

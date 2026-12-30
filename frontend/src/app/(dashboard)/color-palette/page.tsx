@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, RotateCcw, Save } from "lucide-react";
 import ColorsToAvoid from "@/components/colorPalleteCompoenets/ColorsToAvoid";
 import LikedColours from "@/components/colorPalleteCompoenets/LikedColours";
 import OutfitIdeas from "@/components/colorPalleteCompoenets/OutfitIdeas";
 import PersonalUndertonePanel from "@/components/colorPalleteCompoenets/PersonalUndertonePanel";
 import SeasonHarmonisationSet from "@/components/colorPalleteCompoenets/SeasonHarmonisationSet";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
+import Button from "@/components/ui/Button";
+import { Field, Range, Select } from "@/components/ui/Field";
+import { Page, PageHeading } from "@/components/ui/Page";
+import { Loading, Problem } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   analyseColours,
@@ -179,47 +182,41 @@ export default function ColorSeasonPage() {
     }
   }
 
+  const heading = (
+    <PageHeading
+      sweep
+      label="Your colour analysis"
+      title="Colour Palette"
+      intro="Read your colours from a photo, or set them yourself. Photo readings depend on the light, so adjust them if they look off."
+    />
+  );
+
   if (!palette || !settings || !profile) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-ink-2 sm:px-8">
+      <Page>
+        {heading}
         {loading ? (
-          <p className="flex items-center gap-2.5">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading your colours…
-          </p>
+          <Loading>Loading your colours…</Loading>
         ) : (
-          <div role="alert" className="rounded-2xl border border-danger-line bg-danger-wash p-6 text-danger">
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                setReloadKey((key) => key + 1);
-              }}
-              className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-2 text-[12px] font-semibold"
-            >
-              Try again
-            </button>
-          </div>
+          <Problem
+            onRetry={() => {
+              setLoading(true);
+              setReloadKey((key) => key + 1);
+            }}
+          >
+            {error}
+          </Problem>
         )}
-      </main>
+      </Page>
     );
   }
 
-  const field =
-    "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-moss";
-
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
-      <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Colour palette</h1>
-        <p className="mt-1 text-[13px] text-ink-2">
-          Read your colours from a photo, or set them yourself. Photo readings depend on the light, so adjust them if
-          they look off.
-        </p>
-      </header>
+    <Page>
+      {heading}
 
       {!profile.consent_photo_processing && (
-        <div className="mb-4">
+        <div className="mb-9">
           <PhotoConsentNotice
             profile={profile}
             onAllowed={(updated) => {
@@ -230,7 +227,7 @@ export default function ColorSeasonPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[270px_1fr_270px] md:items-start">
+      <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 md:items-start xl:grid-cols-[250px_minmax(0,1fr)_300px] 2xl:gap-x-14">
         <PersonalUndertonePanel
           palette={palette}
           photo={photo}
@@ -244,91 +241,88 @@ export default function ColorSeasonPage() {
             if (photo) void analyse(photo);
           }}
         />
-        <div className="space-y-4">
-          <section className="rounded-2xl border border-line bg-surface p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[16px] font-bold">Fine-tune</h2>
-              <div className="flex gap-2">
-                <button
-                  type="button"
+        <div className="md:order-3 md:col-span-2 xl:order-none xl:col-span-1">
+          <SeasonHarmonisationSet palette={palette} />
+        </div>
+        <div className="space-y-8">
+          <section aria-label="Fine-tune">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="font-serif text-[26px] italic leading-tight text-ink">Fine-tune</h2>
+              <div className="flex gap-1">
+                <Button
+                  look="quiet"
+                  size="sm"
+                  disabled={saving || busy}
                   onClick={() => {
                     setReading(null);
                     void store(resetPalette, "Back to the starting palette.");
                   }}
-                  disabled={saving || busy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[12px] font-semibold text-ink-2 hover:bg-canvas disabled:opacity-60"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Reset
-                </button>
-                <button
-                  type="button"
+                  Reset
+                </Button>
+                <Button
+                  size="sm"
+                  className="min-w-20"
+                  busy={saving}
+                  disabled={saving || busy}
                   onClick={() => {
                     void store(() => savePalette(settings), "Saved. The shop and stylist will use these colours.");
                   }}
-                  disabled={saving || busy}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-fill px-4 py-2 text-[12px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
                 >
-                  {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save
-                </button>
+                  Save
+                </Button>
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <label className="text-[12px] font-medium text-ink-2">
-                Undertone
-                <select
+            <div className="grid grid-cols-2 gap-3.5">
+              <Field label="Undertone">
+                <Select
                   value={settings.undertone}
                   onChange={(e) => change({ ...settings, source: "manual", undertone: e.target.value as Undertone })}
-                  className={`mt-1 ${field}`}
                 >
                   <option value="warm">Warm</option>
                   <option value="cool">Cool</option>
                   <option value="neutral">Neutral</option>
                   <option value="uncertain">Not sure</option>
-                </select>
-              </label>
-              <label className="text-[12px] font-medium text-ink-2">
-                Skin lightness ({settings.lightness})
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={settings.lightness}
-                  onChange={(e) => change({ ...settings, source: "manual", lightness: Number(e.target.value) })}
-                  className="mt-3 w-full accent-fill"
-                />
-              </label>
-              <label className="text-[12px] font-medium text-ink-2">
-                Contrast
-                <select
+                </Select>
+              </Field>
+              <Field label="Contrast">
+                <Select
                   value={settings.contrast}
                   onChange={(e) => change({ ...settings, source: "manual", contrast: e.target.value as ContrastLevel })}
-                  className={`mt-1 ${field}`}
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
-                </select>
-              </label>
+                </Select>
+              </Field>
             </div>
-            <p role="status" className={`mt-3 text-[12px] ${error ? "text-danger" : "text-moss"}`}>
+            <Field label={`Skin lightness (${settings.lightness})`} className="mt-4">
+              <Range
+                min={0}
+                max={100}
+                value={settings.lightness}
+                onChange={(e) => change({ ...settings, source: "manual", lightness: Number(e.target.value) })}
+              />
+            </Field>
+            <p role="status" className={`mt-2 min-h-[1.5em] text-[14.5px] ${error ? "text-danger" : "text-moss"}`}>
               {error || status || (dirty ? "Not saved yet." : "")}
             </p>
           </section>
-          <SeasonHarmonisationSet palette={palette} />
-          <LikedColours
-            choices={palette.colour_choices}
-            liked={liked}
-            busy={saving}
-            onChange={(names) => {
-              void changeLiked(names);
-            }}
-          />
+          <ColorsToAvoid palette={palette} />
         </div>
-        <ColorsToAvoid palette={palette} />
       </div>
-      <div className="mt-4">
+
+      <div className="mt-14 space-y-12">
+        <LikedColours
+          choices={palette.colour_choices}
+          liked={liked}
+          busy={saving}
+          onChange={(names) => {
+            void changeLiked(names);
+          }}
+        />
         <OutfitIdeas version={String(version)} />
       </div>
-    </main>
+    </Page>
   );
 }

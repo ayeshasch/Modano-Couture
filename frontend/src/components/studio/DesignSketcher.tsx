@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, PencilLine } from "lucide-react";
+import { PencilLine } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Field";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { sketchDesign, type DesignSketch } from "@/lib/aiApi";
 import { createDesign, type DesignRecord } from "@/lib/designApi";
@@ -57,64 +60,77 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="font-serif text-[19px] font-medium">Sketch an idea</h2>
-      <p className="mb-3 mt-0.5 text-[12px] text-ink-2">Name a garment, colour, fabric and fit. The sketch is drawn from templates, not AI.</p>
-      <form
-        onSubmit={(event) => {
-          void draw(event);
-        }}
-        className="flex flex-col gap-2 sm:flex-row"
-      >
-        <input
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          aria-label="Describe your design"
-          placeholder="Relaxed olive linen kurta"
-          maxLength={400}
-          className="flex-1 rounded-xl border border-line px-3.5 py-2.5 text-[13px] outline-none focus:border-moss"
-        />
-        <button
-          type="submit"
-          disabled={busy !== ""}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-fill px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
-        >
-          {busy === "sketch" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PencilLine className="h-3.5 w-3.5" />}
-          Sketch it
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="mt-2 text-[12px] text-danger">
-          {error}
+    <section aria-label="Sketch an idea" className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div>
+        <h2 className="font-serif text-[32px] italic leading-tight tracking-[-0.01em] text-ink">Sketch an idea</h2>
+        <p className="mb-6 mt-2 max-w-[52ch] text-[15px] leading-relaxed text-ink-2">
+          Name a garment, colour, fabric and fit. The sketch is drawn from templates, not AI.
         </p>
-      )}
-      {sketch && (
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row">
+        <form
+          onSubmit={(event) => {
+            void draw(event);
+          }}
+        >
+          <Textarea
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            aria-label="Describe your design"
+            placeholder="Relaxed olive linen kurta"
+            maxLength={400}
+            rows={3}
+          />
+          {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
+          <Button
+            type="submit"
+            look="key"
+            className="mt-4"
+            disabled={busy !== ""}
+            busy={busy === "sketch"}
+            icon={<PencilLine className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
+          >
+            Sketch it
+          </Button>
+        </form>
+      </div>
+
+      {sketch ? (
+        <div key={sketch.image_data_url} className="reveal grid gap-6 sm:grid-cols-[220px_1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sketch.image_data_url} alt={`Sketch of ${sketch.title}`} className="h-64 w-full rounded-xl bg-paper object-contain sm:w-52" />
-          <div className="flex-1 text-[12.5px] text-ink">
-            <p className="text-[15px] font-semibold text-ink">{sketch.title}</p>
-            <p className="mt-1">{[sketch.category, sketch.fabric, sketch.fit].filter(Boolean).join(" · ")}</p>
-            <p className="mt-2 flex flex-wrap gap-2">
+          <img src={sketch.image_data_url} alt={`Sketch of ${sketch.title}`} className="aspect-[3/4] w-full rounded-2xl bg-paper object-contain dark:brightness-[0.93]" />
+          <div className="text-[15px] text-ink-2">
+            <p className="font-serif text-[26px] italic leading-tight text-ink">{sketch.title}</p>
+            <p className="mt-2">{[sketch.category, sketch.fabric, sketch.fit].filter(Boolean).join(" · ")}</p>
+            <ul className="mt-4 space-y-2">
               {sketch.colours.map((colour) => (
-                <span key={colour.hex} className="inline-flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: colour.hex }} />
+                <li key={colour.hex} className="flex items-center gap-2.5 text-ink">
+                  <span className="h-6 w-6 rounded-md ring-1 ring-inset ring-black/10" style={{ background: colour.hex }} />
                   {colour.name}
-                </span>
+                </li>
               ))}
-            </p>
-            <button
-              type="button"
+            </ul>
+            <Button
+              look="outline"
+              className="mt-6"
               onClick={() => {
                 void save();
               }}
+              busy={busy === "save"}
               disabled={busy !== "" || saved}
-              className="mt-4 rounded-xl border border-sage px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-wash disabled:opacity-60"
             >
               {saved ? "Saved to your designs" : busy === "save" ? "Saving…" : "Save this design"}
-            </button>
+            </Button>
           </div>
         </div>
+      ) : (
+        <p className="flex min-h-[220px] items-center justify-center rounded-2xl bg-sunken px-8 text-center font-serif text-[22px] italic text-ink-2">
+          {busy === "sketch" ? "Drawing…" : "Your sketch will appear here."}
+        </p>
       )}
     </section>
   );

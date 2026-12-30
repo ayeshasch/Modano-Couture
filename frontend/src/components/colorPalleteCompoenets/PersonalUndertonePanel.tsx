@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef } from "react";
-import { Camera, Loader2, Upload } from "lucide-react";
+import { Camera, Upload } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { ErrorNote } from "@/components/ui/States";
+import { useFilePicker } from "@/components/ui/Upload";
 import type { ColourReading, PaletteResponse } from "@/lib/paletteApi";
 import type { PhotoResponse } from "@/lib/photoApi";
 
@@ -23,7 +25,7 @@ export default function PersonalUndertonePanel({
   onUpload: (file: File) => void;
   onAnalyse: () => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const picker = useFilePicker(onUpload, busy);
   const rows: [string, string][] = [
     ["Undertone", palette.undertone],
     ["Contrast", palette.contrast],
@@ -31,82 +33,62 @@ export default function PersonalUndertonePanel({
   ];
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5">
-      <div className="flex justify-center">
-        {photo ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={photo.url} alt="Your photo" className="h-32 w-32 rounded-full border border-line object-cover object-top" />
-        ) : (
-          <div className="flex h-32 w-32 items-center justify-center rounded-full bg-sunken text-ink-3">
-            <Camera className="h-8 w-8" />
-          </div>
-        )}
-      </div>
-      <div className="text-center">
-        <p className="text-[11.5px] text-ink-2">Your colour season</p>
-        <h2 className="font-serif text-[24px] font-medium text-ink">{palette.season}</h2>
-      </div>
-      <dl className="flex flex-col gap-2 rounded-xl bg-wash p-3 text-[12px]">
+    <section aria-label="Your colour season" className="flex flex-col items-center text-center">
+      {photo ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={photo.url} alt="Your photo" className="h-44 w-44 rounded-full bg-sunken object-cover object-top" />
+      ) : (
+        <div className="flex h-44 w-44 items-center justify-center rounded-full bg-sunken text-ink-3">
+          <Camera className="h-9 w-9" strokeWidth={1.2} aria-hidden />
+        </div>
+      )}
+      <p className="mt-6 text-[15px] text-ink-2">Your colour season</p>
+      <h2 key={palette.season} className="reveal mt-0.5 font-serif text-[34px] italic leading-tight tracking-[-0.01em] text-ink">
+        {palette.season}
+      </h2>
+      <dl className="mt-5 w-full divide-y divide-line border-y border-line text-[15px]">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between">
+          <div key={label} className="flex justify-between py-2.5">
             <dt className="text-ink-2">{label}</dt>
-            <dd className="font-semibold capitalize text-ink">{value.replace(/_/g, " ")}</dd>
+            <dd className="capitalize text-ink">{value.replace(/_/g, " ")}</dd>
           </div>
         ))}
         {palette.photo_skin_hex && (
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between py-2.5">
             <dt className="text-ink-2">Read from photo</dt>
-            <dd className="h-4 w-8 rounded border border-line" style={{ background: palette.photo_skin_hex }} />
+            <dd className="h-6 w-12 rounded-md" style={{ background: palette.photo_skin_hex }} />
           </div>
         )}
         {palette.source !== "default" && (
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between py-2.5">
             <dt className="text-ink-2">Your skin tone</dt>
             <dd
               data-testid="palette-skin"
-              className="h-4 w-8 rounded border border-line"
+              className="h-6 w-12 rounded-md transition-colors duration-300"
               style={{ background: palette.skin_hex }}
             />
           </div>
         )}
       </dl>
-      {reading && <p className="text-[12px] leading-relaxed text-ink-2">{reading.guidance}</p>}
-      {error && (
-        <p role="alert" className="text-[12px] text-danger">
-          {error}
-        </p>
-      )}
-      {photo && (
-        <button
-          type="button"
-          onClick={onAnalyse}
+      {reading && <p className="reveal mt-4 text-left text-[14.5px] leading-relaxed text-ink-2">{reading.guidance}</p>}
+      {error && <ErrorNote className="mt-4 w-full text-left">{error}</ErrorNote>}
+      <div className="mt-5 w-full space-y-2.5">
+        {photo && (
+          <Button look="key" className="w-full !whitespace-normal" onClick={onAnalyse} disabled={busy} busy={busy}>
+            {busy ? "Reading your photo…" : "Find my colours from this photo"}
+          </Button>
+        )}
+        <Button
+          look="outline"
+          className="w-full"
+          onClick={picker.open}
           disabled={busy}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-fill py-2.5 text-[12.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
+          icon={<Upload className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
         >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-          {busy ? "Reading your photo…" : "Find my colours from this photo"}
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2.5 text-[12.5px] font-semibold text-ink hover:bg-canvas"
-      >
-        <Upload className="h-3.5 w-3.5" /> {photo ? "Use another photo" : "Add your photo"}
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        aria-label="Upload a photo for colours"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) onUpload(file);
-          event.target.value = "";
-        }}
-      />
-    </div>
+          {photo ? "Use another photo" : "Add your photo"}
+        </Button>
+      </div>
+      {picker.input("Upload a photo for colours")}
+    </section>
   );
 }

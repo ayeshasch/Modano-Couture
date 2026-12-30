@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { Range, Select } from "@/components/ui/Field";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   analyseColours,
@@ -93,84 +96,80 @@ export default function SkinTonePanel({
   }
 
   return (
-    <section aria-label="Skin tone" className="rounded-2xl border border-line bg-surface p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-[14px] font-bold text-ink">Your skin tone</h2>
+    <section aria-label="Skin tone" className="border-t border-line pt-6">
+      <div className="mb-3 flex min-h-10 items-center justify-between gap-2">
+        <h2 className="text-[17px] font-medium text-ink">Your skin tone</h2>
         {reading && settings && hex !== reading.skin_hex && (
-          <button
-            type="button"
+          <Button
+            look="quiet"
+            size="sm"
+            className="-mr-3"
+            icon={<RotateCcw className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
             onClick={() =>
               change({ ...settings, undertone: reading.palette.undertone, lightness: reading.palette.lightness })
             }
-            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-ink-2 hover:text-ink"
           >
-            <RotateCcw className="h-3 w-3" /> Same as photo
-          </button>
+            Same as photo
+          </Button>
         )}
       </div>
       {!reading || !settings ? (
         problem ? (
-          <p className="text-[12px] leading-relaxed text-ink-2">
+          <p className="text-[14.5px] leading-relaxed text-ink-2">
             {problem} Your avatar will copy the skin tone in the photo as it is.
           </p>
         ) : (
-          <p className="flex items-center gap-2 text-[12px] text-ink-2">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading it from your photo…
+          <p role="status" className="flex items-center gap-2.5 text-[14.5px] text-ink-2">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Reading it from your photo…
           </p>
         )
       ) : (
-        <>
-          <div className="mb-3 grid grid-cols-2 gap-2 text-[11.5px] text-ink-2">
+        <div className="reveal">
+          <div className="mb-4 grid grid-cols-2 gap-3 text-[14px] text-ink-2">
             <div>
-              <div className="mb-1 h-9 rounded-lg border border-line" style={{ background: reading.skin_hex }} />
+              <div className="mb-1.5 h-11 rounded-xl" style={{ background: reading.skin_hex }} />
               In your photo
             </div>
             <div>
               <div
                 data-testid="skin-used"
                 data-hex={hex}
-                className="mb-1 h-9 rounded-lg border border-line"
+                className="mb-1.5 h-11 rounded-xl transition-colors duration-300"
                 style={{ background: hex }}
               />
               Used for you
             </div>
           </div>
-          <label className="block text-[12px] text-ink-2">
+          <label className="block text-[14px] text-ink-2">
             Darker or lighter
-            <input
-              type="range"
+            <Range
               aria-label="Skin tone, darker or lighter"
               min={Math.max(0, reading.lightness - RANGE)}
               max={Math.min(100, reading.lightness + RANGE)}
               value={settings.lightness}
               onChange={(e) => change({ ...settings, lightness: Number(e.target.value) })}
-              className="mt-2 w-full accent-fill"
             />
           </label>
-          <label className="mt-2 block text-[12px] text-ink-2">
+          <label className="mt-2 block text-[14px] text-ink-2">
             Undertone
-            <select
+            <Select
               aria-label="Skin undertone"
               value={settings.undertone}
               onChange={(e) => change({ ...settings, undertone: e.target.value as Undertone })}
-              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink"
+              className="mt-1.5"
             >
               <option value="warm">Warm</option>
               <option value="neutral">Neutral</option>
               <option value="cool">Cool</option>
               <option value="uncertain">Not sure</option>
-            </select>
+            </Select>
           </label>
-          {problem && (
-            <p role="alert" className="mt-2 text-[12px] text-danger">
-              {problem}
-            </p>
-          )}
-          <p className="mt-3 text-[11.5px] leading-relaxed text-ink-2">
+          {problem && <ErrorNote className="mt-3">{problem}</ErrorNote>}
+          <p className="mt-3.5 text-[14px] leading-relaxed text-ink-2">
             Correct it if the light in your photo was off. Creating your avatar also saves it for your colours and the
             shop.
           </p>
-        </>
+        </div>
       )}
     </section>
   );

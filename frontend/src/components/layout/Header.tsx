@@ -14,13 +14,13 @@ import Link from "next/link";
 
 const TITLES: Record<string, string> = {
     "/dashboard": "Overview",
-    "/avatar": "Avatar studio",
-    "/try-on": "Virtual try-on",
-    "/color-palette": "Colour palette",
-    "/ai-personal-stylist": "Personal stylist",
+    "/avatar": "Avatar Studio",
+    "/try-on": "Virtual Try-On",
+    "/color-palette": "Colour Palette",
+    "/ai-personal-stylist": "Personal Stylist",
     "/brands": "Shop",
-    "/seller": "Seller studio",
-    "/tailor": "Bespoke tailor",
+    "/seller": "Seller Studio",
+    "/tailor": "Bespoke Tailor",
 };
 
 export default function Header() {
@@ -82,7 +82,7 @@ export default function Header() {
     }, []);
 
     return (
-        <header className={`sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-canvas pl-3 pr-3 transition-colors duration-300 sm:pr-6 md:pl-8 lg:pl-12 lg:pr-8 ${scrolled ? "border-line" : "border-transparent"}`}>
+        <header className={`sticky top-0 z-40 flex h-16 items-center justify-between border-b pl-3 pr-3 transition-colors duration-300 sm:pr-6 md:pl-8 lg:pl-12 lg:pr-8 ${scrolled ? "border-line bg-canvas" : "border-transparent"}`}>
             <div className="flex items-center gap-1">
                 <button
                     type="button"

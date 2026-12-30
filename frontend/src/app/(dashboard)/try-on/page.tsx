@@ -1,11 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, Download, Loader2, RefreshCw, Shirt, Sparkles, Trash2, Upload } from "lucide-react";
+import { Check, Expand, ImagePlus, Loader2, RefreshCw, Trash2, WandSparkles } from "lucide-react";
 import AdultCheck from "@/components/studio/AdultCheck";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
+import Button, { IconButton } from "@/components/ui/Button";
+import { buttonClass, linkClass } from "@/components/ui/buttonStyles";
+import GarmentPicture, { pictureLabel } from "@/components/ui/Garment";
+import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
+import Segmented from "@/components/ui/Segmented";
+import { ErrorNote, Loading, Problem } from "@/components/ui/States";
+import { useFilePicker } from "@/components/ui/Upload";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   createTryOn,
@@ -46,11 +53,40 @@ const TAB_FILTER: Record<Tab, (g: Garment) => boolean> = {
 
 type Person = { type: "photo" | "avatar"; id: string; url: string };
 
+const HEADING = (
+  <PageHeading label="The digital fitting room" title="Virtual Try-On" intro="See a piece on you before you buy it." />
+);
+
+/** Pieces shown before "See all". */
+const SHOWN = 8;
+const CHOSEN = "ring-2 ring-moss ring-offset-[3px] ring-offset-canvas";
+
+function Tick() {
+  return (
+    <span className="reveal absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#5C6B52] text-white">
+      <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+    </span>
+  );
+}
+
+function Step({ number, title, text }: { number: number; title: string; text: string }) {
+  return (
+    <div className="mb-5 flex items-start gap-4">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-key text-[14px] text-on-key" aria-hidden>
+        {number}
+      </span>
+      <div>
+        <h2 className="text-[18px] font-medium leading-snug text-ink">{title}</h2>
+        <p className="mt-0.5 text-[14.5px] text-ink-2">{text}</p>
+      </div>
+    </div>
+  );
+}
+
 function Studio() {
   const params = useSearchParams();
   const wantedSource = params.get("source");
   const wantedId = params.get("id");
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -65,6 +101,7 @@ function Studio() {
   const [person, setPerson] = useState<Person | null>(null);
   const [garment, setGarment] = useState<Garment | null>(null);
   const [tab, setTab] = useState<Tab>("merch");
+  const [showAll, setShowAll] = useState(false);
   const [adult, setAdult] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [working, setWorking] = useState(false);
@@ -159,6 +196,10 @@ function Studio() {
     }
   }
 
+  const picker = useFilePicker((file) => {
+    void handleUpload(file);
+  }, uploading);
+
   async function handleTryOn(regenerate = false) {
     if (!person || !garment || working) return;
     setWorking(true);
@@ -193,26 +234,25 @@ function Studio() {
 
   if (loading) {
     return (
-      <p className="flex items-center gap-2.5 py-16 text-[13px] text-ink-2">
-        <Loader2 className="h-4 w-4 animate-spin" /> Opening the fitting room…
-      </p>
+      <>
+        {HEADING}
+        <Loading>Opening the fitting room…</Loading>
+      </>
     );
   }
   if (loadError || !profile) {
     return (
-      <div role="alert" className="rounded-2xl border border-danger-line bg-danger-wash p-6 text-[13px] text-danger">
-        <p>{loadError || "Could not open the fitting room."}</p>
-        <button
-          type="button"
-          onClick={() => {
+      <>
+        {HEADING}
+        <Problem
+          onRetry={() => {
             setLoading(true);
             setReloadKey((key) => key + 1);
           }}
-          className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-2 text-[12px] font-semibold"
         >
-          Try again
-        </button>
-      </div>
+          {loadError || "Could not open the fitting room."}
+        </Problem>
+      </>
     );
   }
 
@@ -221,7 +261,14 @@ function Studio() {
     ...photos.map((p) => ({ type: "photo" as const, id: p.id, url: p.url })),
     ...avatars.map((a) => ({ type: "avatar" as const, id: a.id, url: a.url })),
   ];
-  const shown = garments.filter(TAB_FILTER[tab]);
+  const inTab = garments.filter(TAB_FILTER[tab]);
+  // The chosen piece stays in sight, even when it is far down a long list.
+  const first = inTab.slice(0, SHOWN);
+  const shown = showAll
+    ? inTab
+    : garment && TAB_FILTER[tab](garment) && !first.some((g) => g.id === garment.id)
+      ? [garment, ...first.slice(0, SHOWN - 1)]
+      : first;
   const missing = !consent
     ? "Allow photo processing first"
     : !person
@@ -233,24 +280,29 @@ function Studio() {
           : "";
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_400px] lg:items-start">
-      <div className="space-y-5">
-        <section className="rounded-2xl border border-line bg-surface p-5">
-          <h2 className="font-serif text-[19px] font-medium text-ink">Your photo</h2>
-          <p className="mb-4 mt-0.5 text-[12px] text-ink-2">
-            Stand facing the camera in good light. Head to knees works best.
-          </p>
+    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)] lg:items-start xl:gap-x-20">
+      <div className="space-y-9">
+        {HEADING}
+        <section aria-label="Your photo">
+          <Step number={1} title="Your photo" text="Stand facing the camera in good light. Head to knees works best." />
           {!consent ? (
             <PhotoConsentNotice profile={profile} onAllowed={setProfile} />
           ) : (
-            <div className="flex gap-3 overflow-x-auto pb-1">
+            <div className="-m-1 flex gap-3 overflow-x-auto p-1">
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
+                onClick={picker.open}
                 disabled={uploading}
-                className="flex h-36 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-sage bg-sage/5 text-[11.5px] font-semibold text-moss hover:bg-sage/15 disabled:cursor-wait"
+                {...picker.drop}
+                className={`flex h-32 w-[104px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed text-[14px] text-ink transition-colors duration-300 disabled:cursor-wait ${
+                  picker.over ? "border-moss bg-wash" : "border-sage/70 hover:border-moss hover:bg-wash/60"
+                }`}
               >
-                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+                {uploading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-moss" aria-hidden />
+                ) : (
+                  <ImagePlus className="h-5 w-5 text-moss" strokeWidth={1.5} aria-hidden />
+                )}
                 {uploading ? "Uploading…" : "Add photo"}
               </button>
               {people.map((p, index) => {
@@ -266,66 +318,38 @@ function Studio() {
                       setResult(null);
                       setAdult(false);
                     }}
-                    className={`relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border-2 ${
-                      active ? "border-ink" : "border-transparent"
-                    }`}
+                    className={`relative h-32 w-[104px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-sunken transition-[opacity,box-shadow] duration-300 ${active ? CHOSEN : "opacity-75 hover:opacity-100"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt="" className="h-full w-full object-cover" />
-                    {p.type === "avatar" && (
-                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-ink">
-                        Avatar
-                      </span>
-                    )}
-                    {active && (
-                      <span className="absolute right-1.5 top-1.5 rounded-full bg-fill p-1 text-white">
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
+                    <img src={p.url} alt="" className="h-full w-full object-cover object-top" />
+                    {p.type === "avatar" && <span className={`absolute bottom-1.5 left-1.5 ${pictureLabel}`}>Avatar</span>}
+                    {active && <Tick />}
                   </button>
                 );
               })}
             </div>
           )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png"
-            aria-label="Upload your photo"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void handleUpload(file);
-              event.target.value = "";
-            }}
-          />
+          {picker.input("Upload your photo")}
         </section>
 
-        <section className="rounded-2xl border border-line bg-surface p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-serif text-[19px] font-medium text-ink">Choose a piece</h2>
-            <div className="flex flex-wrap gap-1 rounded-xl bg-canvas p-1">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={tab === t.id}
-                  onClick={() => setTab(t.id)}
-                  className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold ${
-                    tab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {shown.length === 0 ? (
-            <p className="py-8 text-center text-[12.5px] text-ink-2">
+        <section aria-label="Choose a piece" className="border-t border-line pt-8">
+          <Step number={2} title="Choose a piece" text="From the shop, the thrift archive or your own wardrobe." />
+          <Segmented
+            small
+            label="Where the piece comes from"
+            options={TABS}
+            value={tab}
+            onChange={(next) => {
+              setTab(next);
+              setShowAll(false);
+            }}
+          />
+          {inTab.length === 0 ? (
+            <p className="py-10 text-[15px] text-ink-2">
               {tab === "wardrobe" ? (
                 <>
                   Your wardrobe is empty.{" "}
-                  <Link href="/wardrobe" className="font-semibold text-ink underline">
+                  <Link href="/wardrobe" className={linkClass}>
                     Add a garment picture
                   </Link>
                 </>
@@ -334,135 +358,136 @@ function Studio() {
               )}
             </p>
           ) : (
-            <div className="grid max-h-[430px] grid-cols-2 gap-3 overflow-y-auto pr-1 sm:grid-cols-4">
-              {shown.map((g) => {
-                const active = garment?.id === g.id;
-                return (
-                  <button
-                    key={`${g.source}-${g.id}`}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setGarment(g);
-                      setResult(null);
-                    }}
-                    className={`overflow-hidden rounded-xl border-2 text-left transition-colors ${
-                      active ? "border-ink" : "border-line hover:border-sage"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={g.image} alt="" className="h-32 w-full bg-paper object-contain" />
-                    <span className="block px-2.5 py-2">
-                      <span className="line-clamp-2 text-[12px] font-semibold text-ink">{g.title}</span>
+            <>
+              <div key={tab} className="reveal mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+                {shown.map((g) => {
+                  const active = garment?.id === g.id;
+                  return (
+                    <button
+                      key={`${g.source}-${g.id}`}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setGarment(g);
+                        setResult(null);
+                      }}
+                      className="flex cursor-pointer flex-col items-stretch text-left"
+                    >
+                      <GarmentPicture
+                        src={g.image}
+                        alt=""
+                        cover={g.source === "wardrobe"}
+                        className={`transition-shadow duration-300 ${active ? CHOSEN : ""}`}
+                      >
+                        {active && <Tick />}
+                      </GarmentPicture>
+                      <span className="mt-2.5 line-clamp-2 block text-[14.5px] leading-snug text-ink">{g.title}</span>
                       {g.price !== undefined && (
-                        <span className="text-[11px] text-ink-2">{formatPkrMinor(g.price)}</span>
+                        <span className="mt-0.5 block text-[14px] text-ink-2">{formatPkrMinor(g.price)}</span>
                       )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    </button>
+                  );
+                })}
+              </div>
+              {inTab.length > SHOWN && (
+                <Button look="outline" size="sm" className="mt-6" onClick={() => setShowAll((all) => !all)}>
+                  {showAll ? "Show fewer" : `See all ${inTab.length} pieces`}
+                </Button>
+              )}
+            </>
           )}
         </section>
       </div>
 
-      <div className="space-y-5 lg:sticky lg:top-20">
-        <section className="rounded-2xl border border-line bg-surface p-5">
-          <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-sunken">
+      <div className="lg:sticky lg:top-20">
+        <section aria-label="Preview">
+          <div className="relative flex h-[clamp(380px,66svh,760px)] items-center justify-center overflow-hidden rounded-[28px] bg-sunken">
             {result ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
+                key={result.id}
                 src={result.url}
                 alt={result.is_sample ? `Sample preview for ${result.title}` : `You wearing ${result.title}`}
-                className="h-full w-full object-contain"
+                className="reveal h-full w-full object-contain"
               />
             ) : person ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={person.url} alt="Chosen person" className="h-full w-full object-contain" />
+              <img key={person.id} src={person.url} alt="Chosen person" className="reveal h-full w-full object-cover object-top" />
             ) : (
-              <Shirt className="h-12 w-12 text-ink-3" />
+              <p className="max-w-[24ch] text-center font-serif text-[24px] italic leading-snug text-ink-2">
+                Your look will appear here.
+              </p>
             )}
             {!result && garment && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
+                key={garment.id}
                 src={garment.image}
                 alt={garment.title}
-                className="absolute bottom-3 right-3 h-28 w-24 rounded-lg border-2 border-white object-cover shadow-md"
+                className="reveal absolute bottom-4 right-4 h-32 w-[104px] rounded-2xl border-[3px] border-surface bg-paper object-contain"
               />
             )}
             {working && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface/85 text-center text-ink">
-                <Loader2 className="h-7 w-7 animate-spin" />
-                <p className="text-[13px] font-semibold">Fitting {garment?.title}…</p>
-                {live && <p className="text-[11.5px] text-ink-2">This can take up to a minute.</p>}
+              <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-canvas/85 px-6 text-center text-ink">
+                <span className="h-9 w-9 animate-spin rounded-full border-2 border-line border-t-moss" />
+                <p className="text-[16px]">Fitting {garment?.title}…</p>
+                {live && <p className="text-[14px] text-ink-2">This can take up to a minute.</p>}
               </div>
             )}
             {result && (
-              <span className="absolute left-3 top-3 rounded-full bg-surface/95 px-2.5 py-1 text-[10.5px] font-semibold text-ink shadow-sm">
-                {result.is_sample ? "Sample, not AI" : "Made with AI"}
-              </span>
+              <span className={`absolute left-4 top-4 ${pictureLabel}`}>{result.is_sample ? "Sample, not AI" : "Made with AI"}</span>
             )}
           </div>
 
-          <div className="mt-4 space-y-3">
+          <div className="mt-5 space-y-4">
             {!result && person?.type === "photo" && (
-              <p className="text-[11.5px] leading-relaxed text-ink-2">
+              <p className="text-[14.5px] leading-relaxed text-ink-2">
                 {profile.height_cm && profile.waist_cm
                   ? `The fit uses your saved measurements: ${Math.round(profile.height_cm)} cm tall, waist ${Math.round(profile.waist_cm)} cm. `
                   : "Add your measurements for a better idea of the fit. "}
-                <Link href="/avatar" className="font-semibold text-ink underline">
+                <Link href="/avatar" className={linkClass}>
                   {profile.height_cm && profile.waist_cm ? "Change them" : "Add them"}
                 </Link>
               </p>
             )}
             {!result && person && <AdultCheck checked={adult} onChange={setAdult} />}
-            {error && (
-              <p role="alert" className="rounded-lg bg-danger-wash px-3 py-2 text-[12px] text-danger">
-                {error}
-              </p>
-            )}
+            {error && <ErrorNote>{error}</ErrorNote>}
             {result ? (
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={result.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-[12px] font-semibold text-ink hover:bg-canvas"
-                >
-                  <Download className="h-3.5 w-3.5" /> Open full size
+              <div className="flex flex-wrap gap-2.5">
+                <Button look="key" size="lg" className="w-full" onClick={() => setResult(null)}>
+                  Try another piece
+                </Button>
+                <a href={result.url} target="_blank" rel="noreferrer" className={buttonClass("outline", "md", "flex-1")}>
+                  <Expand className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Open full size
                 </a>
-                <button
-                  type="button"
+                <Button
+                  look="outline"
+                  className="flex-1"
+                  icon={<RefreshCw className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
                   onClick={() => {
                     void handleTryOn(true);
                   }}
                   disabled={working || !garment || !adult}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-[12px] font-semibold text-ink hover:bg-canvas disabled:opacity-50"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" /> Try again
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setResult(null)}
-                  className="col-span-2 rounded-full bg-fill py-3 text-[13px] font-semibold text-white hover:bg-fill-hover"
-                >
-                  Try another piece
-                </button>
+                  Try again
+                </Button>
               </div>
             ) : (
-              <button
-                type="button"
+              <Button
+                look="key"
+                size="lg"
+                className="w-full"
+                icon={!missing && <WandSparkles className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden />}
                 onClick={() => {
                   void handleTryOn();
                 }}
                 disabled={Boolean(missing) || working}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-fill py-3.5 text-[13.5px] font-semibold text-white hover:bg-fill-hover disabled:cursor-not-allowed disabled:bg-sage/60"
               >
-                <Sparkles className="h-4 w-4" /> {missing || "Try it on"}
-              </button>
+                {missing || "Try it on"}
+              </Button>
             )}
             {!live && (
-              <p className="text-[11.5px] leading-relaxed text-ink-2">
+              <p className="text-[14px] leading-relaxed text-ink-2">
                 Live AI is switched off, so you will see a labelled sample with your photo beside the piece.
               </p>
             )}
@@ -470,25 +495,30 @@ function Studio() {
         </section>
 
         {history.length > 0 && (
-          <section className="rounded-2xl border border-line bg-surface p-5">
-            <h2 className="mb-3 text-[13px] font-semibold text-ink">Your looks</h2>
-            <ul className="grid grid-cols-3 gap-2.5">
-              {history.slice(0, 9).map((item) => (
-                <li key={item.id} className="group relative overflow-hidden rounded-lg border border-line">
-                  <button type="button" onClick={() => setResult(item)} aria-label={`Show ${item.title}`}>
+          <section className="mt-9 border-t border-line pt-6">
+            <SectionTitle>Your looks</SectionTitle>
+            <ul className="grid grid-cols-4 gap-3">
+              {history.slice(0, 8).map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => setResult(item)}
+                    aria-label={`Show ${item.title}`}
+                    className={`block w-full cursor-pointer overflow-hidden rounded-xl bg-sunken transition-opacity duration-300 ${result?.id === item.id ? CHOSEN : "hover:opacity-80"}`}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover" />
                   </button>
-                  <button
-                    type="button"
+                  <IconButton
+                    label={`Delete look ${item.title}`}
+                    look="remove"
+                    className="mx-auto mt-0.5 !flex"
                     onClick={() => {
                       void handleDelete(item.id);
                     }}
-                    aria-label={`Delete look ${item.title}`}
-                    className="absolute right-1 top-1 rounded-md bg-surface/90 p-1.5 text-ink-2 hover:text-danger"
                   >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -501,14 +531,10 @@ function Studio() {
 
 export default function TryOnPage() {
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
-      <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Virtual try-on</h1>
-        <p className="mt-1 text-[13px] text-ink-2">See a piece on you before you buy it.</p>
-      </header>
-      <Suspense fallback={null}>
+    <Page>
+      <Suspense fallback={HEADING}>
         <Studio />
       </Suspense>
-    </main>
+    </Page>
   );
 }

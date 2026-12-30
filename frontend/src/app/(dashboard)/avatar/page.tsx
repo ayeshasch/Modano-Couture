@@ -3,13 +3,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Loader2, RefreshCw, Save, Shirt, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import FaceScanCard from "@/components/avatarComponents/FaceScanCard";
 import MannequinPreview from "@/components/avatarComponents/MannequinPreview";
 import TailoringMetrics, { type BodyMetrics } from "@/components/avatarComponents/TailoringMetrics";
 import AdultCheck from "@/components/studio/AdultCheck";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
 import SkinTonePanel, { type SkinChoice } from "@/components/studio/SkinTonePanel";
+import Button, { IconButton } from "@/components/ui/Button";
+import { buttonClass } from "@/components/ui/buttonStyles";
+import { Page, PageHeading } from "@/components/ui/Page";
+import Segmented from "@/components/ui/Segmented";
+import { ErrorNote, Loading, Problem } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   createAvatar,
@@ -186,29 +191,44 @@ export default function AvatarPage() {
     }
   }
 
+  const heading = (
+    <PageHeading
+      label="The personal atelier"
+      title="Avatar Studio"
+      intro="Turn one photo and your measurements into a fitting avatar."
+    >
+      {profile && (
+        <Segmented
+          label="Avatar frame"
+          options={[
+            { id: "women", label: "Women's" },
+            { id: "men", label: "Men's" },
+            { id: "neutral", label: "Neutral" },
+          ]}
+          value={frame}
+          onChange={setFrame}
+        />
+      )}
+    </PageHeading>
+  );
+
   if (loading || loadError || !profile) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-ink-2 sm:px-8">
+      <Page>
+        {heading}
         {loading ? (
-          <p className="flex items-center gap-2.5">
-            <Loader2 className="h-4 w-4 animate-spin" /> Opening the avatar studio…
-          </p>
+          <Loading>Opening the avatar studio…</Loading>
         ) : (
-          <div role="alert" className="rounded-2xl border border-danger-line bg-danger-wash p-6 text-danger">
-            <p>{loadError || "Could not open the avatar studio."}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                setReloadKey((key) => key + 1);
-              }}
-              className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-2 text-[12px] font-semibold"
-            >
-              Try again
-            </button>
-          </div>
+          <Problem
+            onRetry={() => {
+              setLoading(true);
+              setReloadKey((key) => key + 1);
+            }}
+          >
+            {loadError || "Could not open the avatar studio."}
+          </Problem>
         )}
-      </main>
+      </Page>
     );
   }
 
@@ -224,84 +244,41 @@ export default function AvatarPage() {
   const missing = !photo ? "Upload your photo first" : !adult ? "Tick the box to continue" : "";
 
   return (
-    <main className="mx-auto max-w-6xl min-h-screen px-4 py-7 pb-16 sm:px-8">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">
-            Avatar studio
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-2">
-            Turn one photo and your measurements into a fitting avatar.
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5" role="group" aria-label="Avatar frame">
-          {(["women", "men", "neutral"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={frame === mode}
-              onClick={() => setFrame(mode)}
-              className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                frame === mode
-                  ? "bg-fill text-[#F7F5F0]"
-                  : "border border-line bg-surface text-ink-2 hover:bg-canvas"
-              }`}
-            >
-              {mode === "men" ? "Men's" : mode === "women" ? "Women's" : "Neutral"}
-            </button>
-          ))}
-        </div>
-      </header>
+    <Page>
+      {heading}
 
-      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[270px_1fr_300px] xl:items-start">
-        <div className="flex flex-col gap-4">
-          {!profile.consent_photo_processing && (
-            <PhotoConsentNotice
-              profile={profile}
-              onAllowed={(updated) => {
-                setProfile(updated);
-                setUploadError(null);
-              }}
-            />
-          )}
+      {!profile.consent_photo_processing && (
+        <div className="mb-8">
+          <PhotoConsentNotice
+            profile={profile}
+            onAllowed={(updated) => {
+              setProfile(updated);
+              setUploadError(null);
+            }}
+          />
+        </div>
+      )}
+
+      <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 md:items-start xl:grid-cols-[290px_minmax(0,1fr)_330px] 2xl:gap-x-20">
+        <div className="space-y-7">
           <FaceScanCard
+            photo={photo}
+            uploading={uploading}
+            error={uploadError}
             onUpload={(file) => {
               void handleUpload(file);
             }}
-            uploading={uploading}
-            uploadedName={photo ? `${photo.width} x ${photo.height} photo uploaded` : null}
-            error={uploadError}
+            onDelete={() => {
+              void handleDeletePhoto();
+            }}
           />
-          {photo && (
-            <div className="rounded-2xl border border-line bg-surface p-4">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-[12.5px] font-bold text-ink">Your photo</h2>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void handleDeletePhoto();
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-2 hover:text-danger"
-                >
-                  <Trash2 className="h-3 w-3" /> Delete photo
-                </button>
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.url}
-                alt="Uploaded profile photo"
-                className="max-h-56 w-full rounded-xl border border-line object-contain"
-              />
-            </div>
+          {photo && profile.consent_photo_processing && (
+            <SkinTonePanel key={photo.id} photoId={photo.id} onChange={setSkin} />
           )}
         </div>
 
-        <div className="flex flex-col gap-3">
-          {error && (
-            <div role="alert" className="rounded-xl border border-danger-line bg-danger-wash px-4 py-2.5 text-[12px] text-danger">
-              {error}
-            </div>
-          )}
+        <div className="space-y-5 md:col-start-2 md:row-span-2 md:row-start-1 xl:row-span-1">
+          {error && <ErrorNote>{error}</ErrorNote>}
           <MannequinPreview
             bust={metrics.bust}
             waist={metrics.waist}
@@ -312,80 +289,72 @@ export default function AvatarPage() {
             loading={generating}
           />
           {made && !generating && (
-            <div
-              data-testid="avatar-details"
-              className={`rounded-xl px-4 py-3 text-[12px] leading-relaxed ${
-                changed ? "bg-notice-wash text-notice" : "bg-wash text-ink"
-              }`}
-            >
+            <div data-testid="avatar-details" className="mx-auto max-w-[56ch] text-center text-[14.5px] leading-relaxed text-ink-2">
               <p>
                 Made for {made.height_cm} cm tall, bust or chest {made.chest_cm}, waist {made.waist_cm}, hips{" "}
                 {made.hips_cm}, {made.skin_hex ? "with your corrected skin tone" : "with the skin tone in the photo"}.
               </p>
               {changed && (
-                <p className="mt-1 font-semibold">
+                <p className="reveal mt-1.5 text-notice">
                   You changed something since. Press “Update my avatar” to put it in the picture.
                 </p>
               )}
             </div>
           )}
           {avatar && !generating && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <Button
+                look="outline"
+                icon={<RefreshCw className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
                 onClick={() => {
                   void handleGenerate(true);
                 }}
                 disabled={Boolean(missing)}
                 title={missing || undefined}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface py-3 text-[12.5px] font-semibold text-ink hover:bg-canvas disabled:opacity-50"
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Make a new one
-              </button>
-              <Link
-                href="/try-on"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-fill py-3 text-[12.5px] font-semibold text-white hover:bg-fill-hover"
-              >
-                <Shirt className="h-3.5 w-3.5" /> Try clothes on <ArrowRight className="h-3.5 w-3.5" />
+                Make a new one
+              </Button>
+              <Link href="/try-on" className={buttonClass("primary")}>
+                Try clothes on <ArrowRight className="h-4 w-4" strokeWidth={1.6} aria-hidden />
               </Link>
             </div>
           )}
           {history.length > 0 && (
-            <ul className="flex gap-2.5 overflow-x-auto pb-1" aria-label="Your avatars">
-              {history.slice(0, 8).map((item) => (
-                <li key={item.id} className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setAvatar(item)}
-                    aria-label="Show this avatar"
-                    aria-pressed={avatar?.id === item.id}
-                    className={`block h-24 w-[72px] overflow-hidden rounded-lg border-2 ${
-                      avatar?.id === item.id ? "border-ink" : "border-line"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.url} alt="" className="h-full w-full object-cover" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleDeleteAvatar(item.id);
-                    }}
-                    aria-label="Delete this avatar"
-                    className="absolute right-1 top-1 rounded-md bg-surface/90 p-1 text-ink-2 hover:text-danger"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </li>
-              ))}
+            <ul className="flex gap-3 overflow-x-auto pb-1 pt-2" aria-label="Your avatars">
+              {history.slice(0, 8).map((item) => {
+                const shown = avatar?.id === item.id;
+                return (
+                  <li key={item.id} className="w-[76px] shrink-0 first:ml-auto last:mr-auto">
+                    <button
+                      type="button"
+                      onClick={() => setAvatar(item)}
+                      aria-label="Show this avatar"
+                      aria-pressed={shown}
+                      className={`block h-[100px] w-full cursor-pointer overflow-hidden rounded-xl transition-opacity duration-300 ${
+                        shown ? "opacity-100 ring-2 ring-moss ring-offset-2 ring-offset-canvas" : "opacity-65 hover:opacity-100"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.url} alt="" className="h-full w-full object-cover" />
+                    </button>
+                    <IconButton
+                      label="Delete this avatar"
+                      look="remove"
+                      className="mx-auto mt-1 !flex"
+                      onClick={() => {
+                        void handleDeleteAvatar(item.id);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                    </IconButton>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          {photo && profile.consent_photo_processing && (
-            <SkinTonePanel key={photo.id} photoId={photo.id} onChange={setSkin} />
-          )}
+        <div className="space-y-5">
           <TailoringMetrics
             value={metrics}
             onChange={(next) => {
@@ -393,36 +362,37 @@ export default function AvatarPage() {
               setSaved(false);
             }}
           />
-          <button
-            type="button"
+          <Button
+            look="outline"
+            className="w-full"
+            busy={saving && !generating}
+            disabled={saving || saved}
             onClick={() => {
               void handleSaveMetrics();
             }}
-            disabled={saving || saved}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface py-2.5 text-[12px] font-semibold text-ink hover:bg-canvas disabled:opacity-60"
           >
-            <Save className="h-3.5 w-3.5" />
-            {saved ? "Measurements saved" : saving ? "Saving…" : "Save measurements for size advice"}
-          </button>
+            {saved ? "Measurements saved" : saving ? "Saving…" : "Save measurements"}
+          </Button>
           {photo && <AdultCheck checked={adult} onChange={setAdult} />}
-          <button
-            type="button"
+          <Button
+            look="key"
+            size="lg"
+            className="w-full"
+            busy={generating}
+            disabled={Boolean(missing) || generating}
+            icon={!missing && <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden />}
             onClick={() => {
               void handleGenerate();
             }}
-            disabled={Boolean(missing) || generating}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-fill py-3.5 text-[13.5px] font-semibold text-white hover:bg-fill-hover disabled:cursor-not-allowed disabled:bg-sage/60"
           >
-            {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {generating ? "Making your avatar…" : missing || (avatar && changed ? "Update my avatar" : "Create my avatar")}
-          </button>
-          {!live && (
-            <p className="text-[11.5px] leading-relaxed text-ink-2">
-              Live AI is switched off, so you will see a labelled sample instead of an AI avatar.
-            </p>
-          )}
+          </Button>
+          <p className="text-[14px] leading-relaxed text-ink-2">
+            Saved measurements are also used for size advice.
+            {!live && " Live AI is switched off, so you will see a labelled sample instead of an AI avatar."}
+          </p>
         </div>
       </div>
-    </main>
+    </Page>
   );
 }

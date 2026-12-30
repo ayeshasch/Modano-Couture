@@ -1,21 +1,19 @@
-// components/aiAnalystComponents/ChatPanel.tsx
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Message } from "./ChatMessage";
-import ChatMessage from "./ChatMessage";
-import SuggestionChips from "./SuggestionChips";
-import ChatInput from "./ChatInput";
 import { Sparkles } from "lucide-react";
+import ChatInput from "./ChatInput";
+import ChatMessage, { type Message } from "./ChatMessage";
 
 interface ChatPanelProps {
   messages: Message[];
-  suggestions: string[];
   onSend: (text: string) => void;
   thinking?: boolean;
+  /** Quick questions on phones, where the side column is further down. */
+  children?: React.ReactNode;
 }
 
-export default function ChatPanel({ messages, suggestions, onSend, thinking = false }: ChatPanelProps) {
+export default function ChatPanel({ messages, onSend, thinking = false, children }: ChatPanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,29 +24,30 @@ export default function ChatPanel({ messages, suggestions, onSend, thinking = fa
   }, [messages, thinking]);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-line bg-surface h-[560px] md:h-[680px] overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-line bg-sage/10">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sage text-white">
-          <Sparkles className="h-4 w-4" />
-        </div>
-        <div className="flex-1">
-          <h2 className="text-[14px] font-bold text-ink">Modano stylist</h2>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-[11.5px] text-ink-2">Picks from the pieces in the shop</span>
-          </div>
+    <section
+      aria-label="Conversation"
+      className="flex h-[clamp(500px,calc(100svh-220px),620px)] flex-col overflow-hidden rounded-[24px] bg-surface lg:h-[clamp(560px,calc(100svh-268px),820px)]"
+    >
+      <div className="flex items-center gap-4 border-b border-line px-5 py-4 sm:px-7">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-key text-on-key" aria-hidden>
+          <Sparkles className="h-5 w-5" strokeWidth={1.4} />
+        </span>
+        <div>
+          <h2 className="text-[17px] font-medium text-ink">Modano Stylist</h2>
+          <p className="text-[14.5px] text-ink-2">Picks from the pieces in the shop</p>
         </div>
       </div>
 
-      <div ref={listRef} className="flex-1 overflow-y-auto space-y-4 px-5 py-5 min-h-0">
-        {messages.map((m) => (
-          <div key={m.id} data-message>
-            <ChatMessage message={m} />
+      <div ref={listRef} aria-live="polite" className="min-h-0 flex-1 space-y-7 overflow-y-auto px-5 py-6 sm:px-7">
+        {messages.map((message) => (
+          <div key={message.id} data-message>
+            <ChatMessage message={message} />
           </div>
         ))}
-        {thinking && <p className="text-[12.5px] text-ink-2">Looking through the shop…</p>}
+        {thinking && <p className="reveal text-[15px] text-ink-2">Looking through the shop…</p>}
       </div>
-      <SuggestionChips suggestions={suggestions} onSelect={onSend} />
-      <div className="border-t border-line">
+      <div className="space-y-3 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
+        {children}
         <ChatInput onSend={onSend} disabled={thinking} />
       </div>
     </section>

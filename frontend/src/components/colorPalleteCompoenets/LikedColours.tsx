@@ -1,6 +1,8 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { SectionTitle } from "@/components/ui/Page";
+import { Chip } from "@/components/ui/Segmented";
 import type { PaletteSwatch } from "@/lib/paletteApi";
 
 /** Favourite colours. These count in the shop as well as the ones that suit your skin tone. */
@@ -16,35 +18,32 @@ export default function LikedColours({
   onChange: (names: string[]) => void;
 }) {
   return (
-    <section aria-label="Colours you like" className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="text-[16px] font-bold">Colours you like</h2>
-      <p className="mb-3 mt-0.5 text-[12px] text-ink-2">
+    <section aria-label="Colours you like" className="border-t border-line pt-8">
+      <SectionTitle>Colours you like</SectionTitle>
+      <p className="-mt-2 mb-5 text-[15px] text-ink-2">
         Tap your favourites. The shop shows them too, even when they are not in your palette.
       </p>
       <div className="flex flex-wrap gap-2">
         {choices.map((colour) => {
           const active = liked.includes(colour.name);
           return (
-            <button
+            <Chip
               key={colour.name}
-              type="button"
-              aria-pressed={active}
+              active={active}
               disabled={busy}
+              className="!justify-start gap-2.5 pl-2"
               onClick={() =>
                 onChange(active ? liked.filter((name) => name !== colour.name) : [...liked, colour.name])
               }
-              className={`inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[12px] font-medium transition-colors ${
-                active ? "border-ink bg-wash text-ink" : "border-line text-ink-2 hover:border-sage"
-              }`}
             >
               <span
-                className="flex h-5 w-5 items-center justify-center rounded-full border border-line"
+                className="flex h-6 w-6 items-center justify-center rounded-md ring-1 ring-inset ring-black/10"
                 style={{ background: colour.hex }}
               >
-                {active && <Check className="h-3 w-3 text-white drop-shadow-[0_0_1px_rgba(0,0,0,0.9)]" />}
+                {active && <Check className="h-3.5 w-3.5 text-white drop-shadow-[0_0_1.5px_rgba(0,0,0,0.95)]" aria-hidden />}
               </span>
               {colour.name}
-            </button>
+            </Chip>
           );
         })}
       </div>

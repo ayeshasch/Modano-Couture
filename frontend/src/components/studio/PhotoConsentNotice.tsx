@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   buildProfileUpdatePayload,
@@ -36,33 +38,26 @@ export default function PhotoConsentNotice({
   }
 
   return (
-    <div className="rounded-2xl border border-notice-line bg-notice-wash px-4 py-3.5 text-[11.5px] leading-relaxed text-notice">
-      <p className="font-bold">Photo processing consent is off.</p>
-      <p className="mt-1">
+    <section aria-label="Photo permission" className="border-y border-line py-5 text-[15px] leading-relaxed text-ink-2">
+      <p className="font-medium text-ink">Photo processing consent is off.</p>
+      <p className="mt-1.5 max-w-[68ch]">
         Your photos stay private to your account. When you make an AI avatar or try-on, the photo
         is sent to Google Gemini to create the picture. Turning consent off later deletes your
         photos and AI pictures.
       </p>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        className="mt-4"
+        busy={saving}
+        disabled={saving}
+        icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
         onClick={() => {
           void allow();
         }}
-        disabled={saving}
-        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-fill px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
       >
-        {saving ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <ShieldCheck className="h-3.5 w-3.5" />
-        )}
         Allow photo processing
-      </button>
-      {error && (
-        <p role="alert" className="mt-2 text-danger">
-          {error}
-        </p>
-      )}
-    </div>
+      </Button>
+      {error && <ErrorNote className="mt-3">{error}</ErrorNote>}
+    </section>
   );
 }

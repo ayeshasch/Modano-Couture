@@ -1,8 +1,7 @@
-// components/aiAnalystComponents/ChatInput.tsx
 "use client";
 
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 
 export default function ChatInput({
   onSend,
@@ -12,32 +11,34 @@ export default function ChatInput({
   disabled?: boolean;
 }) {
   const [value, setValue] = useState("");
-  const submit = () => {
-    const t = value.trim();
-    if (!t || disabled) return;
-    onSend(t);
-    setValue("");
-  };
 
   return (
-    <div className="flex items-center gap-3 px-5 py-4">
+    <form
+      className="flex items-center gap-2 rounded-full border border-line bg-canvas py-1.5 pl-5 pr-1.5 transition-[border-color,box-shadow] duration-200 focus-within:border-moss focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--sage)_24%,transparent)]"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const text = value.trim();
+        if (!text || disabled) return;
+        onSend(text);
+        setValue("");
+      }}
+    >
       <input
         value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && submit()}
+        onChange={(event) => setValue(event.target.value)}
         placeholder="What are you dressing for?"
         aria-label="Message to the stylist"
         maxLength={300}
-        className="flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-3 focus:outline-none"
+        className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3"
       />
       <button
-        onClick={submit}
+        type="submit"
         aria-label="Send message"
         disabled={disabled}
-        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-fill text-white transition-colors hover:bg-fill-hover disabled:opacity-50"
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-key text-on-key transition-colors duration-300 hover:bg-key-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Send className="h-4 w-4" />
+        <SendHorizontal className="h-[18px] w-[18px]" strokeWidth={1.6} />
       </button>
-    </div>
+    </form>
   );
 }
