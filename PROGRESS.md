@@ -8,6 +8,13 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Every page refined (branch `atelier-refinement`, 2026-12-30)
+- From Ayesha's design brief and five reference pictures. Sign-in, greeting, dashboard and side menu keep their design. Version before it: tag `demo-safe-2026-12-30-quiet-luxury`.
+- Shared parts are in `frontend/src/components/ui`: headings, buttons, fields, tab switch, loading, error and empty states, dialog, upload, garment picture. Use them instead of new one-off styles. Sections are separated by space and thin lines, not boxes.
+- Demo website rebuilds itself on the next start. Unused old components were deleted.
+- `lib/useStill.ts` is for pages drawn on the server first (front page): the framer hook caused a mismatch error there with reduced motion.
+- Checked on the finished build: 22 of 22 browser tests; 13 signed-in pages in light and dark at 1440x810, 1280x600, 820, 390 and 320 wide with no sideways scrolling or console errors; server failure messages on 12 pages; reduced motion. Server code unchanged, its tests not rerun. Not tried on a real phone or tablet, and AI pictures are still samples.
+
 ## Greeting, dashboard and slim menu (branch `quiet-luxury`, 2026-12-30)
 - Built from two pictures Ayesha approved as references. Replaces the 3 second greeting and film hero. Version before it: tag `demo-safe-2026-12-30-evening`.
 - Greeting (`components/arrival`): starts only from a successful sign-in or sign-up form (`arrival.store.ts`, in memory), uses that person's first name, then its words fly onto the dashboard heading (`Welcome.tsx`) while the ground draws back into the menu. A click, Escape, Enter or space shortens it. Reduced motion gets a plain fade.

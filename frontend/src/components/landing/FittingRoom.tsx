@@ -2,7 +2,8 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { useStill } from "@/lib/useStill";
 
 const MEASURES = [
   { name: "Height", value: "180 cm", path: "M205 96 V1092 M180 96 H230 M180 1092 H230", x: 60, y: 560 },
@@ -39,7 +40,7 @@ function Name({ progress, index }: { progress: MotionValue<number>; index: numbe
 /** As the visitor scrolls, a tape measure goes round the figure. */
 export default function FittingRoom() {
   const ref = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
+  const still = useStill();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const finished = useTransform(scrollYProgress, () => 1);
   const progress = still ? finished : scrollYProgress;

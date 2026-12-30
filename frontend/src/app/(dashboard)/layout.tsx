@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import Header from "@/components/layout/Header";
 import MobileNav from "@/components/layout/MobileNav";
 import Sidebar from "@/components/layout/SideBar";
@@ -51,7 +52,9 @@ export default function DashboardLayout({
         <Header />
 
         <main className="min-h-[calc(100vh-64px)] pb-20 md:pb-0">
-          <PageIn key={pathname}>{children}</PageIn>
+          <MotionConfig reducedMotion="user">
+            <PageIn key={pathname}>{children}</PageIn>
+          </MotionConfig>
         </main>
         <MobileNav />
       </div>

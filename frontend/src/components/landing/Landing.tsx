@@ -3,7 +3,8 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { useStill } from "@/lib/useStill";
 import ColourRoom from "./ColourRoom";
 import Film, { REEL } from "./Film";
 import FilmButton from "./FilmButton";
@@ -28,7 +29,7 @@ function toForm(event: MouseEvent) {
 
 /** The public front page. It tells the Modano story and ends at the sign-in form. */
 export default function Landing({ form }: { form: ReactNode }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const [paused, setPaused] = useState(false);
   const playing = !paused && !still;
   const hero = useRef<HTMLElement>(null);

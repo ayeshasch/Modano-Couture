@@ -51,7 +51,7 @@ export default function AIFashionStylistPage() {
         title="Personal Stylist"
         intro="Outfit ideas and picks from the shop, tailored to you."
       />
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start xl:grid-cols-[360px_minmax(0,1fr)]">
         <div className="lg:order-2">
           <ChatPanel messages={messages} onSend={ask} thinking={thinking}>
             {messages.length === 1 && <SuggestionChips slim disabled={thinking} onSelect={ask} />}

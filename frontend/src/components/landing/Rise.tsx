@@ -1,10 +1,11 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useStill } from "@/lib/useStill";
 
 /** A word whose letters come up one after another, like type being set. */
 export default function Rise({ text, delay = 0, className = "" }: { text: string; delay?: number; className?: string }) {
-  const still = useReducedMotion();
+  const still = useStill();
   return (
     // The padding keeps italic tails from being cut by the mask.
     <span aria-hidden className={`-mx-[0.12em] -my-[0.18em] inline-block overflow-hidden px-[0.12em] py-[0.18em] ${className}`}>

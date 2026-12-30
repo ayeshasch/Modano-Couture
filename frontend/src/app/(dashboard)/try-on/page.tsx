@@ -280,7 +280,7 @@ function Studio() {
           : "";
 
   return (
-    <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)] lg:items-start xl:gap-x-20">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.72fr)] lg:items-start xl:gap-x-20">
       <div className="space-y-9">
         {HEADING}
         <section aria-label="Your photo">

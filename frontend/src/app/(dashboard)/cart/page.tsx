@@ -157,7 +157,7 @@ export default function CartPage() {
                       <div className="min-w-0">
                         <p className="text-[17px] leading-snug text-ink">{item.title}</p>
                         <p className="mt-1 text-[14.5px] text-ink-2">
-                          {item.brand} · Size {item.size}
+                          {item.brand} · {item.size === "One Size" ? item.size : `Size ${item.size}`}
                         </p>
                       </div>
                       <p className="shrink-0 text-[16px] tabular-nums text-ink">{formatPkr(item.line_total_minor)}</p>

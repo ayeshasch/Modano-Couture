@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useStill } from "@/lib/useStill";
 
 const COLOURS = [
   { name: "Sage", hex: "#9CAF88", pieces: [["001", "Wrap dress"], ["022", "Wool overcoat"], ["041", "Ribbed cardigan"]] },
@@ -15,7 +16,7 @@ const COLOURS = [
 /** Pick a colour and the whole room, and the clothes in it, change to it. */
 export default function ColourRoom() {
   const [colour, setColour] = useState(COLOURS[0]);
-  const still = useReducedMotion();
+  const still = useStill();
   return (
     <section
       aria-labelledby="colour-room"
