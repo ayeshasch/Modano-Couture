@@ -180,6 +180,7 @@ test("a thrift piece is paid from the wallet and marked sold", async ({ page }) 
 test("a design sketch and a tailor request are saved", async ({ page }) => {
   await signUp(page, "design");
   await page.goto("/wardrobe");
+  await page.getByRole("button", { name: "Sketch an idea", exact: true }).click();
   await page.getByLabel("Describe your design").fill("Relaxed olive linen kurta");
   await page.getByRole("button", { name: "Sketch it" }).click();
   await page.getByRole("button", { name: "Save this design" }).click();

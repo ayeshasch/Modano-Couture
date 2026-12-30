@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, Minus, Plus, ShoppingBag, Trash2, Wallet } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import Button, { IconButton } from "@/components/ui/Button";
+import { buttonClass, linkClass } from "@/components/ui/buttonStyles";
+import GarmentPicture from "@/components/ui/Garment";
+import { Page, PageHeading } from "@/components/ui/Page";
+import Quantity from "@/components/ui/Quantity";
+import { Empty, ErrorNote, Loading, Problem } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   checkoutCart,
@@ -91,122 +97,98 @@ export default function CartPage() {
   const blocked = items.some((item) => !item.available);
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-7 pb-16 sm:px-8">
-      <h1 className="mb-6 font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Your cart</h1>
+    <Page>
+      <PageHeading label="Your selection" title="Your Cart" />
 
       {order && (
-        <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl border border-sage/50 bg-wash p-5 text-[13px] text-ink">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
-          <div>
-            <p className="font-semibold">Order placed. {formatPkr(order.total_minor)} was paid from your wallet.</p>
-            <p className="mt-1">{order.items.map((i) => `${i.title} ×${i.quantity}`).join(", ")}</p>
-            <Link href="/wallet" className="mt-2 inline-block font-semibold underline">
+        <div role="status" className="reveal mb-10 rounded-[20px] bg-wash px-6 py-6 text-ink">
+          <p className="text-[17px]">Order placed. {formatPkr(order.total_minor)} was paid from your wallet.</p>
+          <p className="mt-1.5 text-[15px] text-ink-2">{order.items.map((i) => `${i.title} ×${i.quantity}`).join(", ")}</p>
+          <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-[15px]">
+            <Link href="/wallet" className={linkClass}>
               See your orders
+            </Link>
+            <Link href="/brands" className={linkClass}>
+              Keep shopping
             </Link>
           </div>
         </div>
       )}
-      {error && (
-        <p role="alert" className="mb-5 rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-[12.5px] text-danger">
-          {error}
-        </p>
-      )}
+      {error && cart && <ErrorNote className="mb-7">{error}</ErrorNote>}
 
       {loading ? (
-        <p className="flex items-center gap-2.5 py-10 text-[13px] text-ink-2">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading your cart…
-        </p>
+        <Loading>Loading your cart…</Loading>
       ) : !cart ? (
-        <button
-          type="button"
-          onClick={() => {
+        <Problem
+          onRetry={() => {
             setError("");
             setLoading(true);
             setReloadKey((key) => key + 1);
           }}
-          className="rounded-lg border border-line bg-surface px-4 py-2 text-[12.5px] font-semibold"
         >
-          Try again
-        </button>
+          {error || "Could not load your cart."}
+        </Problem>
       ) : items.length === 0 ? (
         !order && (
-          <div className="rounded-2xl border border-line bg-surface py-16 text-center">
-            <ShoppingBag className="mx-auto h-8 w-8 text-ink-3" />
-            <p className="mt-3 text-[14px] font-semibold text-ink">Your cart is empty</p>
-            <Link
-              href="/brands"
-              className="mt-4 inline-block rounded-full bg-fill px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-fill-hover"
-            >
-              Browse the shop
-            </Link>
-          </div>
+          <Empty
+            title="Your cart is empty"
+            action={
+              <Link href="/brands" className={buttonClass("key")}>
+                Browse the shop
+              </Link>
+            }
+          >
+            Pieces you add from the shop will wait for you here.
+          </Empty>
         )
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-start">
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-5">
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:gap-x-24">
+          <ul className="divide-y divide-line border-y border-line">
             {items.map((item) => {
               const key = `${item.product_id}-${item.size}`;
               const busy = busyLine === key || paying;
               return (
-                <li key={key} className="flex gap-4 py-4">
+                <li key={key} className="flex gap-5 py-6 sm:gap-7">
                   {item.image_url && (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={item.image_url} alt="" className="h-28 w-24 rounded-lg bg-paper object-contain" />
+                    <GarmentPicture src={item.image_url} alt="" className="w-[92px] shrink-0 self-start !rounded-xl sm:w-[112px]" />
                   )}
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
+                    <div className="flex flex-wrap justify-between gap-x-6 gap-y-1">
                       <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-ink">{item.title}</p>
-                        <p className="text-[12px] text-ink-2">
+                        <p className="text-[17px] leading-snug text-ink">{item.title}</p>
+                        <p className="mt-1 text-[14.5px] text-ink-2">
                           {item.brand} · Size {item.size}
                         </p>
                       </div>
-                      <p className="shrink-0 text-[14px] font-semibold">{formatPkr(item.line_total_minor)}</p>
+                      <p className="shrink-0 text-[16px] tabular-nums text-ink">{formatPkr(item.line_total_minor)}</p>
                     </div>
                     {!item.available && (
-                      <p className="mt-1 text-[12px] text-danger">
+                      <p className="text-[14.5px] text-danger">
                         {item.stock_available > 0
                           ? `Only ${item.stock_available} left. Lower the quantity to continue.`
                           : "No longer sold. Remove it to continue."}
                       </p>
                     )}
-                    <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="flex items-center rounded-lg border border-line">
-                        <button
-                          type="button"
-                          aria-label={`One less ${item.title}`}
-                          disabled={busy || item.quantity <= 1}
-                          onClick={() => {
-                            void change(item, item.quantity - 1);
-                          }}
-                          className="p-2 disabled:opacity-40"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="w-8 text-center text-[13px] font-semibold">{item.quantity}</span>
-                        <button
-                          type="button"
-                          aria-label={`One more ${item.title}`}
-                          disabled={busy || item.quantity >= Math.min(item.stock_available, 20)}
-                          onClick={() => {
-                            void change(item, item.quantity + 1);
-                          }}
-                          className="p-2 disabled:opacity-40"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${item.title}`}
+                    <div className="flex items-center justify-between">
+                      <Quantity
+                        name={item.title}
+                        value={item.quantity}
+                        max={Math.min(item.stock_available, 20)}
+                        busy={busy}
+                        onChange={(quantity) => {
+                          void change(item, quantity);
+                        }}
+                      />
+                      <IconButton
+                        label={`Remove ${item.title}`}
+                        look="remove"
                         disabled={busy}
                         onClick={() => {
                           void change(item, 0);
                         }}
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-2 hover:text-danger"
                       >
-                        <Trash2 className="h-3.5 w-3.5" /> Remove
-                      </button>
+                        <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                      </IconButton>
                     </div>
                   </div>
                 </li>
@@ -214,44 +196,47 @@ export default function CartPage() {
             })}
           </ul>
 
-          <aside className="rounded-2xl border border-line bg-surface p-5 lg:sticky lg:top-20">
-            <dl className="space-y-2.5 text-[13px]">
-              <div className="flex justify-between">
+          <aside aria-label="Order Summary" className="lg:sticky lg:top-24">
+            <h2 className="font-serif text-[28px] italic leading-tight text-ink">Order Summary</h2>
+            <dl className="mt-5 divide-y divide-line border-y border-line text-[15px] tabular-nums">
+              <div className="flex justify-between py-3.5">
+                <dt className="text-ink-2">Pieces</dt>
+                <dd>{items.reduce((sum, item) => sum + item.quantity, 0)}</dd>
+              </div>
+              <div className="flex justify-between py-3.5">
                 <dt className="text-ink-2">Wallet balance</dt>
                 <dd>{formatPkr(balance)}</dd>
               </div>
-              <div className="flex justify-between border-t border-line pt-2.5 text-[16px] font-semibold">
+              <div className="flex justify-between py-4 text-[19px]">
                 <dt>Total</dt>
                 <dd>{formatPkr(total)}</dd>
               </div>
             </dl>
             {short > 0 ? (
               <>
-                <p className="mt-4 text-[12.5px] text-notice">You need {formatPkr(short)} more in your wallet.</p>
-                <Link
-                  href="/wallet"
-                  className="mt-3 block rounded-full bg-fill py-3 text-center text-[13px] font-semibold text-white hover:bg-fill-hover"
-                >
+                <p className="mt-5 text-[15px] text-notice">You need {formatPkr(short)} more in your wallet.</p>
+                <Link href="/wallet" className={buttonClass("key", "lg", "mt-4 w-full")}>
                   Open wallet
                 </Link>
               </>
             ) : (
-              <button
-                type="button"
+              <Button
+                look="key"
+                size="lg"
+                className="mt-6 w-full"
+                busy={paying}
+                disabled={paying || blocked || Boolean(busyLine)}
                 onClick={() => {
                   void pay();
                 }}
-                disabled={paying || blocked || Boolean(busyLine)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-fill py-3 text-[13px] font-semibold text-white hover:bg-fill-hover disabled:bg-sage/60"
               >
-                {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
                 {paying ? "Paying…" : "Pay with Modano wallet"}
-              </button>
+              </Button>
             )}
-            <p className="mt-3 text-[11.5px] text-ink-2">Demo credit only. No real money is taken.</p>
+            <p className="mt-4 text-[14px] text-ink-2">Demo credit only. No real money is taken.</p>
           </aside>
         </div>
       )}
-    </main>
+    </Page>
   );
 }

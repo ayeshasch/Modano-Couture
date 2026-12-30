@@ -1,7 +1,9 @@
-// ProductGrid.tsx
-
+import Button from "@/components/ui/Button";
+import { Empty } from "@/components/ui/States";
 import type { CatalogProduct } from "@/lib/catalogApi";
 import ProductCard from "./ProductCard";
+
+export const SHOP_GRID = "grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
 
 interface ProductGridProps {
   products: CatalogProduct[];
@@ -11,13 +13,7 @@ interface ProductGridProps {
   onResetFilters: () => void;
 }
 
-export default function ProductGrid({
-  products,
-  total,
-  catalogTotal,
-  hasFilters,
-  onResetFilters,
-}: ProductGridProps) {
+export default function ProductGrid({ products, total, catalogTotal, hasFilters, onResetFilters }: ProductGridProps) {
   const label =
     total === catalogTotal
       ? `${total} item${total === 1 ? "" : "s"} found`
@@ -25,33 +21,26 @@ export default function ProductGrid({
 
   return (
     <div>
-      <p className="mb-4 text-[10px] font-semibold text-ink-3">
-        Catalog · {label}
+      <p role="status" className="mb-5 text-[14.5px] text-ink-2">
+        {label}
       </p>
       {products.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface py-14 text-center">
-          <p className="text-[13px] text-ink-3">
-            {hasFilters
-              ? "No products match your current search and filters."
-              : "No products are available yet."}
-          </p>
-          <p className="mt-1 text-[11.5px] text-ink-3">
-            {hasFilters
-              ? "Try a different search, style, size or price range."
-              : "Seed the sample catalogue to start browsing."}
-          </p>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="mt-4 rounded-full bg-fill px-4 py-2 text-[10.5px] font-bold text-white transition-colors hover:bg-fill-hover"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
+        <Empty
+          title={hasFilters ? "No products match" : "Nothing in the shop yet"}
+          action={
+            hasFilters && (
+              <Button look="outline" onClick={onResetFilters}>
+                Clear search and filters
+              </Button>
+            )
+          }
+        >
+          {hasFilters
+            ? "Try a different search, style, size or price range."
+            : "Seed the sample catalogue to start browsing."}
+        </Empty>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className={SHOP_GRID}>
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

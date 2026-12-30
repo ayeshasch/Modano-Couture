@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Button from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui/Field";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   buildProfileUpdatePayload,
@@ -64,23 +67,21 @@ export default function ProfileMeasurements({
     }
   }
 
-  const input =
-    "mt-1 w-full rounded-xl border border-line bg-canvas px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-ink";
-
   return (
     <form
       onSubmit={(event) => {
         void save(event);
       }}
       noValidate
-      className="space-y-4"
+      className="space-y-6"
     >
-      <p className="text-[12.5px] text-ink-2">Used for size advice, your avatar and tailor requests. Leave blank what you do not know.</p>
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <p className="text-[15px] leading-relaxed text-ink-2">
+        Used for size advice, your avatar and tailor requests. Leave blank what you do not know.
+      </p>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-5 xl:grid-cols-3">
         {FIELDS.map((field) => (
-          <label key={field.key} className="text-[12px] font-medium text-ink-2">
-            {field.label}
-            <input
+          <Field key={field.key} label={field.label}>
+            <Input
               type="number"
               inputMode="decimal"
               step="0.1"
@@ -89,39 +90,28 @@ export default function ProfileMeasurements({
                 setValues((current) => ({ ...current, [field.key]: event.target.value }));
                 setSaved(false);
               }}
-              className={input}
             />
-          </label>
+          </Field>
         ))}
-        <label className="text-[12px] font-medium text-ink-2">
-          Usual cut
-          <select
+        <Field label="Usual cut">
+          <Select
             value={cut}
             onChange={(event) => {
               setCut(event.target.value as GenderPresentation);
               setSaved(false);
             }}
-            className={input}
           >
             <option value="unspecified">No preference</option>
             <option value="feminine">Women&apos;s</option>
             <option value="masculine">Men&apos;s</option>
             <option value="androgynous">Neutral</option>
-          </select>
-        </label>
+          </Select>
+        </Field>
       </div>
-      {error && (
-        <p role="alert" className="text-[12px] text-danger">
-          {error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={saving || !profile}
-        className="rounded-full bg-fill px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
-      >
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <Button type="submit" busy={saving} disabled={saving || !profile}>
         {saving ? "Saving…" : saved ? "Saved" : "Save measurements"}
-      </button>
+      </Button>
     </form>
   );
 }

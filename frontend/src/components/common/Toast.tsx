@@ -1,120 +1,64 @@
-// components/common/Toast.tsx
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, XCircle, AlertCircle, X } from "lucide-react";
+import { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Check, Info, TriangleAlert, X } from "lucide-react";
+import { settle } from "@/lib/motion";
 
 export type ToastType = "success" | "error" | "info";
 
 export interface ToastData {
-    id: string;
-    message: string;
-    type: ToastType;
+  id: string;
+  message: string;
+  type: ToastType;
 }
 
-interface ToastItemProps {
-    toast: ToastData;
-    onRemove: (id: string) => void;
-}
-
-const CONFIG = {
-    success: {
-        icon: CheckCircle2,
-        iconColor: "text-moss",
-        iconBg: "bg-wash",
-        bar: "bg-sage",
-    },
-    error: {
-        icon: XCircle,
-        iconColor: "text-danger",
-        iconBg: "bg-danger-wash",
-        bar: "bg-[#E5847F]",
-    },
-    info: {
-        icon: AlertCircle,
-        iconColor: "text-ink-2",
-        iconBg: "bg-sunken",
-        bar: "bg-[#B4B2A9]",
-    },
+const LOOK = {
+  success: { icon: Check, colour: "text-moss" },
+  error: { icon: TriangleAlert, colour: "text-danger" },
+  info: { icon: Info, colour: "text-ink-2" },
 };
 
-function ToastItem({ toast, onRemove }: ToastItemProps) {
-    const [stage, setStage] = useState<"enter" | "shown" | "exit">("enter");
-    const cfg = CONFIG[toast.type];
-    const Icon = cfg.icon;
+function ToastItem({ toast, onRemove }: { toast: ToastData; onRemove: (id: string) => void }) {
+  const { icon: Icon, colour } = LOOK[toast.type];
+  useEffect(() => {
+    const timer = setTimeout(() => onRemove(toast.id), toast.type === "error" ? 7000 : 4000);
+    return () => clearTimeout(timer);
+    // onRemove is a new function on every render; the timer belongs to the message.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toast.id]);
 
-    useEffect(() => {
-        const showTimer = setTimeout(() => setStage("shown"), 20);
-        const lifeTimer = setTimeout(() => {
-            setStage("exit");
-            setTimeout(() => onRemove(toast.id), 250);
-        }, 3500);
-        return () => { clearTimeout(showTimer); clearTimeout(lifeTimer); };
-    }, []);
-
-    const close = () => {
-        setStage("exit");
-        setTimeout(() => onRemove(toast.id), 250);
-    };
-
-    return (
-        <div
-            className={
-                "relative flex items-start gap-3 bg-surface border border-line rounded-2xl pl-3.5 pr-4 py-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)] min-w-[300px] max-w-[360px] overflow-hidden transition-all duration-300 ease-out " +
-                (stage === "enter"
-                    ? "opacity-0 translate-x-4 scale-95"
-                    : stage === "exit"
-                        ? "opacity-0 translate-x-3 scale-95"
-                        : "opacity-100 translate-x-0 scale-100")
-            }
-        >
-            <span className={"absolute left-0 top-0 h-full w-1 " + cfg.bar} />
-
-            <div className={"flex h-7 w-7 items-center justify-center rounded-full shrink-0 " + cfg.iconBg}>
-                <Icon size={14} className={cfg.iconColor} strokeWidth={2.25} />
-            </div>
-
-            <p className="text-[13px] text-ink flex-1 leading-snug pt-0.5">{toast.message}</p>
-
-            <button
-                onClick={close}
-                aria-label="Dismiss"
-                className="text-ink-3 hover:text-ink-2 transition-colors mt-1 shrink-0"
-            >
-                <X size={13} />
-            </button>
-
-            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-sunken overflow-hidden">
-                <div
-                    className={"h-full " + cfg.bar}
-                    style={{
-                        animation: stage === "shown" ? "toast-progress 3.5s linear forwards" : "none",
-                        width: stage === "shown" ? undefined : "100%",
-                    }}
-                />
-            </div>
-
-            <style jsx>{`
-                @keyframes toast-progress {
-                    from { width: 100%; }
-                    to { width: 0%; }
-                }
-            `}</style>
-        </div>
-    );
+  return (
+    <motion.div
+      role={toast.type === "error" ? "alert" : "status"}
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.18 } }}
+      transition={settle(0.45)}
+      className="flex w-full items-start gap-3 rounded-2xl border border-line bg-surface py-3 pl-4 pr-2 text-ink shadow-[0_12px_28px_-18px_rgba(15,17,10,0.5)]"
+    >
+      <Icon className={`mt-[3px] h-[18px] w-[18px] shrink-0 ${colour}`} strokeWidth={1.7} aria-hidden />
+      <p className="flex-1 py-px text-[15px] leading-relaxed">{toast.message}</p>
+      <button
+        type="button"
+        onClick={() => onRemove(toast.id)}
+        aria-label="Dismiss"
+        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-2 hover:bg-sunken hover:text-ink"
+      >
+        <X className="h-4 w-4" strokeWidth={1.6} />
+      </button>
+    </motion.div>
+  );
 }
 
-interface ToastContainerProps {
-    toasts: ToastData[];
-    onRemove: (id: string) => void;
-}
-
-export function ToastContainer({ toasts, onRemove }: ToastContainerProps) {
-    return (
-        <div className="fixed top-5 right-5 z-[999] flex flex-col gap-2.5">
-            {toasts.map((t) => (
-                <ToastItem key={t.id} toast={t} onRemove={onRemove} />
-            ))}
-        </div>
-    );
+export function ToastContainer({ toasts, onRemove }: { toasts: ToastData[]; onRemove: (id: string) => void }) {
+  return (
+    <div className="fixed inset-x-4 top-4 z-[999] flex flex-col gap-2.5 sm:left-auto sm:w-[360px]">
+      <AnimatePresence>
+        {toasts.map((toast) => (
+          <ToastItem key={toast.id} toast={toast} onRemove={onRemove} />
+        ))}
+      </AnimatePresence>
+    </div>
+  );
 }

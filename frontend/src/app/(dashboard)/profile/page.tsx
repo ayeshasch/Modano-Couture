@@ -7,7 +7,10 @@ import ProfileDangerZone from "@/components/profileComponents/ProfileDangerZone"
 import ProfilePasswordSection from "@/components/profileComponents/ProfilePasswordSection";
 import ProfileCouturePreferences from "@/components/profileComponents/ProfileCouturePreferences";
 import ProfileMeasurements from "@/components/profileComponents/ProfileMeasurements";
-import { User, Lock, Sparkles, Ruler } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
+import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
+import Segmented from "@/components/ui/Segmented";
+import { Loading } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   fetchProfile,
@@ -18,6 +21,7 @@ import {
   getUserInitials,
   useAuthStore,
 } from "@/store/auth.store";
+import { useThemeStore } from "@/store/theme.store";
 
 type ProfileState = {
   uid: string;
@@ -26,16 +30,19 @@ type ProfileState = {
 };
 
 const TABS = [
-  { id: "personal", label: "Personal details", desc: "Update your name and public information", icon: User },
-  { id: "password", label: "Change password", desc: "Update your password to keep your account secure", icon: Lock },
-  { id: "preferences", label: "Couture preferences", desc: "Style categories that define your wardrobe aesthetic", icon: Sparkles },
-  { id: "measurements", label: "Measurements", desc: "For size advice, your avatar and tailoring", icon: Ruler },
+  { id: "personal", label: "Personal details", desc: "Your name and sign-in email." },
+  { id: "measurements", label: "Measurements", desc: "For size advice, your avatar and tailoring." },
+  { id: "preferences", label: "Couture preferences and privacy", desc: "The styles you wear, and what Modano may do with your photos." },
+  { id: "appearance", label: "Appearance", desc: "Choose how Modano looks." },
+  { id: "password", label: "Change password", desc: "Keep your account secure." },
 ];
 
 export default function ProfilePage() {
   const [active, setActive] = useState("personal");
   const [profileState, setProfileState] = useState<ProfileState | null>(null);
   const user = useAuthStore((state) => state.user);
+  const theme = useThemeStore((state) => state.theme);
+  const toggleTheme = useThemeStore((state) => state.toggle);
   const uid = user?.uid ?? null;
 
   useEffect(() => {
@@ -83,124 +90,85 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl min-h-screen px-4 py-5 md:px-8 md:py-7 pb-16">
-      <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
-        {/* LEFT SIDEBAR */}
-        <aside className="flex flex-col gap-3">
-          <div className="bg-surface border border-line rounded-2xl p-5 flex flex-col items-center text-center">
-            <div className="relative mb-3">
-              {user?.photoURL ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.photoURL}
-                  alt={displayName}
-                  className="w-[72px] h-[72px] rounded-full object-cover border-2 border-line"
-                />
-              ) : (
-                <div
-                  aria-label={displayName}
-                  className="w-[72px] h-[72px] rounded-full border-2 border-line bg-wash flex items-center justify-center text-[22px] font-bold text-ink"
-                >
-                  {getUserInitials(user)}
-                </div>
-              )}
+    <Page>
+      <PageHeading label="Your account" title="Profile and Settings" />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-9 lg:grid-cols-[250px_minmax(0,820px)] lg:items-start xl:gap-x-24">
+        <aside className="lg:sticky lg:top-24">
+          <div className="mb-7 flex items-center gap-4">
+            {user?.photoURL ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.photoURL} alt="" className="h-14 w-14 rounded-full object-cover" />
+            ) : (
+              <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-wash text-[20px] text-ink">
+                {getUserInitials(user)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-[17px] text-ink">{displayName}</p>
+              <p className="truncate text-[14px] text-ink-2">{handle}</p>
             </div>
-            <p className="text-[13.5px] font-bold text-ink tracking-[-0.01em]">{displayName}</p>
-            <p className="text-[10.5px] text-ink-3 mt-0.5">{handle}</p>
           </div>
-
-          {/* Tab nav */}
-          <div className="bg-surface border border-line rounded-2xl p-2 flex flex-col gap-1">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              const isActive = active === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => setActive(t.id)}
-                  className={
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors " +
-                    (isActive ? "bg-sage/15" : "hover:bg-canvas")
-                  }
-                >
-                  <div
-                    className={
-                      "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 " +
-                      (isActive ? "bg-sage" : "bg-canvas")
-                    }
-                  >
-                    <Icon className={"h-3.5 w-3.5 " + (isActive ? "text-white" : "text-ink-2")} />
-                  </div>
-                  <span className={"text-[12.5px] font-bold truncate " + (isActive ? "text-ink" : "text-ink-2")}>
-                    {t.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <nav aria-label="Settings" className="-mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-current={active === t.id ? "page" : undefined}
+                onClick={() => setActive(t.id)}
+                className={`min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-4 text-left text-[15.5px] transition-colors duration-300 ${
+                  active === t.id ? "bg-wash text-ink" : "text-ink-2 hover:bg-sunken hover:text-ink"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
         </aside>
 
-        {/* RIGHT MAIN */}
-        <div className="bg-surface border border-line rounded-2xl overflow-hidden h-fit">
-          <div className="flex items-center gap-3 px-4 md:px-5 py-3 md:py-4 border-b border-line">
-            <div className="w-7 h-7 rounded-lg bg-sage/15 flex items-center justify-center shrink-0">
-              <tab.icon className="h-3.5 w-3.5 text-moss" />
+        <div key={active} className="page-in lg:pt-2">
+          <SectionTitle>{tab.label}</SectionTitle>
+          <p className="-mt-2 mb-7 text-[15px] text-ink-2">{tab.desc}</p>
+          {active === "appearance" ? (
+            <div className="flex flex-wrap items-center justify-between gap-5 border-y border-line py-5">
+              <div>
+                <p className="text-[15.5px] text-ink">Theme</p>
+                <p className="mt-0.5 text-[14.5px] text-ink-2">Kept on this device.</p>
+              </div>
+              <Segmented
+                label="Theme"
+                options={[
+                  { id: "light", label: <><Sun className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Light</> },
+                  { id: "dark", label: <><Moon className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Dark</> },
+                ]}
+                value={theme}
+                onChange={(next) => {
+                  if (next !== theme) toggleTheme();
+                }}
+              />
             </div>
-            <div className="min-w-0">
-              <p className="text-[13px] font-bold text-ink truncate">{tab.label}</p>
-              <p className="text-[11px] text-ink-3">{tab.desc}</p>
-            </div>
-          </div>
-          <div className="px-4 md:px-5 py-3 md:py-4">
-            {active === "personal" && (
-              loadingProfile ? (
-                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-ink-3">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-sage" />
-                  Loading your profile…
-                </div>
-              ) : (
-                <>
-                  <ProfileIdentityForm
-                    key={uid ?? "signed-out"}
-                    defaultName={displayName}
-                    defaultEmail={email}
-                    profile={profile}
-                    profileError={profileError}
-                    onSaved={handleProfileSaved}
-                  />
-                  <ProfileDangerZone />
-                </>
-              )
-            )}
-            {active === "password" && <ProfilePasswordSection />}
-            {active === "preferences" && (
-              loadingProfile ? (
-                <div className="flex items-center gap-2.5 py-2 text-[12.5px] text-ink-3">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-sage" />
-                  Loading your preferences…
-                </div>
-              ) : (
-                <ProfileCouturePreferences
-                  profile={profile}
-                  profileError={profileError}
-                  onSaved={handleProfileSaved}
-                />
-              )
-            )}
-            {active === "measurements" && (
-              loadingProfile ? (
-                <p className="py-2 text-[12.5px] text-ink-3">Loading your measurements…</p>
-              ) : (
-                <ProfileMeasurements
-                  profile={profile}
-                  profileError={profileError}
-                  onSaved={handleProfileSaved}
-                />
-              )
-            )}
-          </div>
+          ) : active === "password" ? (
+            <ProfilePasswordSection />
+          ) : loadingProfile ? (
+            <Loading>Loading your profile…</Loading>
+          ) : active === "personal" ? (
+            <>
+              <ProfileIdentityForm
+                key={uid ?? "signed-out"}
+                defaultName={displayName}
+                defaultEmail={email}
+                profile={profile}
+                profileError={profileError}
+                onSaved={handleProfileSaved}
+              />
+              <ProfileDangerZone />
+            </>
+          ) : active === "preferences" ? (
+            <ProfileCouturePreferences profile={profile} profileError={profileError} onSaved={handleProfileSaved} />
+          ) : (
+            <ProfileMeasurements profile={profile} profileError={profileError} onSaved={handleProfileSaved} />
+          )}
         </div>
       </div>
-    </main>
+    </Page>
   );
 }

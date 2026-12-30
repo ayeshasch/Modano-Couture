@@ -5,6 +5,9 @@ import {
   reauthenticateWithCredential,
   updatePassword,
 } from "firebase/auth";
+import Button from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import { ErrorNote } from "@/components/ui/States";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
 
@@ -28,7 +31,7 @@ export default function ProfilePasswordSection() {
       return;
     }
     if (next !== confirm) {
-      setError("Passwords don't match — check and retry.");
+      setError("The two new passwords do not match.");
       setStatus("error");
       return;
     }
@@ -55,37 +58,30 @@ export default function ProfilePasswordSection() {
     }
   }
 
-  const fieldCls = (err?: boolean) =>
-    `w-full px-3.5 py-2.5 rounded-xl border bg-canvas text-[13px] text-ink outline-none transition-colors focus:border-ink ${err ? "border-danger-line" : "border-line"}`;
-
   return (
-    <div className="space-y-3">
-      <div>
-        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Current Password</label>
-        <input type="password" value={current} placeholder="••••••••" onChange={(e) => setCurrent(e.target.value)} className={fieldCls()} autoComplete="current-password" />
+    <form
+      noValidate
+      className="space-y-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleUpdate();
+      }}
+    >
+      <Field label="Current password" htmlFor="password-current" className="sm:max-w-[calc(50%-10px)]">
+        <Input id="password-current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+      </Field>
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+        <Field label="New password" htmlFor="password-new" hint="At least 6 characters.">
+          <Input id="password-new" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        </Field>
+        <Field label="New password again" htmlFor="password-again">
+          <Input id="password-again" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        </Field>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">New Password</label>
-          <input type="password" value={next} placeholder="••••••••" onChange={(e) => setNext(e.target.value)} className={fieldCls()} autoComplete="new-password" />
-        </div>
-        <div>
-          <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Confirm Password</label>
-          <input type="password" value={confirm} placeholder="••••••••" onChange={(e) => setConfirm(e.target.value)} className={fieldCls(status === "error")} autoComplete="new-password" />
-        </div>
-      </div>
-      {status === "error" && <p className="text-[11px] text-danger">{error || "Passwords don't match — check and retry."}</p>}
-      <button
-        type="button"
-        onClick={() => { void handleUpdate(); }}
-        disabled={status === "saving"}
-        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60
-          ${status === "saved" ? "bg-fill text-white"
-            : status === "error" ? "bg-danger-wash border border-danger-line text-danger"
-            : "bg-fill text-white hover:bg-fill"}`}
-      >
-        {status === "saved" ? "Updated" : status === "saving" ? "Updating…" : status === "error" ? "Check passwords" : "Update password"}
-      </button>
-    </div>
+      {status === "error" && error && <ErrorNote>{error}</ErrorNote>}
+      <Button type="submit" busy={status === "saving"} disabled={status === "saving"}>
+        {status === "saved" ? "Updated" : status === "saving" ? "Updating…" : "Update password"}
+      </Button>
+    </form>
   );
 }

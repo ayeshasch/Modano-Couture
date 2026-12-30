@@ -21,11 +21,11 @@ export default function MannequinPreview({ bust, waist, hips, frameMode, imageSr
 
   return (
     <figure className="flex flex-col items-center">
-      <div className="relative flex h-[clamp(400px,64svh,660px)] w-full items-center justify-center">
+      <div className={`relative flex w-full items-center justify-center ${imageSrc ? "min-h-[300px]" : "h-[clamp(400px,64svh,660px)]"}`}>
         <div className={`relative h-full transition-opacity duration-500 ${loading ? "opacity-30" : ""}`}>
           {imageSrc ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img key={imageSrc} src={imageSrc} alt="Generated AI avatar" className="reveal h-full max-w-full rounded-3xl object-contain" />
+            <img key={imageSrc} src={imageSrc} alt="Generated AI avatar" className="reveal max-h-[clamp(400px,64svh,660px)] max-w-full rounded-3xl" />
           ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}

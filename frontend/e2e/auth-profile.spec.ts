@@ -34,7 +34,7 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
 
   await page.goto("/profile");
   const fullNameInput = page.locator('input[autocomplete="name"]');
-  const profileMain = page.locator("main main");
+  const profileMain = page.getByRole("main");
   await expect(fullNameInput).toHaveValue("Murtaza");
   await expect(profileMain).toContainText("Murtaza");
   await expect(profileMain).not.toContainText("Anusha");
@@ -48,7 +48,7 @@ test("real auth, persisted profile name, protected routes and logout/sign-in", a
   await page.reload();
   await expect(page.locator('input[autocomplete="name"]')).toHaveValue("Murtaza Khan");
   await expect(page.getByRole("banner")).toContainText("Murtaza Khan");
-  await expect(page.locator("main main")).toContainText("Murtaza Khan");
+  await expect(page.getByRole("main")).toContainText("Murtaza Khan");
 
   await page.getByRole("button", { name: /^Account:/ }).click();
   await page.getByRole("button", { name: "Log out" }).click();

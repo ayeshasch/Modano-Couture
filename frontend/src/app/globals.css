@@ -237,6 +237,12 @@ h1.font-serif {
   }
 }
 
+/* The seller header: the picture melts upwards on a phone and to the left on wider screens. */
+.hero-side { mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.5) 30%, #000 62%); }
+@media (min-width: 640px) {
+  .hero-side { mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.08) 10%, rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0.95) 52%, #000 62%); }
+}
+
 /* A new page arrives softly. Opacity only: a transform would trap fixed dialogs. */
 .page-in { animation: page-in 420ms var(--ease-settle); }
 @keyframes page-in { from { opacity: 0; } }

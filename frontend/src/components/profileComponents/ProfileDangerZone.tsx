@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/components/ui/Button";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { deleteAccount } from "@/lib/accountApi";
 import { useAuthStore } from "@/store/auth.store";
@@ -33,62 +35,40 @@ export default function ProfileDangerZone() {
   }
 
   return (
-    <section
-      aria-labelledby="danger-zone-title"
-      className="mt-5 rounded-xl border border-danger-line bg-danger-wash/50 p-4"
-    >
-      <p
-        id="danger-zone-title"
-        className="text-[10px] font-semibold text-danger"
-      >
-        Danger zone
+    <section aria-labelledby="danger-zone-title" className="mt-14 border-t border-danger-line pt-7">
+      <h2 id="danger-zone-title" className="text-[17px] font-medium text-danger">
+        Delete your account
+      </h2>
+      <p className="mt-2 max-w-[72ch] text-[15px] leading-relaxed text-ink-2">
+        Permanently delete your account, style profile, uploaded photos, garment images, seller product listings, thrift
+        listings and photo metadata. Legally required financial records are retained only in anonymised form. This cannot be
+        undone.
       </p>
-      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-2">
-        Permanently delete your account, style profile, uploaded photos, garment images, seller product listings, thrift listings and photo metadata.
-        Legally required financial records, once ledger features ship, are retained only in
-        anonymised form. This cannot be undone.
-      </p>
-
       {!confirming ? (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          disabled={busy}
-          className="mt-3 rounded-xl border border-danger-line bg-surface px-4 py-2 text-[11px] font-bold text-danger transition-colors hover:bg-danger-wash disabled:opacity-60"
-        >
+        <Button look="danger" className="mt-5" onClick={() => setConfirming(true)} disabled={busy}>
           Delete account
-        </button>
+        </Button>
       ) : (
-        <div className="mt-3 rounded-xl border border-danger-line bg-surface p-3.5">
-          <p className="text-[11.5px] font-semibold text-ink">
-            Delete your account and all stored photos permanently?
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              disabled={busy}
-              className="rounded-xl border border-line bg-surface px-4 py-2 text-[11px] font-bold text-ink-2 transition-colors hover:bg-canvas disabled:opacity-60"
-            >
+        <div className="reveal mt-5 rounded-2xl bg-danger-wash p-5">
+          <p className="text-[15.5px] text-ink">Delete your account and all stored photos permanently?</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button look="outline" onClick={() => setConfirming(false)} disabled={busy}>
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => { void handleDelete(); }}
+            </Button>
+            <Button
+              look="destroy"
+              onClick={() => {
+                void handleDelete();
+              }}
+              busy={busy}
               disabled={busy}
-              className="rounded-xl bg-red-600 px-4 py-2 text-[11px] font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
             >
               {busy ? "Deleting…" : "Delete my account permanently"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
-
-      {error && (
-        <p role="alert" className="mt-2.5 text-[11px] text-danger">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
     </section>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Button from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { getAuthErrorMessage } from "@/lib/authErrors";
 import {
@@ -75,42 +78,32 @@ export default function ProfileIdentityForm({
     }
   }
 
-  const fieldCls =
-    "w-full px-3.5 py-2.5 rounded-xl border border-line bg-canvas text-[13px] text-ink outline-none transition-colors focus:border-ink disabled:opacity-70";
-
   return (
-    <div className="space-y-3">
+    <form
+      noValidate
+      className="space-y-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSave();
+      }}
+    >
       {profileError && (
-        <div className="rounded-xl border border-notice-line bg-notice-wash px-3.5 py-2.5 text-[11.5px] text-notice">
-          {profileError} You can still view your account name, but saving is disabled until the profile loads.
-        </div>
+        <p className="rounded-xl bg-notice-wash px-4 py-3 text-[15px] leading-relaxed text-notice">
+          {profileError} You can still see your name, but saving is off until your profile loads.
+        </p>
       )}
-      <div>
-        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Full Name</label>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className={fieldCls}
-          autoComplete="name"
-          maxLength={80}
-        />
+      <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+        <Field label="Full name" htmlFor="profile-name">
+          <Input id="profile-name" type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
+        </Field>
+        <Field label="Email address" htmlFor="profile-email" hint="Email is managed by your sign-in account.">
+          <Input id="profile-email" type="email" value={defaultEmail} readOnly />
+        </Field>
       </div>
-      <div>
-        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Email Address</label>
-        <input type="email" value={defaultEmail} readOnly className={fieldCls} />
-        <p className="mt-1 text-[10.5px] text-ink-3">Email is managed by your sign-in account.</p>
-      </div>
-      {error && <p className="text-[11px] text-danger">{error}</p>}
-      <button
-        type="button"
-        onClick={() => { void handleSave(); }}
-        disabled={status === "saving" || !profile}
-        className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed
-          ${status === "saved" ? "bg-fill text-white" : "bg-fill text-white hover:bg-fill"}`}
-      >
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <Button type="submit" busy={status === "saving"} disabled={status === "saving" || !profile}>
         {status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Save changes"}
-      </button>
-    </div>
+      </Button>
+    </form>
   );
 }

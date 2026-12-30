@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2, Ruler, ShoppingBag } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Segmented";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { getSizeAdvice } from "@/lib/aiApi";
 import { addToCart } from "@/lib/commerceApi";
@@ -59,35 +61,24 @@ export default function AddToCart({
     }
   }
 
-  if (soldOut) {
-    return (
-      <p className="rounded-lg bg-sunken py-2 text-center text-[12px] font-semibold text-ink-2">
-        Sold out
-      </p>
-    );
-  }
+  if (soldOut) return <p className="border-t border-line pt-3 text-[14.5px] text-ink-2">Sold out</p>;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {sizes.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Size for ${name}`}>
           {sizes.map((option) => (
-            <button
+            <Chip
               key={option}
-              type="button"
-              aria-pressed={size === option}
+              active={size === option}
+              className="!min-h-9 !min-w-9 !px-2"
               onClick={() => {
                 setSize(option);
                 setError("");
               }}
-              className={`min-w-8 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                size === option
-                  ? "border-ink bg-fill text-white"
-                  : "border-line bg-surface text-ink hover:border-sage"
-              }`}
             >
               {option}
-            </button>
+            </Chip>
           ))}
           <button
             type="button"
@@ -95,38 +86,32 @@ export default function AddToCart({
               void findSize();
             }}
             disabled={checking}
-            className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-moss hover:text-ink"
+            className="ml-1 inline-flex min-h-9 cursor-pointer items-center gap-1.5 text-[14px] text-moss underline decoration-sage/60 underline-offset-4 hover:text-ink"
           >
-            {checking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ruler className="h-3 w-3" />}
+            {checking && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
             My size
           </button>
         </div>
       )}
-      {note && <p className="text-[11px] leading-snug text-ink-2">{note}</p>}
+      {note && <p className="reveal text-[13.5px] leading-snug text-ink-2">{note}</p>}
       {error && (
-        <p role="alert" className="text-[11px] text-danger">
+        <p role="alert" className="reveal text-[14px] text-danger">
           {error}
         </p>
       )}
-      <button
-        type="button"
+      <Button
+        look="outline"
+        size="sm"
+        className={`w-full ${state === "added" ? "!border-sage bg-wash" : ""}`}
         onClick={() => {
           void add();
         }}
+        busy={state === "adding"}
         disabled={state === "adding"}
-        className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-semibold transition-colors ${
-          state === "added" ? "bg-wash text-moss" : "bg-fill text-white hover:bg-fill-hover"
-        }`}
+        icon={state === "added" && <Check className="h-4 w-4 text-moss" strokeWidth={1.8} aria-hidden />}
       >
-        {state === "adding" ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : state === "added" ? (
-          <Check className="h-3.5 w-3.5" />
-        ) : (
-          <ShoppingBag className="h-3.5 w-3.5" />
-        )}
         {state === "added" ? "Added to cart" : "Add to cart"}
-      </button>
+      </Button>
     </div>
   );
 }

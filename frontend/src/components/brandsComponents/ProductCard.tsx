@@ -1,96 +1,64 @@
-// ProductCard.tsx — compact premium product card
-
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import GarmentPicture, { pictureLabel } from "@/components/ui/Garment";
 import AddToCart from "./AddToCart";
 import { tryOnLink } from "@/lib/aiApi";
 import { formatPkrMinor, type CatalogProduct } from "@/lib/catalogApi";
 
-interface ProductCardProps {
-  product: CatalogProduct;
-}
+export default function ProductCard({ product }: { product: CatalogProduct }) {
+  const reasons = [
+    product.match?.colour_reason && (product.match.colour_reason === "liked" ? "A colour you like" : "In your palette"),
+    product.match?.your_size && product.match.your_size !== "One Size" && `Your size: ${product.match.your_size}`,
+  ].filter(Boolean) as string[];
 
-export default function ProductCard({ product }: ProductCardProps) {
   return (
-    <article
-      data-testid={`product-card-${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-200 hover:border-sage/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
-    >
-      {/* Image */}
-      <div className="relative h-[250px] overflow-hidden bg-paper">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={product.image_url}
-          alt={product.name}
-          loading="lazy"
-          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-        {(product.is_exclusive || product.is_sample) && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-fill px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-sm">
-            {product.is_exclusive ? "Modano exclusive" : "Sample product"}
-          </span>
-        )}
+    <article data-testid={`product-card-${product.id}`} className="flex flex-col">
+      <GarmentPicture src={product.image_url} alt={product.name}>
+        {product.is_exclusive && <span className={`absolute left-3 top-3 ${pictureLabel}`}>Modano exclusive</span>}
         <Link
           href={tryOnLink("product", product.id)}
           aria-label={`Try on ${product.name}`}
-          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[11.5px] font-semibold text-ink shadow-sm hover:bg-surface"
+          className={`absolute bottom-3 right-3 inline-flex min-h-9 items-center px-3.5 transition-colors hover:bg-white ${pictureLabel}`}
         >
-          <Sparkles className="h-3 w-3" /> Try on
+          Try on
         </Link>
-      </div>
-      {/* Info */}
-      <div className="flex flex-1 flex-col px-4 py-3.5">
-        <p className="mb-0.5 text-[11px] text-ink-2">
-          {product.brand} · {product.category}
-        </p>
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <h3 className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-ink">
-            {product.name}
-          </h3>
-          <span className="shrink-0 text-[14px] font-bold tracking-tight text-ink">
-            {formatPkrMinor(product.price_minor)}
-          </span>
-        </div>
+      </GarmentPicture>
 
-        <div className="mb-3 space-y-1 text-[11.5px] leading-relaxed text-ink-2">
-          <p className="flex items-center gap-1.5">
-            {product.colours.map((colour) => (
-              <span
-                key={colour.hex}
-                title={colour.name}
-                className="inline-block h-3 w-3 rounded-full border border-line"
-                style={{ backgroundColor: colour.hex }}
-              />
-            ))}
-            <span>{product.colours.map((colour) => colour.name).join(", ")}</span>
-          </p>
-          {(product.match?.colour_reason || product.match?.your_size) && (
-            <p className="flex flex-wrap gap-1.5 pt-0.5">
-              {product.match.colour_reason && (
-                <span className="rounded-full bg-wash px-2 py-0.5 text-[11px] font-semibold text-ink">
-                  {product.match.colour_reason === "liked" ? "A colour you like" : "In your palette"}
-                </span>
-              )}
-              {product.match.your_size && product.match.your_size !== "One Size" && (
-                <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-ink-2">
-                  Your size: {product.match.your_size}
-                </span>
-              )}
-            </p>
-          )}
-          <p>
-            {product.stock} in stock · {product.location}
-          </p>
-        </div>
+      <p className="mt-3.5 text-[13.5px] text-ink-2">
+        {product.brand} · {product.category}
+      </p>
+      <h3 className="mt-1 text-[16px] leading-snug text-ink">{product.name}</h3>
+      <p className="mt-1 text-[15.5px] tabular-nums text-ink">{formatPkrMinor(product.price_minor)}</p>
 
-        <div className="mt-auto">
-          <AddToCart
-            productId={product.id}
-            name={product.name}
-            sizes={product.sizes}
-            soldOut={product.stock < 1}
+      <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13.5px] text-ink-2">
+        {product.colours.map((colour) => (
+          <span
+            key={colour.hex}
+            title={colour.name}
+            className="inline-block h-3.5 w-3.5 rounded-full ring-1 ring-inset ring-black/10"
+            style={{ backgroundColor: colour.hex }}
           />
-        </div>
+        ))}
+        <span>{product.colours.map((colour) => colour.name).join(", ")}</span>
+      </p>
+      {reasons.length > 0 && (
+        <p className="mt-1 flex flex-wrap gap-x-3 text-[13.5px] text-moss">
+          {reasons.map((reason) => (
+            <span key={reason}>{reason}</span>
+          ))}
+        </p>
+      )}
+      <p className="mb-4 mt-0.5 text-[13.5px] text-ink-2">
+        {product.stock} in stock · {product.location}
+        {product.is_sample && !product.is_exclusive && (
+          <>
+            {" "}
+            · <span>Sample product</span>
+          </>
+        )}
+      </p>
+
+      <div className="mt-auto">
+        <AddToCart productId={product.id} name={product.name} sizes={product.sizes} soldOut={product.stock < 1} />
       </div>
     </article>
   );

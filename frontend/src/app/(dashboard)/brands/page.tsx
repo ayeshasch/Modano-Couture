@@ -6,8 +6,10 @@ import BrandCarousel from "@/components/brandsComponents/BrandCarousel";
 import ForYouBar from "@/components/brandsComponents/ForYouBar";
 import FiltersPanel from "@/components/brandsComponents/FiltersPanel";
 import ProductCard from "@/components/brandsComponents/ProductCard";
-import ProductGrid from "@/components/brandsComponents/ProductGrid";
-import StorefrontHeading from "@/components/brandsComponents/StorefrontHeading";
+import ProductGrid, { SHOP_GRID } from "@/components/brandsComponents/ProductGrid";
+import Button from "@/components/ui/Button";
+import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
+import { Problem, TileSkeletons } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
   catalogQueryFromSearchParams,
@@ -30,18 +32,23 @@ const FILTER_KEYS = [
   "my_size",
 ] as const;
 
-function BrandsLoadingShell() {
+function ShopFrame({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen flex-1 bg-canvas">
-      <div className="max-w-[1400px] px-4 py-7 md:px-8">
-        <div className="flex items-center gap-3 text-[12.5px] text-moss">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-sage" />
-          Loading catalog…
-        </div>
-      </div>
-    </main>
+    <Page>
+      <PageHeading label="The boutique" title="Shop" intro="Modano prints and curated pieces, shown in your colours first." />
+      {children}
+    </Page>
   );
 }
+
+const LOADING = (
+  <>
+    <p role="status" className="sr-only">
+      Loading catalog…
+    </p>
+    <TileSkeletons count={8} className={SHOP_GRID} />
+  </>
+);
 
 function CatalogBrowser() {
   const router = useRouter();
@@ -129,148 +136,112 @@ function CatalogBrowser() {
   const brands = facets?.brands ?? [];
 
   return (
-    <main className="min-h-screen flex-1 bg-canvas">
-      <div className="max-w-[1400px] px-4 py-7 md:px-8">
-        {/* Heading */}
-        <div className="mb-6">
-          <StorefrontHeading
-            eyebrow="Curated Catalog"
-            title="Curated Brand Storefront"
-            subtitle="Browse and filter the catalog. Sample entries are synthetic demo data, not live brand availability."
-          />
+    <ShopFrame>
+      <BrandCarousel
+        brands={brands}
+        activeBrandId={brandId || null}
+        onBrandSelect={(id) => updateFilters({ brand_id: id })}
+      />
+
+      {forYou && (
+        <ForYouBar
+          personal={forYou.personal}
+          coloursOn={forYou.personal.has_colours && searchParams.get("palette") !== "off" && !colour}
+          sizeOn={searchParams.get("my_size") === "1"}
+          onColours={(on) => updateFilters({ palette: on ? null : "off", ...(on ? { colour: null } : {}) })}
+          onSize={(on) => updateFilters({ my_size: on ? "1" : null })}
+        />
+      )}
+
+      <FiltersPanel
+        q={q}
+        onSearch={(value) => updateFilters({ q: value || null })}
+        facets={facets}
+        category={category}
+        onCategoryChange={(value) =>
+          updateFilters({ category: value || null })
+        }
+        style={style}
+        onStyleChange={(value) => updateFilters({ style: value || null })}
+        colour={colour}
+        onColourChange={(value) => updateFilters({ colour: value || null })}
+        size={size}
+        onSizeChange={(value) => updateFilters({ size: value || null })}
+        outlet={outlet}
+        onOutletChange={(value) => updateFilters({ outlet: value || null })}
+        location={location}
+        onLocationChange={(value) =>
+          updateFilters({ location: value || null })
+        }
+        maxPriceMinor={maxPriceMinor}
+        onMaxPriceChange={(value) =>
+          updateFilters({
+            max_price_minor: value === null ? null : String(value),
+          })
+        }
+        activeFilterCount={activeFilterCount}
+        onReset={resetFilters}
+      />
+
+      {loading ? (
+        LOADING
+      ) : error ? (
+        <Problem
+          onRetry={() => {
+            setError("");
+            setLoading(true);
+            setReloadKey((key) => key + 1);
+          }}
+        >
+          {error}
+        </Problem>
+      ) : catalog && forYou ? (
+        <div className="page-in">
+          {(forYou.items.length > 0 || forYou.others.length === 0) && (
+            <ProductGrid
+              products={forYou.items}
+              total={forYou.total}
+              catalogTotal={catalog.catalog_total}
+              hasFilters={activeFilterCount > 0}
+              onResetFilters={resetFilters}
+            />
+          )}
+          {forYou.others.length > 0 && (
+            <section aria-label="More colours to explore" className="mt-14 border-t border-line pt-9">
+              <SectionTitle>More colours to explore</SectionTitle>
+              <p className="-mt-2 mb-6 text-[15px] text-ink-2">
+                {forYou.items.length === 0
+                  ? "Nothing here is in your colours with these filters, but these fit the rest."
+                  : "Outside your palette, in case you want a change."}
+              </p>
+              <div className={SHOP_GRID}>
+                {(showAllOthers ? forYou.others : forYou.others.slice(0, 8)).map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              {forYou.others.length > 8 && (
+                <Button look="outline" className="mt-10" onClick={() => setShowAllOthers((all) => !all)}>
+                  {showAllOthers ? "Show fewer" : `Show all ${forYou.others.length} other pieces`}
+                </Button>
+              )}
+            </section>
+          )}
         </div>
+      ) : null}
 
-        {catalog?.is_sample_catalog && (
-          <div
-            role="status"
-            className="mb-5 rounded-xl border border-line bg-wash px-4 py-3 text-[11.5px] leading-relaxed text-ink"
-          >
-            <span className="font-bold">
-              Sample catalogue
-            </span>{" "}
-            — {catalog.catalog_total} clearly labelled demo products. Names,
-            brands, prices and stock are synthetic and are not live brand
-            inventory or availability.
-          </div>
-        )}
-
-        {/* Brand carousel */}
-        <BrandCarousel
-          brands={brands}
-          activeBrandId={brandId || null}
-          onBrandSelect={(id) => updateFilters({ brand_id: id })}
-        />
-
-        {forYou && (
-          <ForYouBar
-            personal={forYou.personal}
-            coloursOn={forYou.personal.has_colours && searchParams.get("palette") !== "off" && !colour}
-            sizeOn={searchParams.get("my_size") === "1"}
-            onColours={(on) => updateFilters({ palette: on ? null : "off", ...(on ? { colour: null } : {}) })}
-            onSize={(on) => updateFilters({ my_size: on ? "1" : null })}
-          />
-        )}
-
-        {/* Filters bar — horizontal, above grid */}
-        <FiltersPanel
-          q={q}
-          onSearch={(value) => updateFilters({ q: value || null })}
-          facets={facets}
-          category={category}
-          onCategoryChange={(value) =>
-            updateFilters({ category: value || null })
-          }
-          style={style}
-          onStyleChange={(value) => updateFilters({ style: value || null })}
-          colour={colour}
-          onColourChange={(value) => updateFilters({ colour: value || null })}
-          size={size}
-          onSizeChange={(value) => updateFilters({ size: value || null })}
-          outlet={outlet}
-          onOutletChange={(value) => updateFilters({ outlet: value || null })}
-          location={location}
-          onLocationChange={(value) =>
-            updateFilters({ location: value || null })
-          }
-          maxPriceMinor={maxPriceMinor}
-          onMaxPriceChange={(value) =>
-            updateFilters({
-              max_price_minor: value === null ? null : String(value),
-            })
-          }
-          activeFilterCount={activeFilterCount}
-          onReset={resetFilters}
-        />
-
-        {/* Product grid states */}
-        {loading ? (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-5 py-10 text-[12.5px] text-ink-3">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-sage" />
-            Loading catalog…
-          </div>
-        ) : error ? (
-          <div
-            role="alert"
-            className="rounded-2xl border border-danger-line bg-danger-wash px-5 py-6 text-[12px] text-danger"
-          >
-            <p>{error}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setError("");
-                setLoading(true);
-                setReloadKey((key) => key + 1);
-              }}
-              className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-1.5 text-[10.5px] font-bold text-danger hover:bg-danger-wash"
-            >
-              Retry
-            </button>
-          </div>
-        ) : catalog && forYou ? (
-          <>
-            {(forYou.items.length > 0 || forYou.others.length === 0) && (
-              <ProductGrid
-                products={forYou.items}
-                total={forYou.total}
-                catalogTotal={catalog.catalog_total}
-                hasFilters={activeFilterCount > 0}
-                onResetFilters={resetFilters}
-              />
-            )}
-            {forYou.others.length > 0 && (
-              <section aria-label="More colours to explore" className="mt-9">
-                <h2 className="text-[17px] font-bold tracking-[-0.01em] text-ink">More colours to explore</h2>
-                <p className="mb-4 mt-0.5 text-[12.5px] text-ink-2">
-                  {forYou.items.length === 0
-                    ? "Nothing here is in your colours with these filters, but these fit the rest."
-                    : "Outside your palette, in case you want a change."}
-                </p>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-                  {(showAllOthers ? forYou.others : forYou.others.slice(0, 6)).map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-                {forYou.others.length > 6 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllOthers((all) => !all)}
-                    className="mx-auto mt-5 block rounded-xl border border-line bg-surface px-5 py-2.5 text-[12.5px] font-semibold text-ink hover:border-sage"
-                  >
-                    {showAllOthers ? "Show fewer" : `Show all ${forYou.others.length} other pieces`}
-                  </button>
-                )}
-              </section>
-            )}
-          </>
-        ) : null}
-      </div>
-    </main>
+      {catalog?.is_sample_catalog && (
+        <p role="note" className="mt-14 max-w-[90ch] border-t border-line pt-6 text-[14px] leading-relaxed text-ink-2">
+          Sample catalogue: {catalog.catalog_total} clearly labelled demo products. Names, brands, prices and stock are
+          synthetic and are not live brand inventory or availability.
+        </p>
+      )}
+    </ShopFrame>
   );
 }
 
 export default function BrandsPage() {
   return (
-    <Suspense fallback={<BrandsLoadingShell />}>
+    <Suspense fallback={<ShopFrame>{LOADING}</ShopFrame>}>
       <CatalogBrowser />
     </Suspense>
   );

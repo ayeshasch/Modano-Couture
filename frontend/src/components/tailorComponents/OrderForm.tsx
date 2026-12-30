@@ -1,62 +1,75 @@
-// OrderForm.tsx
+import { Field, Range, Select, Textarea } from "@/components/ui/Field";
 
 const FABRICS = ["Premium Silk Satin", "Chiffon Georgette", "Raw Silk", "Organza", "Lawn Cotton", "Velvet", "Linen Blend", "Brocade"];
 const OCCASIONS = ["Wedding Festivity", "Formal Office Wear", "Casual Everyday", "Eid & Festive", "Party & Evening", "Engagement Ceremony", "Casual Brunch"];
-
-const ChevronIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
+const MAX_DETAILS = 330;
+const MAX_BUDGET = 50000;
 
 interface OrderFormProps {
-  fabric: string; onFabricChange: (v: string) => void;
-  occasion: string; onOccasionChange: (v: string) => void;
-  details: string; onDetailsChange: (v: string) => void;
-  metrics: string;
+  fabric: string;
+  onFabricChange: (v: string) => void;
+  occasion: string;
+  onOccasionChange: (v: string) => void;
+  details: string;
+  onDetailsChange: (v: string) => void;
+  budget: number;
+  onBudgetChange: (v: number) => void;
+  /** Saved measurements, or the way to add them. */
+  children: React.ReactNode;
 }
 
-export default function OrderForm({ fabric, onFabricChange, occasion, onOccasionChange, details, onDetailsChange, metrics }: OrderFormProps) {
+export default function OrderForm({
+  fabric,
+  onFabricChange,
+  occasion,
+  onOccasionChange,
+  details,
+  onDetailsChange,
+  budget,
+  onBudgetChange,
+  children,
+}: OrderFormProps) {
   return (
-    <div className="space-y-4">
-      <p className="text-[10px] font-semibold text-ink-3">Your request</p>
-
-      {/* Dropdowns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {[
-          { label: "Fabric", value: fabric, onChange: onFabricChange, options: FABRICS },
-          { label: "Occasion", value: occasion, onChange: onOccasionChange, options: OCCASIONS },
-        ].map(({ label, value, onChange, options }) => (
-          <div key={label} className="space-y-1.5">
-            <p className="text-[10px] font-semibold text-ink-3">{label}</p>
-            <div className="relative">
-              <select
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                className="w-full appearance-none bg-canvas border border-line rounded-xl px-4 py-2.5 text-[13px] text-ink font-medium outline-none cursor-pointer hover:border-sage focus:border-ink transition-colors"
-              >
-                {options.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"><ChevronIcon /></span>
-            </div>
-          </div>
-        ))}
+    <div className="space-y-6">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Fabric">
+          <Select value={fabric} onChange={(e) => onFabricChange(e.target.value)}>
+            {FABRICS.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Occasion">
+          <Select value={occasion} onChange={(e) => onOccasionChange(e.target.value)}>
+            {OCCASIONS.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </Select>
+        </Field>
       </div>
-
-      {/* Textarea */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-[10px] font-semibold text-ink-3">What you want</p>
-          <p className="text-[9.5px] font-semibold text-ink-3 bg-sunken px-2.5 py-1 rounded-lg whitespace-nowrap">{metrics}</p>
-        </div>
-        <textarea
+      <Field label="Describe the piece" htmlFor="tailor-details" hint={`${details.length} of ${MAX_DETAILS} characters`}>
+        <Textarea
+          id="tailor-details"
           value={details}
           onChange={(e) => onDetailsChange(e.target.value)}
-          placeholder="Describe your custom garment — drape style, color, neckline, embellishments..."
-          aria-label="Describe the piece"
-          maxLength={330}
-          rows={4}
-          className="w-full bg-canvas border border-line rounded-xl px-4 py-3.5 text-[13px] text-ink placeholder:text-ink-3 outline-none resize-none hover:border-sage focus:border-ink transition-colors leading-relaxed"
+          placeholder="Shape, colour, neckline, embroidery"
+          maxLength={MAX_DETAILS}
+          rows={5}
+        />
+      </Field>
+      {children}
+      <div>
+        <div className="mb-2 flex items-baseline justify-between">
+          <span className="text-[14px] text-ink-2">Budget</span>
+          <span className="text-[17px] tabular-nums text-ink">PKR {budget.toLocaleString("en-US")}</span>
+        </div>
+        <Range
+          aria-label="Budget in rupees"
+          min={1000}
+          max={MAX_BUDGET}
+          step={500}
+          value={budget}
+          onChange={(e) => onBudgetChange(Number(e.target.value))}
         />
       </div>
     </div>

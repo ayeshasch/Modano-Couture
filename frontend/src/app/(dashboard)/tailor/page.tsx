@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Scissors } from "lucide-react";
-import OrderFooter from "@/components/tailorComponents/OrderFooter";
 import OrderForm from "@/components/tailorComponents/OrderForm";
 import TailorSelector from "@/components/tailorComponents/TailorSelector";
 import type { Tailor } from "@/components/tailorComponents/types";
+import Button from "@/components/ui/Button";
+import { linkClass } from "@/components/ui/buttonStyles";
+import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
+import { ErrorNote, Loading } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { fetchProfile, type ProfileResponse } from "@/lib/profileApi";
 import { listTailorRequests, sendTailorRequest, type TailorRequest } from "@/lib/tailorApi";
@@ -92,78 +94,88 @@ export default function TailorPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 py-7 pb-16 sm:px-8">
-      <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Bespoke tailor</h1>
-        <p className="mt-1 text-[13px] text-ink-2">
-          Describe a piece and save the request with your measurements. The tailors shown are sample profiles.
-        </p>
-      </header>
-      <section className="space-y-6 rounded-2xl border border-line bg-surface p-5 md:p-7">
-        <TailorSelector tailors={TAILORS} selectedId={tailorId} onSelect={setTailorId} />
-        <OrderForm
-          fabric={fabric}
-          onFabricChange={setFabric}
-          occasion={occasion}
-          onOccasionChange={setOccasion}
-          details={details}
-          onDetailsChange={setDetails}
-          metrics={body ? `${body} cm` : "No measurements saved"}
-        />
-        {!loading && !body && (
-          <p className="text-[12px] text-ink-2">
-            <Link href="/avatar" className="font-semibold text-ink underline">
-              Add your measurements
-            </Link>{" "}
-            so the tailor has them.
+    <Page>
+      <PageHeading
+        label="Made for you"
+        title="Bespoke Tailor"
+        intro="Describe a piece and save the request with your measurements."
+      />
+      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start xl:gap-x-24">
+        <section aria-label="Choose your tailor">
+          <SectionTitle>Choose Your Tailor</SectionTitle>
+          <div className="-mx-4">
+            <TailorSelector tailors={TAILORS} selectedId={tailorId} onSelect={setTailorId} />
+          </div>
+          <p className="mt-5 border-t border-line pt-4 text-[14.5px] leading-relaxed text-ink-2">
+            These are sample profiles to show how requests work. They are not real tailors taking commissions, so nobody
+            will contact you.
           </p>
-        )}
-        {error && (
-          <p role="alert" className="text-[12.5px] text-danger">
-            {error}
-          </p>
-        )}
-        {sent && (
-          <p role="status" className="text-[12.5px] font-medium text-moss">
-            Request saved. You can see it below.
-          </p>
-        )}
-        <OrderFooter
-          allocatedCash={budget}
-          onCashChange={setBudget}
-          onSubmit={() => {
+        </section>
+
+        <form
+          aria-label="Your request"
+          onSubmit={(event) => {
+            event.preventDefault();
             void submit();
           }}
-          sending={sending}
-          disabled={loading}
-          maxCash={50000}
-        />
-      </section>
+        >
+          <SectionTitle>Your request</SectionTitle>
+          <OrderForm
+            fabric={fabric}
+            onFabricChange={setFabric}
+            occasion={occasion}
+            onOccasionChange={setOccasion}
+            details={details}
+            onDetailsChange={setDetails}
+            budget={budget}
+            onBudgetChange={setBudget}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y border-line py-4 text-[15px]">
+              <span className="text-ink-2">
+                {loading ? "Checking your measurements…" : body ? `${body} cm` : "No measurements saved yet"}
+              </span>
+              {!loading && (
+                <Link href="/avatar" className={linkClass}>
+                  {body ? "Change measurements" : "Add your measurements"}
+                </Link>
+              )}
+            </div>
+          </OrderForm>
+          {error && <ErrorNote className="mt-6">{error}</ErrorNote>}
+          {sent && (
+            <p role="status" className="reveal mt-6 text-[15px] text-moss">
+              Request saved. You can see it below.
+            </p>
+          )}
+          <Button type="submit" look="key" size="lg" className="mt-7 w-full" busy={sending} disabled={sending || loading}>
+            {sending ? "Sending…" : "Send request"}
+          </Button>
+        </form>
+      </div>
 
-      <section className="mt-5 rounded-2xl border border-line bg-surface p-5 md:p-7">
-        <h2 className="mb-3 text-[15px] font-semibold">Your requests</h2>
+      <section aria-label="Your requests" className="mt-16">
+        <SectionTitle>Your requests</SectionTitle>
         {loading ? (
-          <p className="text-[12.5px] text-ink-2">Loading your requests…</p>
+          <Loading>Loading your requests…</Loading>
         ) : requests.length === 0 ? (
-          <p className="text-[12.5px] text-ink-2">None yet.</p>
+          <p className="border-t border-line py-5 text-[15px] text-ink-2">None yet. Requests you send are kept here.</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line border-y border-line">
             {requests.map((item) => (
-              <li key={item.id} className="flex gap-3 py-3.5">
-                <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold">{item.garment_type}</p>
-                  <p className="text-[12px] text-ink-2">{item.measurements_note}</p>
+              <li key={item.id} className="flex flex-wrap justify-between gap-x-10 gap-y-2 py-5">
+                <div className="min-w-0 max-w-[80ch]">
+                  <p className="text-[16px] text-ink">{item.garment_type}</p>
+                  <p className="mt-1 break-words text-[14.5px] leading-relaxed text-ink-2">{item.measurements_note}</p>
                 </div>
-                <div className="shrink-0 text-right text-[12px]">
-                  <p className="font-semibold">PKR {item.budget_pkr.toLocaleString("en-PK")}</p>
-                  <p className="capitalize text-ink-2">{item.status}</p>
+                <div className="shrink-0 text-[15px] sm:text-right">
+                  <p className="tabular-nums text-ink">PKR {item.budget_pkr.toLocaleString("en-US")}</p>
+                  <p className="mt-1 text-[14px] capitalize text-ink-2">{item.status}</p>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
-    </main>
+    </Page>
   );
 }

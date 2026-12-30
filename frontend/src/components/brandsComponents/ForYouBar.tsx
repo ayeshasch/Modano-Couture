@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Palette, Ruler } from "lucide-react";
+import { Check } from "lucide-react";
+import { buttonClass } from "@/components/ui/buttonStyles";
+import { Chip } from "@/components/ui/Segmented";
 import type { PersonalProfile } from "@/lib/catalogApi";
 
 /** Switches the shop between the member's own colours and size, and everything. */
@@ -18,10 +20,6 @@ export default function ForYouBar({
   onColours: (on: boolean) => void;
   onSize: (on: boolean) => void;
 }) {
-  const chip = (on: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors ${
-      on ? "border-ink bg-fill text-white" : "border-line bg-surface text-ink hover:border-sage"
-    }`;
   const source = [
     personal.season && `your ${personal.season} palette`,
     personal.liked_colours.length > 0 && `colours you like (${personal.liked_colours.join(", ")})`,
@@ -30,18 +28,11 @@ export default function ForYouBar({
     .join(" and ");
 
   return (
-    <section
-      aria-label="Picked for you"
-      className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4"
-    >
+    <section aria-label="Picked for you" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[20px] bg-wash px-5 py-4 sm:px-6">
       {personal.skin_hex && (
-        <span
-          title="Your skin tone"
-          className="h-8 w-8 shrink-0 rounded-full border border-line"
-          style={{ background: personal.skin_hex }}
-        />
+        <span title="Your skin tone" className="h-9 w-9 shrink-0 rounded-full" style={{ background: personal.skin_hex }} />
       )}
-      <p className="min-w-[200px] flex-1 text-[12.5px] leading-relaxed text-ink">
+      <p className="min-w-[220px] flex-1 text-[15px] leading-relaxed text-ink">
         {!personal.has_colours
           ? "Find your colours from a photo and the shop will show them first."
           : coloursOn
@@ -50,21 +41,21 @@ export default function ForYouBar({
       </p>
       <div className="flex flex-wrap gap-2">
         {personal.has_colours ? (
-          <button type="button" aria-pressed={coloursOn} onClick={() => onColours(!coloursOn)} className={chip(coloursOn)}>
-            <Palette className="h-3.5 w-3.5" /> My colours
-          </button>
+          <Chip active={coloursOn} onClick={() => onColours(!coloursOn)} className={coloursOn ? "!bg-surface" : ""}>
+            {coloursOn && <Check className="h-4 w-4" strokeWidth={1.8} aria-hidden />} My colours
+          </Chip>
         ) : (
-          <Link href="/color-palette" className={chip(false)}>
-            <Palette className="h-3.5 w-3.5" /> Find my colours
+          <Link href="/color-palette" className={buttonClass("primary", "sm")}>
+            Find my colours
           </Link>
         )}
         {personal.has_measurements ? (
-          <button type="button" aria-pressed={sizeOn} onClick={() => onSize(!sizeOn)} className={chip(sizeOn)}>
-            <Ruler className="h-3.5 w-3.5" /> My size
-          </button>
+          <Chip active={sizeOn} onClick={() => onSize(!sizeOn)} className={sizeOn ? "!bg-surface" : ""}>
+            {sizeOn && <Check className="h-4 w-4" strokeWidth={1.8} aria-hidden />} My size
+          </Chip>
         ) : (
-          <Link href="/avatar" className={chip(false)}>
-            <Ruler className="h-3.5 w-3.5" /> Add my size
+          <Link href="/avatar" className={buttonClass("outline", "sm", "!border-sage")}>
+            Add my size
           </Link>
         )}
       </div>

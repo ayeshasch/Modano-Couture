@@ -2,6 +2,8 @@
 
 // FiltersPanel.tsx — horizontal filter bar wired to the catalog API.
 
+import Button from "@/components/ui/Button";
+import { Input, Range, Select } from "@/components/ui/Field";
 import type { CatalogFacets } from "@/lib/catalogApi";
 
 interface FiltersPanelProps {
@@ -25,9 +27,6 @@ interface FiltersPanelProps {
   activeFilterCount: number;
   onReset: () => void;
 }
-
-const selectClass =
-  "rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-[11.5px] font-medium text-ink outline-none transition-colors focus:border-sage";
 
 export default function FiltersPanel({
   q,
@@ -57,195 +56,84 @@ export default function FiltersPanel({
     Math.ceil((facets?.max_price_minor ?? 50_000_00) / 100 / 500) * 500,
   );
   const sliderValue = maxPriceMinor ? maxPriceMinor / 100 : maxPkr;
-  const sliderPct = Math.max(
-    0,
-    Math.min(100, ((sliderValue - 1000) / (maxPkr - 1000)) * 100),
-  );
+
+  const choices: [string, string, string, string[], (value: string) => void][] = [
+    ["Category", "All categories", category, facets?.categories ?? [], onCategoryChange],
+    ["Size", "All sizes", size, facets?.sizes ?? [], onSizeChange],
+    ["Colour", "All colours", colour, facets?.colours ?? [], onColourChange],
+    ["Outlet", "All sample outlets", outlet, facets?.outlets ?? [], onOutletChange],
+    ["Location", "All locations", location, facets?.locations ?? [], onLocationChange],
+  ];
 
   return (
-    <div className="mb-6 rounded-2xl border border-line bg-surface px-5 py-4">
-      <div className="flex flex-col gap-4">
-        {/* Search */}
+    <div className="mb-8 space-y-4">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex w-full gap-2 md:w-[400px]"
           onSubmit={(event) => {
             event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            onSearch(String(data.get("q") ?? "").trim());
+            onSearch(String(new FormData(event.currentTarget).get("q") ?? "").trim());
           }}
         >
-          <label
-            htmlFor="catalog-search"
-            className="text-[10px] font-semibold text-ink-3"
-          >
-            Search
-          </label>
-          <input
+          <Input
             key={q}
             id="catalog-search"
             name="q"
             type="search"
             defaultValue={q}
             aria-label="Search catalog"
-            placeholder="Garment, brand, colour, size or outlet…"
-            className="min-w-[220px] flex-1 rounded-lg border border-line bg-sunken px-3.5 py-2 text-[12px] text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-sage"
+            placeholder="Garment, brand, colour or outlet"
           />
-          <button
-            type="submit"
-            className="rounded-full bg-fill px-4 py-2 text-[10.5px] font-bold text-white transition-colors hover:bg-fill-hover"
-          >
-            Search
-          </button>
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={onReset}
-              className="rounded-lg border border-line bg-surface px-3.5 py-2 text-[10.5px] font-bold text-moss transition-colors hover:border-sage hover:text-ink"
-            >
-              Reset filters
-            </button>
-          )}
+          <Button type="submit">Search</Button>
         </form>
-
-        {/* Style tags */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 shrink-0 text-[10px] font-semibold text-ink-3">
-            Style
-          </span>
+        <div role="group" aria-label="Styles" className="flex flex-wrap items-center gap-x-6 gap-y-1">
           {styles.map((tag) => (
             <button
               key={tag}
               type="button"
               aria-pressed={activeStyle === tag}
-              onClick={() => {
-                if (tag === "All" || activeStyle === tag) onStyleChange("");
-                else onStyleChange(tag);
-              }}
-              className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150 ${
-                activeStyle === tag
-                  ? "bg-sage text-white shadow-sm"
-                  : "bg-sunken text-moss hover:bg-wash"
+              onClick={() => onStyleChange(tag === "All" || activeStyle === tag ? "" : tag)}
+              className={`min-h-10 cursor-pointer whitespace-nowrap text-[15px] underline-offset-[7px] transition-colors duration-300 ${
+                activeStyle === tag ? "text-ink underline decoration-moss decoration-2" : "text-ink-2 hover:text-ink"
               }`}
             >
               {tag}
             </button>
           ))}
         </div>
+      </div>
 
-        <div className="flex flex-col gap-3 border-t border-line pt-3 lg:flex-row lg:items-center lg:gap-5">
-          {/* Category, size, colour */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label htmlFor="filter-category" className="sr-only">
-              Category
-            </label>
-            <select
-              id="filter-category"
-              aria-label="Category"
-              value={category}
-              onChange={(event) => onCategoryChange(event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All categories</option>
-              {facets?.categories.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Size"
-              value={size}
-              onChange={(event) => onSizeChange(event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All sizes</option>
-              {facets?.sizes.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Colour"
-              value={colour}
-              onChange={(event) => onColourChange(event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All colours</option>
-              {facets?.colours.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Price range */}
-          <div className="flex min-w-[220px] items-center gap-3 lg:ml-auto">
-            <label
-              htmlFor="filter-max-price"
-              className="shrink-0 text-[10px] font-semibold text-ink-3"
-            >
-              Max
-            </label>
-            <input
-              id="filter-max-price"
-              aria-label="Maximum price"
-              type="range"
-              min={1000}
-              max={maxPkr}
-              step={500}
-              value={Math.min(Math.max(sliderValue, 1000), maxPkr)}
-              onChange={(event) => {
-                const nextPkr = Number(event.target.value);
-                onMaxPriceChange(nextPkr >= maxPkr ? null : nextPkr * 100);
-              }}
-              className="h-[3px] w-[120px] cursor-pointer appearance-none rounded-full [&::-webkit-slider-runnable-track]:h-[3px] [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-thumb]:mt-[-5.5px] [&::-webkit-slider-thumb]:h-[14px] [&::-webkit-slider-thumb]:w-[14px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-fill [&::-webkit-slider-thumb]:shadow-md"
-              style={{
-                background: `linear-gradient(to right, var(--sage) 0%, var(--sage) ${sliderPct}%, var(--line) ${sliderPct}%, var(--line) 100%)`,
-              }}
-            />
-            <span className="whitespace-nowrap text-[12px] font-semibold text-ink">
-              PKR {sliderValue.toLocaleString("en-US")}
-            </span>
-          </div>
+      <div className="grid grid-cols-2 items-center gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(230px,1.3fr)_auto]">
+        {choices.map(([label, all, value, options, onChange]) => (
+          <Select key={label} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+            <option value="">{all}</option>
+            {options.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
+        ))}
+        <div className="col-span-2 flex items-center gap-4 sm:col-span-1 xl:pl-3">
+          <Range
+            aria-label="Maximum price"
+            min={1000}
+            max={maxPkr}
+            step={500}
+            value={Math.min(Math.max(sliderValue, 1000), maxPkr)}
+            onChange={(event) => {
+              const nextPkr = Number(event.target.value);
+              onMaxPriceChange(nextPkr >= maxPkr ? null : nextPkr * 100);
+            }}
+          />
+          <span className="whitespace-nowrap text-[14px] tabular-nums text-ink-2">
+            Up to PKR {sliderValue.toLocaleString("en-US")}
+          </span>
         </div>
-
-        {/* Outlet and location */}
-        {(facets?.outlets.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="mr-1 shrink-0 text-[10px] font-semibold text-ink-3">
-              Availability
-            </span>
-            <select
-              aria-label="Outlet"
-              value={outlet}
-              onChange={(event) => onOutletChange(event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All sample outlets</option>
-              {facets?.outlets.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Location"
-              value={location}
-              onChange={(event) => onLocationChange(event.target.value)}
-              className={selectClass}
-            >
-              <option value="">All locations</option>
-              {facets?.locations.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
+        {activeFilterCount > 0 && (
+          <Button look="quiet" size="sm" onClick={onReset} className="justify-self-start">
+            Reset filters
+          </Button>
         )}
       </div>
     </div>
