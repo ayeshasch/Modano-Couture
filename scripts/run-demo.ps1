@@ -141,7 +141,20 @@ try {
   9099, 8080, 9199 | ForEach-Object { Wait-Port $_ "The database" $emulators 180 }
 
   Write-Host "2/4 Adding demo pieces..."
-  Invoke-Tool "seed" $python "scripts/seed_demo.py" (Join-Path $root "backend")
+  # The database opens its ports before it has finished loading the saved data.
+  for ($i = 0; $i -lt 60; $i++) {
+    if (Select-String -Path (Join-Path $logs "emulators.log") -Pattern "All emulators ready" -Quiet) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  # Adding the pieces twice changes nothing, so a passing hiccup can simply be retried.
+  for ($try = 1; $try -le 3; $try++) {
+    try { Invoke-Tool "seed" $python "scripts/seed_demo.py" (Join-Path $root "backend"); break }
+    catch {
+      Copy-Item (Join-Path $logs "seed-errors.log") (Join-Path $logs "seed-failed-$try.log")
+      if ($try -eq 3) { throw }
+      Start-Sleep -Seconds 3
+    }
+  }
 
   Write-Host "3/4 Starting the server..."
   function Start-Server { Start-Part "server" $python "-m uvicorn app.main:app --host 127.0.0.1 --port 5000" (Join-Path $root "backend") }

@@ -10,6 +10,7 @@
 
 ## Closing and reopening the demo (2026-12-30)
 - Pressing Ctrl+C could cut off the saving step and leave an old copy running hidden, so reopening showed the old version. Saving and stopping now run in a separate hidden step (`run-demo.ps1 -Finish`), and a start tidies up any copy left by a closed window, saving its data first.
+- One of my starts failed while adding the demo pieces; its log was overwritten, so the cause is not proven. The start now waits until the database reports ready, tries that step up to 3 times, and keeps `seed-failed-N.log`.
 - Checked by hand: normal stop, Ctrl+C twice, closing with X, and opening twice.
 
 ## Greeting, purchases and safer testing (2026-12-30)
