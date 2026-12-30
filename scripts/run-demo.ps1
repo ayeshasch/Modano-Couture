@@ -9,10 +9,10 @@
 
   Keep this window open. Press Ctrl+C here once to stop everything and save.
 #>
-param([switch]$Fresh, [switch]$Rebuild, [switch]$NoBrowser, [switch]$Stop)
+param([switch]$Fresh, [switch]$Rebuild, [switch]$NoBrowser, [switch]$Stop, [switch]$Finish)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
-$host.UI.RawUI.WindowTitle = "MODANO - keep this window open"
+if (-not $Finish -and -not $Stop) { $host.UI.RawUI.WindowTitle = "MODANO - keep this window open" }
 $python = Join-Path $root ".venv\Scripts\python.exe"
 $state = Join-Path $root ".demo"
 $data = Join-Path $state "data"
@@ -22,8 +22,9 @@ $temp = Join-Path $state "temporary-files-for-the-firebase-emulators-kept-in-a-l
 New-Item -ItemType Directory -Force $logs, $temp | Out-Null
 $stopFile = Join-Path $state "stop"
 $started = @()
-if ($Stop) { New-Item -ItemType File -Force $stopFile | Out-Null; Write-Host "Asked the demo to save and stop."; exit }
-Remove-Item $stopFile -ErrorAction SilentlyContinue
+$running = Join-Path $state "running.json"
+# The save tool finds the database through this folder too.
+$env:TMP = $temp; $env:TEMP = $temp
 
 function Test-Port($port) {
   $client = New-Object Net.Sockets.TcpClient
@@ -42,7 +43,43 @@ function Start-Part($name, $exe, $arguments, $folder) {
     -RedirectStandardOutput (Join-Path $logs "$name.log") -RedirectStandardError (Join-Path $logs "$name-errors.log")
   $null = $p.Handle
   $script:started += $p
+  Save-Running
   return $p
+}
+# Remembers what this window started, so a later start can tidy up if the window is closed.
+function Save-Running {
+  $parts = @(Get-Process -Id $PID) + @($started | Where-Object { -not $_.HasExited })
+  ConvertTo-Json @($parts | ForEach-Object { @{ id = $_.Id; started = $_.StartTime.Ticks } }) | Set-Content $running
+}
+# The first entry is the window itself. The start time guards against a reused number.
+function Get-Running {
+  if (-not (Test-Path $running)) { return @() }
+  foreach ($entry in (Get-Content $running -Raw | ConvertFrom-Json)) {
+    $p = Get-Process -Id $entry.id -ErrorAction SilentlyContinue
+    $same = $p -and $p.StartTime.Ticks -eq $entry.started
+    [pscustomobject]@{ Id = $entry.id; Alive = [bool]$same }
+  }
+}
+# Saves the data and stops the parts. It runs as its own hidden program, so neither a
+# second Ctrl+C nor closing the window can leave an old copy running.
+if ($Finish) {
+  $ids = @(Get-Running | Select-Object -Skip 1 | Where-Object { $_.Alive } | ForEach-Object { $_.Id })
+  $code = 0
+  if (Test-Port 8080) {
+    cmd.exe /c "cd /d `"$root`" && npx --yes firebase-tools@14.27.0 emulators:export .demo/data --project demo-modano --force > .demo\logs\save.log 2>&1"
+    $code = $LASTEXITCODE
+  }
+  foreach ($id in $ids) { cmd.exe /c "taskkill /PID $id /T /F >nul 2>&1" }
+  Remove-Item $running -ErrorAction SilentlyContinue
+  exit $code
+}
+function Stop-Everything {
+  Write-Host "Saving demo data and stopping. This takes about 15 seconds..."
+  $p = Start-Process "powershell.exe" -PassThru -WindowStyle Hidden `
+    -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Finish"
+  $null = $p.Handle
+  $p.WaitForExit()
+  if ($p.ExitCode -eq 0) { Write-Host "Saved." } else { Write-Host "Could not save. Look in $logs\save.log" }
 }
 # Runs a tool without treating its normal progress messages as failures.
 function Invoke-Tool($name, $exe, $arguments, $folder) {
@@ -51,9 +88,26 @@ function Invoke-Tool($name, $exe, $arguments, $folder) {
   if ($p.ExitCode -ne 0) { throw "$name failed. Look in $logs." }
 }
 
+$earlier = @(Get-Running)
+$windowOpen = $earlier.Count -gt 0 -and $earlier[0].Alive
+$leftovers = @($earlier | Select-Object -Skip 1 | Where-Object { $_.Alive } | ForEach-Object { $_.Id })
+if ($Stop -and $windowOpen) {
+  New-Item -ItemType File -Force $stopFile | Out-Null
+  Write-Host "Asked the demo to save and stop."
+  exit
+}
+# The window was closed but its parts kept running: an old copy that would hide any update.
+if (-not $windowOpen -and $leftovers) {
+  Write-Host "Tidying up after a MODANO window that was closed..."
+  Stop-Everything
+  Start-Sleep -Seconds 3
+}
+if ($Stop) { Write-Host "MODANO is not running."; exit }
+if (-not $windowOpen) { Remove-Item $running, $stopFile -ErrorAction SilentlyContinue }
+
 # Double-clicking twice should show the app, not an error.
 $busy = @(3000, 5000, 8080, 9099, 9199 | Where-Object { Test-Port $_ })
-if ($busy.Count -eq 5) {
+if ($busy.Count -eq 5 -and $windowOpen) {
   Write-Host "MODANO is already running. Opening it in your browser." -ForegroundColor Green
   if (-not $NoBrowser) { Start-Process "http://localhost:3000/sign-in" }
   exit
@@ -73,7 +127,6 @@ if ($missing) {
 }
 
 try {
-  $env:TMP = $temp; $env:TEMP = $temp
   $env:FIREBASE_EMULATOR = "true"
   # Picture links stay valid for a whole day of demos.
   $env:MEDIA_URL_TTL_SECONDS = "43200"
@@ -143,15 +196,6 @@ catch {
   $failed = $true
 }
 finally {
-  if (Test-Port 8080) {
-    Write-Host "Saving demo data..."
-    Push-Location $root
-    cmd.exe /c "npx --yes firebase-tools@14.27.0 emulators:export .demo/data --project demo-modano --force > .demo\logs\save.log 2>&1"
-    if ($LASTEXITCODE -eq 0) { Write-Host "Saved." } else { Write-Host "Could not save. Look in $logs\save.log" }
-    Pop-Location
-  }
-  foreach ($part in $started) {
-    if (-not $part.HasExited) { cmd.exe /c "taskkill /PID $($part.Id) /T /F >nul 2>&1" }
-  }
+  if (Test-Path $running) { Stop-Everything }
 }
 if ($failed) { exit 1 }

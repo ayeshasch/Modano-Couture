@@ -8,6 +8,10 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Closing and reopening the demo (2026-12-30)
+- Pressing Ctrl+C could cut off the saving step and leave an old copy running hidden, so reopening showed the old version. Saving and stopping now run in a separate hidden step (`run-demo.ps1 -Finish`), and a start tidies up any copy left by a closed window, saving its data first.
+- Checked by hand: normal stop, Ctrl+C twice, closing with X, and opening twice.
+
 ## Greeting, purchases and safer testing (2026-12-30)
 - Dashboard hero (Ayesha's wish): the greeting plays alone for 3 seconds after sign-in, leaves, then the film scenes start. Once per sign-in, not on every return. Test: `e2e/greeting.spec.ts`.
 - Two purchases at the same moment could end in a server error (money stayed correct). `app/transactions.py` now retries with a short random wait, and answers 503 `busy` if it still cannot get through. Tests: `test_transactions.py`, `test_commerce_emulator.py`.
