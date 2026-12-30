@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Tinos } from "next/font/google";
 import "./globals.css";
+import { THEME_SCRIPT } from "@/store/theme.store";
 import AuthProvider from "@/components/authComponents/AuthProvider";
 
 const geistSans = Geist({
@@ -32,7 +33,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${times.variable} antialiased`}
       >

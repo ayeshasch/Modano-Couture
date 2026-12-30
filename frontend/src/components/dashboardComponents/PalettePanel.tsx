@@ -12,38 +12,38 @@ export default function PalettePanel({
 }) {
   return (
     <section>
-      <div className="mb-4 flex items-baseline justify-between border-b border-[#E2DED4] pb-2.5">
-        <h2 className="font-serif text-[19px] font-medium text-[#181917]">
+      <div className="mb-4 flex items-baseline justify-between border-b border-line pb-2.5">
+        <h2 className="font-serif text-[24px] tracking-[-0.01em] text-ink">
           {palette ? palette.season : "Personal Palette"}
         </h2>
         <Link
           href="/color-palette"
-          className="text-[11px] font-medium text-[#5C6B52] hover:text-[#181917]"
+          className="text-[14px] text-moss hover:text-ink"
         >
           Refine
         </Link>
       </div>
 
       {loading ? (
-        <p className="py-4 text-[13px] text-[#6C6D68]">Loading palette…</p>
+        <p className="py-4 text-[15px] text-ink-3">Loading palette…</p>
       ) : !palette ? (
-        <p className="py-4 text-[13px] text-[#5F605B]">
+        <p className="py-4 text-[15px] text-ink-2">
           Visit Colour Palette to set your undertone and seasonal swatches.
         </p>
       ) : (
         <div className="space-y-3">
-          <p className="text-[12px] text-[#5F605B]">
-            Undertone: <span className="font-medium capitalize text-[#181917]">{palette.undertone}</span> · Contrast:{" "}
-            <span className="font-medium capitalize text-[#181917]">{palette.contrast}</span>
+          <p className="text-[14px] text-ink-2">
+            Undertone: <span className="font-medium capitalize text-ink">{palette.undertone}</span> · Contrast:{" "}
+            <span className="font-medium capitalize text-ink">{palette.contrast}</span>
           </p>
           <div className="grid grid-cols-3 gap-2.5">
             {palette.best_colours.slice(0, 6).map((c) => (
               <div key={c.hex} className="flex items-center gap-2 py-1">
                 <span
-                  className="h-5 w-5 shrink-0 border border-black/10"
+                  className="h-6 w-6 shrink-0 rounded-full border border-line"
                   style={{ backgroundColor: c.hex }}
                 />
-                <span className="truncate text-[12px] text-[#181917]">{c.name}</span>
+                <span className="truncate text-[14px] text-ink">{c.name}</span>
               </div>
             ))}
           </div>

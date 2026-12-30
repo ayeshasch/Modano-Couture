@@ -145,7 +145,7 @@ test("wallet credit pays for the cart and a cancelled order is refunded", async 
   await shot(page, "08-cart");
   await page.getByRole("button", { name: "Pay with Modano wallet" }).click();
   await expect(page.getByText(/Order placed\. PKR 8,100/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Cart", exact: true })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Cart", exact: true })).toBeVisible();
 
   await page.goto("/wallet");
   await expect(page.getByText("PKR 6,900").first()).toBeVisible();

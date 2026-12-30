@@ -1,7 +1,7 @@
 // components/auth/SignUpForm.tsx
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { ToastContainer } from "../common/Toast";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import { useArrivalStore } from "@/store/arrival.store";
 import { useAuthStore } from "@/store/auth.store";
 
 function validate(name: string, email: string, password: string, confirm: string) {
@@ -49,9 +50,11 @@ export default function SignUpForm() {
     const { toasts, toast, remove } = useToast();
     const router = useRouter();
     const status = useAuthStore((state) => state.status);
+    const sending = useRef(false);
 
     useEffect(() => {
-        if (status === "authenticated") {
+        // While the form is being sent, the greeting leads the way instead.
+        if (status === "authenticated" && !sending.current) {
             router.replace("/dashboard");
         }
     }, [status, router]);
@@ -64,6 +67,7 @@ export default function SignUpForm() {
         const err = validate(name, email.trim(), password, confirm);
         if (err) { setFieldErrors({ [err.field]: err.msg }); return; }
         setLoading(true);
+        sending.current = true;
         try {
             const auth = getFirebaseAuth();
             const credential = await createUserWithEmailAndPassword(
@@ -74,9 +78,9 @@ export default function SignUpForm() {
             const fullName = name.trim();
             await updateProfile(credential.user, { displayName: fullName });
             useAuthStore.getState().setUser(credential.user);
-            toast("Account created! Redirecting…", "success");
-            router.replace("/dashboard");
+            useArrivalStore.getState().begin();
         } catch (error) {
+            sending.current = false;
             toast(getAuthErrorMessage(error), "error");
         } finally {
             setLoading(false);

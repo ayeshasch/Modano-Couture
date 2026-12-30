@@ -28,13 +28,13 @@ export default function ChatInput({
         placeholder="What are you dressing for?"
         aria-label="Message to the stylist"
         maxLength={300}
-        className="flex-1 bg-transparent text-[13px] text-[#181917] placeholder:text-[#6C6D68] focus:outline-none"
+        className="flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-3 focus:outline-none"
       />
       <button
         onClick={submit}
         aria-label="Send message"
         disabled={disabled}
-        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-[#181917] text-white transition-colors hover:bg-[#2F312C] disabled:opacity-50"
+        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-fill text-white transition-colors hover:bg-fill-hover disabled:opacity-50"
       >
         <Send className="h-4 w-4" />
       </button>

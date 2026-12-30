@@ -193,14 +193,14 @@ function Studio() {
 
   if (loading) {
     return (
-      <p className="flex items-center gap-2.5 py-16 text-[13px] text-[#5F605B]">
+      <p className="flex items-center gap-2.5 py-16 text-[13px] text-ink-2">
         <Loader2 className="h-4 w-4 animate-spin" /> Opening the fitting room…
       </p>
     );
   }
   if (loadError || !profile) {
     return (
-      <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-[13px] text-red-700">
+      <div role="alert" className="rounded-2xl border border-danger-line bg-danger-wash p-6 text-[13px] text-danger">
         <p>{loadError || "Could not open the fitting room."}</p>
         <button
           type="button"
@@ -208,7 +208,7 @@ function Studio() {
             setLoading(true);
             setReloadKey((key) => key + 1);
           }}
-          className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-[12px] font-semibold"
+          className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-2 text-[12px] font-semibold"
         >
           Try again
         </button>
@@ -235,9 +235,9 @@ function Studio() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_400px] lg:items-start">
       <div className="space-y-5">
-        <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
-          <h2 className="font-serif text-[19px] font-medium text-[#181917]">Your photo</h2>
-          <p className="mb-4 mt-0.5 text-[12px] text-[#5F605B]">
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <h2 className="font-serif text-[19px] font-medium text-ink">Your photo</h2>
+          <p className="mb-4 mt-0.5 text-[12px] text-ink-2">
             Stand facing the camera in good light. Head to knees works best.
           </p>
           {!consent ? (
@@ -248,7 +248,7 @@ function Studio() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="flex h-36 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#8E9E7F] bg-[#8E9E7F]/5 text-[11.5px] font-semibold text-[#5C6B52] hover:bg-[#8E9E7F]/15 disabled:cursor-wait"
+                className="flex h-36 w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-sage bg-sage/5 text-[11.5px] font-semibold text-moss hover:bg-sage/15 disabled:cursor-wait"
               >
                 {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
                 {uploading ? "Uploading…" : "Add photo"}
@@ -267,18 +267,18 @@ function Studio() {
                       setAdult(false);
                     }}
                     className={`relative h-36 w-28 shrink-0 overflow-hidden rounded-xl border-2 ${
-                      active ? "border-[#181917]" : "border-transparent"
+                      active ? "border-ink" : "border-transparent"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={p.url} alt="" className="h-full w-full object-cover" />
                     {p.type === "avatar" && (
-                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#181917]">
+                      <span className="absolute bottom-1.5 left-1.5 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-ink">
                         Avatar
                       </span>
                     )}
                     {active && (
-                      <span className="absolute right-1.5 top-1.5 rounded-full bg-[#181917] p-1 text-white">
+                      <span className="absolute right-1.5 top-1.5 rounded-full bg-fill p-1 text-white">
                         <Check className="h-3 w-3" />
                       </span>
                     )}
@@ -301,10 +301,10 @@ function Studio() {
           />
         </section>
 
-        <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+        <section className="rounded-2xl border border-line bg-surface p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-serif text-[19px] font-medium text-[#181917]">Choose a piece</h2>
-            <div className="flex flex-wrap gap-1 rounded-xl bg-[#F7F5F0] p-1">
+            <h2 className="font-serif text-[19px] font-medium text-ink">Choose a piece</h2>
+            <div className="flex flex-wrap gap-1 rounded-xl bg-canvas p-1">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -312,7 +312,7 @@ function Studio() {
                   aria-pressed={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={`rounded-lg px-3 py-1.5 text-[12px] font-semibold ${
-                    tab === t.id ? "bg-white text-[#181917] shadow-sm" : "text-[#5F605B] hover:text-[#181917]"
+                    tab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink"
                   }`}
                 >
                   {t.label}
@@ -321,11 +321,11 @@ function Studio() {
             </div>
           </div>
           {shown.length === 0 ? (
-            <p className="py-8 text-center text-[12.5px] text-[#5F605B]">
+            <p className="py-8 text-center text-[12.5px] text-ink-2">
               {tab === "wardrobe" ? (
                 <>
                   Your wardrobe is empty.{" "}
-                  <Link href="/wardrobe" className="font-semibold text-[#181917] underline">
+                  <Link href="/wardrobe" className="font-semibold text-ink underline">
                     Add a garment picture
                   </Link>
                 </>
@@ -347,15 +347,15 @@ function Studio() {
                       setResult(null);
                     }}
                     className={`overflow-hidden rounded-xl border-2 text-left transition-colors ${
-                      active ? "border-[#181917]" : "border-[#EFEBE4] hover:border-[#8E9E7F]"
+                      active ? "border-ink" : "border-line hover:border-sage"
                     }`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={g.image} alt="" className="h-32 w-full bg-[#F1EEE6] object-contain" />
+                    <img src={g.image} alt="" className="h-32 w-full bg-paper object-contain" />
                     <span className="block px-2.5 py-2">
-                      <span className="line-clamp-2 text-[12px] font-semibold text-[#181917]">{g.title}</span>
+                      <span className="line-clamp-2 text-[12px] font-semibold text-ink">{g.title}</span>
                       {g.price !== undefined && (
-                        <span className="text-[11px] text-[#5F605B]">{formatPkrMinor(g.price)}</span>
+                        <span className="text-[11px] text-ink-2">{formatPkrMinor(g.price)}</span>
                       )}
                     </span>
                   </button>
@@ -367,8 +367,8 @@ function Studio() {
       </div>
 
       <div className="space-y-5 lg:sticky lg:top-20">
-        <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
-          <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-[#F1EEE6]">
+        <section className="rounded-2xl border border-line bg-surface p-5">
+          <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-sunken">
             {result ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -380,7 +380,7 @@ function Studio() {
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={person.url} alt="Chosen person" className="h-full w-full object-contain" />
             ) : (
-              <Shirt className="h-12 w-12 text-[#C7C1B8]" />
+              <Shirt className="h-12 w-12 text-ink-3" />
             )}
             {!result && garment && (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -391,14 +391,14 @@ function Studio() {
               />
             )}
             {working && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/85 text-center text-[#181917]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface/85 text-center text-ink">
                 <Loader2 className="h-7 w-7 animate-spin" />
                 <p className="text-[13px] font-semibold">Fitting {garment?.title}…</p>
-                {live && <p className="text-[11.5px] text-[#5F605B]">This can take up to a minute.</p>}
+                {live && <p className="text-[11.5px] text-ink-2">This can take up to a minute.</p>}
               </div>
             )}
             {result && (
-              <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10.5px] font-semibold text-[#181917] shadow-sm">
+              <span className="absolute left-3 top-3 rounded-full bg-surface/95 px-2.5 py-1 text-[10.5px] font-semibold text-ink shadow-sm">
                 {result.is_sample ? "Sample, not AI" : "Made with AI"}
               </span>
             )}
@@ -406,18 +406,18 @@ function Studio() {
 
           <div className="mt-4 space-y-3">
             {!result && person?.type === "photo" && (
-              <p className="text-[11.5px] leading-relaxed text-[#5F605B]">
+              <p className="text-[11.5px] leading-relaxed text-ink-2">
                 {profile.height_cm && profile.waist_cm
                   ? `The fit uses your saved measurements: ${Math.round(profile.height_cm)} cm tall, waist ${Math.round(profile.waist_cm)} cm. `
                   : "Add your measurements for a better idea of the fit. "}
-                <Link href="/avatar" className="font-semibold text-[#181917] underline">
+                <Link href="/avatar" className="font-semibold text-ink underline">
                   {profile.height_cm && profile.waist_cm ? "Change them" : "Add them"}
                 </Link>
               </p>
             )}
             {!result && person && <AdultCheck checked={adult} onChange={setAdult} />}
             {error && (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              <p role="alert" className="rounded-lg bg-danger-wash px-3 py-2 text-[12px] text-danger">
                 {error}
               </p>
             )}
@@ -427,7 +427,7 @@ function Studio() {
                   href={result.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2DED4] py-2.5 text-[12px] font-semibold text-[#181917] hover:bg-[#F7F5F0]"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-[12px] font-semibold text-ink hover:bg-canvas"
                 >
                   <Download className="h-3.5 w-3.5" /> Open full size
                 </a>
@@ -437,14 +437,14 @@ function Studio() {
                     void handleTryOn(true);
                   }}
                   disabled={working || !garment || !adult}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2DED4] py-2.5 text-[12px] font-semibold text-[#181917] hover:bg-[#F7F5F0] disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line py-2.5 text-[12px] font-semibold text-ink hover:bg-canvas disabled:opacity-50"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Try again
                 </button>
                 <button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="col-span-2 rounded-full bg-[#181917] py-3 text-[13px] font-semibold text-white hover:bg-[#2F312C]"
+                  className="col-span-2 rounded-full bg-fill py-3 text-[13px] font-semibold text-white hover:bg-fill-hover"
                 >
                   Try another piece
                 </button>
@@ -456,13 +456,13 @@ function Studio() {
                   void handleTryOn();
                 }}
                 disabled={Boolean(missing) || working}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#181917] py-3.5 text-[13.5px] font-semibold text-white hover:bg-[#2F312C] disabled:cursor-not-allowed disabled:bg-[#B9BFB0]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-fill py-3.5 text-[13.5px] font-semibold text-white hover:bg-fill-hover disabled:cursor-not-allowed disabled:bg-sage/60"
               >
                 <Sparkles className="h-4 w-4" /> {missing || "Try it on"}
               </button>
             )}
             {!live && (
-              <p className="text-[11.5px] leading-relaxed text-[#5F605B]">
+              <p className="text-[11.5px] leading-relaxed text-ink-2">
                 Live AI is switched off, so you will see a labelled sample with your photo beside the piece.
               </p>
             )}
@@ -470,11 +470,11 @@ function Studio() {
         </section>
 
         {history.length > 0 && (
-          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
-            <h2 className="mb-3 text-[13px] font-semibold text-[#181917]">Your looks</h2>
+          <section className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="mb-3 text-[13px] font-semibold text-ink">Your looks</h2>
             <ul className="grid grid-cols-3 gap-2.5">
               {history.slice(0, 9).map((item) => (
-                <li key={item.id} className="group relative overflow-hidden rounded-lg border border-[#EFEBE4]">
+                <li key={item.id} className="group relative overflow-hidden rounded-lg border border-line">
                   <button type="button" onClick={() => setResult(item)} aria-label={`Show ${item.title}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover" />
@@ -485,7 +485,7 @@ function Studio() {
                       void handleDelete(item.id);
                     }}
                     aria-label={`Delete look ${item.title}`}
-                    className="absolute right-1 top-1 rounded-md bg-white/90 p-1.5 text-[#5F605B] hover:text-red-600"
+                    className="absolute right-1 top-1 rounded-md bg-surface/90 p-1.5 text-ink-2 hover:text-danger"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -503,8 +503,8 @@ export default function TryOnPage() {
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
       <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">Virtual try-on</h1>
-        <p className="mt-1 text-[13px] text-[#5F605B]">See a piece on you before you buy it.</p>
+        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Virtual try-on</h1>
+        <p className="mt-1 text-[13px] text-ink-2">See a piece on you before you buy it.</p>
       </header>
       <Suspense fallback={null}>
         <Studio />

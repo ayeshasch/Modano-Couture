@@ -36,7 +36,7 @@ export default function PhotoConsentNotice({
   }
 
   return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[11.5px] leading-relaxed text-amber-900">
+    <div className="rounded-2xl border border-notice-line bg-notice-wash px-4 py-3.5 text-[11.5px] leading-relaxed text-notice">
       <p className="font-bold">Photo processing consent is off.</p>
       <p className="mt-1">
         Your photos stay private to your account. When you make an AI avatar or try-on, the photo
@@ -49,7 +49,7 @@ export default function PhotoConsentNotice({
           void allow();
         }}
         disabled={saving}
-        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#181917] px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-[#2F312C] disabled:opacity-60"
+        className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-fill px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
       >
         {saving ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -59,7 +59,7 @@ export default function PhotoConsentNotice({
         Allow photo processing
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-red-700">
+        <p role="alert" className="mt-2 text-danger">
           {error}
         </p>
       )}

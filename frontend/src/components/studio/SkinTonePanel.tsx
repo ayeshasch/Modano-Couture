@@ -93,16 +93,16 @@ export default function SkinTonePanel({
   }
 
   return (
-    <section aria-label="Skin tone" className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+    <section aria-label="Skin tone" className="rounded-2xl border border-line bg-surface p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-[14px] font-bold text-[#181917]">Your skin tone</h2>
+        <h2 className="text-[14px] font-bold text-ink">Your skin tone</h2>
         {reading && settings && hex !== reading.skin_hex && (
           <button
             type="button"
             onClick={() =>
               change({ ...settings, undertone: reading.palette.undertone, lightness: reading.palette.lightness })
             }
-            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5F605B] hover:text-[#181917]"
+            className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-ink-2 hover:text-ink"
           >
             <RotateCcw className="h-3 w-3" /> Same as photo
           </button>
@@ -110,32 +110,32 @@ export default function SkinTonePanel({
       </div>
       {!reading || !settings ? (
         problem ? (
-          <p className="text-[12px] leading-relaxed text-[#5F605B]">
+          <p className="text-[12px] leading-relaxed text-ink-2">
             {problem} Your avatar will copy the skin tone in the photo as it is.
           </p>
         ) : (
-          <p className="flex items-center gap-2 text-[12px] text-[#5F605B]">
+          <p className="flex items-center gap-2 text-[12px] text-ink-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading it from your photo…
           </p>
         )
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-2 gap-2 text-[11.5px] text-[#5F605B]">
+          <div className="mb-3 grid grid-cols-2 gap-2 text-[11.5px] text-ink-2">
             <div>
-              <div className="mb-1 h-9 rounded-lg border border-black/10" style={{ background: reading.skin_hex }} />
+              <div className="mb-1 h-9 rounded-lg border border-line" style={{ background: reading.skin_hex }} />
               In your photo
             </div>
             <div>
               <div
                 data-testid="skin-used"
                 data-hex={hex}
-                className="mb-1 h-9 rounded-lg border border-black/10"
+                className="mb-1 h-9 rounded-lg border border-line"
                 style={{ background: hex }}
               />
               Used for you
             </div>
           </div>
-          <label className="block text-[12px] text-[#5F605B]">
+          <label className="block text-[12px] text-ink-2">
             Darker or lighter
             <input
               type="range"
@@ -144,16 +144,16 @@ export default function SkinTonePanel({
               max={Math.min(100, reading.lightness + RANGE)}
               value={settings.lightness}
               onChange={(e) => change({ ...settings, lightness: Number(e.target.value) })}
-              className="mt-2 w-full accent-[#181917]"
+              className="mt-2 w-full accent-fill"
             />
           </label>
-          <label className="mt-2 block text-[12px] text-[#5F605B]">
+          <label className="mt-2 block text-[12px] text-ink-2">
             Undertone
             <select
               aria-label="Skin undertone"
               value={settings.undertone}
               onChange={(e) => change({ ...settings, undertone: e.target.value as Undertone })}
-              className="mt-1 w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917]"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink"
             >
               <option value="warm">Warm</option>
               <option value="neutral">Neutral</option>
@@ -162,11 +162,11 @@ export default function SkinTonePanel({
             </select>
           </label>
           {problem && (
-            <p role="alert" className="mt-2 text-[12px] text-red-600">
+            <p role="alert" className="mt-2 text-[12px] text-danger">
               {problem}
             </p>
           )}
-          <p className="mt-3 text-[11.5px] leading-relaxed text-[#5F605B]">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-ink-2">
             Correct it if the light in your photo was off. Creating your avatar also saves it for your colours and the
             shop.
           </p>

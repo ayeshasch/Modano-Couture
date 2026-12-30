@@ -27,8 +27,8 @@ export default function OrderFooter({ allocatedCash, onCashChange, onSubmit, sen
         {/* Cash slider */}
         <div className="flex-1 space-y-2 min-w-0">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold text-[#6C6D68]">Budget</p>
-            <p className="text-[13px] font-bold text-[#181917]">PKR {allocatedCash.toLocaleString()}</p>
+            <p className="text-[10px] font-semibold text-ink-3">Budget</p>
+            <p className="text-[13px] font-bold text-ink">PKR {allocatedCash.toLocaleString()}</p>
           </div>
           <input
             type="range"
@@ -43,12 +43,12 @@ export default function OrderFooter({ allocatedCash, onCashChange, onSubmit, sen
               [&::-webkit-slider-thumb]:w-[14px]
               [&::-webkit-slider-thumb]:h-[14px]
               [&::-webkit-slider-thumb]:rounded-full
-              [&::-webkit-slider-thumb]:bg-[#181917]
+              [&::-webkit-slider-thumb]:bg-fill
               [&::-webkit-slider-thumb]:border-2
               [&::-webkit-slider-thumb]:border-white
               [&::-webkit-slider-thumb]:shadow-md
               [&::-webkit-slider-thumb]:mt-[-5.5px]"
-            style={{ background: `linear-gradient(to right, #3D5233 0%, #3D5233 ${pct}%, #ddd8d0 ${pct}%, #ddd8d0 100%)` }}
+            style={{ background: `linear-gradient(to right, var(--sage) 0%, var(--sage) ${pct}%, var(--line) ${pct}%, var(--line) 100%)` }}
           />
         </div>
       </div>
@@ -59,7 +59,7 @@ export default function OrderFooter({ allocatedCash, onCashChange, onSubmit, sen
           type="button"
           onClick={onSubmit}
           disabled={sending || disabled}
-          className="w-full md:w-auto flex items-center justify-center gap-2 bg-[#8E9E7F] hover:bg-[#86A073] cursor-pointer text-white text-[11px] md:text-[10.5px] font-bold py-3.5 md:py-2.5 px-6 md:px-6 rounded-xl md:rounded-lg transition-colors duration-150 shadow-[0_4px_14px_rgba(61,82,51,0.22)] md:shadow-none"
+          className="w-full md:w-auto flex items-center justify-center gap-2 bg-sage hover:bg-[#86A073] cursor-pointer text-white text-[11px] md:text-[10.5px] font-bold py-3.5 md:py-2.5 px-6 md:px-6 rounded-xl md:rounded-lg transition-colors duration-150 shadow-[0_4px_14px_rgba(61,82,51,0.22)] md:shadow-none"
         >
           <IconSend />
           {sending ? "Sending…" : "Send request"}

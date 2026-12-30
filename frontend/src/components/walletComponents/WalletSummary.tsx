@@ -9,9 +9,9 @@ interface WalletSummaryProps {
 
 export default function WalletSummary({ balance, currency, pendingIn, pendingOut }: WalletSummaryProps) {
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-[#8E9E7F] p-4 md:p-6 text-white">
+    <section className="relative overflow-hidden rounded-2xl bg-sage p-4 md:p-6 text-white">
       {/* Subtle glow */}
-      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#181917]/20 blur-3xl" />
+      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-fill/20 blur-3xl" />
 
       <div className="relative">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -20,14 +20,14 @@ export default function WalletSummary({ balance, currency, pendingIn, pendingOut
             <p className="mt-2 text-[28px] md:text-[38px] font-bold leading-none tracking-[-0.03em] text-white">
               <span className="text-[15px] md:text-[20px] text-white mr-0.5">{currency}</span>{balance}
             </p>
-            <div className="mt-2 flex items-center gap-1.5 text-[#8E9E7F]">
+            <div className="mt-2 flex items-center gap-1.5 text-moss">
               <TrendingUp className="h-3 w-3" />
               <span className="text-[11px] font-semibold tracking-wide">+18.4% this month</span>
             </div>
           </div>
 
           <div className="flex gap-2 mt-1">
-            <button className="flex items-center gap-1.5 rounded-full bg-[#181917] hover:bg-[#4a6340] px-3 md:px-4 py-2 text-[11.5px] font-semibold text-white transition-colors">
+            <button className="flex items-center gap-1.5 rounded-full bg-fill hover:bg-[#4a6340] px-3 md:px-4 py-2 text-[11.5px] font-semibold text-white transition-colors">
               <ArrowDownToLine className="h-3.5 w-3.5" />
               Add funds
             </button>
@@ -41,7 +41,7 @@ export default function WalletSummary({ balance, currency, pendingIn, pendingOut
         <div className="mt-5 grid grid-cols-2 divide-x divide-white/10 border-t border-white/10 pt-4">
           <div className="pr-3 md:pr-5">
             <p className="text-[9.5px] font-semibold text-white/80">Pending in</p>
-            <p className="mt-1 text-[15px] font-semibold text-[#8E9E7F]">+{currency}{pendingIn}</p>
+            <p className="mt-1 text-[15px] font-semibold text-moss">+{currency}{pendingIn}</p>
           </div>
           <div className="pl-3 md:pl-5">
             <p className="text-[9.5px] font-semibold text-white/80">Pending out</p>

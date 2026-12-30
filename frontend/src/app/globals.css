@@ -1,36 +1,106 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* One set of colours for every signed-in screen. The light values are the approved
+   Modano palette; the dark ones are its deep olive counterpart. */
 :root {
-  /* ❄️ Base Theme */
-  --background: #ffffff;
-  /* Deep dark navy background */
-
-  /* Snow white text */
-
-  /* ❄️ Seage Green */
-  --primary: #9CAF88.;
-  /* Steel Blue */
-
+  color-scheme: light;
+  --canvas: #F7F5F0;
+  --surface: #FFFFFF;
+  --surface-soft: #FDFCFA;
+  --sunken: #F1EEE6;
+  --wash: #ECEDE4;
+  --line: #E2DED4;
+  --ink: #181917;
+  --ink-2: #5F605B;
+  --ink-3: #6C6D68;
+  --moss: #5C6B52;
+  --sage: #8E9E7F;
+  --fill: #1C1E15;
+  --fill-hover: #33362A;
+  --danger: #B93A32;
+  --danger-wash: #FBEFEC;
+  --danger-line: #EBCBC5;
+  --notice: #7A5A22;
+  --notice-wash: #FBF4E4;
+  --notice-line: #EADBB8;
+  /* What the product drawings are painted on, so it stays light in the dark. */
+  --paper: #F3EFE9;
+  /* The rail and the item that extends from it. */
+  --rail: #1B1D14;
+  --rail-on: #34372A;
+  /* The hero, whose picture melts into this ground. */
+  --hero: #EEE7DE;
+  /* The greeting. */
+  --dawn: #CDD0BD;
+  --dawn-deep: #B9BDA7;
+  --dawn-ink: #535E3A;
+  --dawn-veil: #EEF0DF;
 }
 
-
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #1F2318;
+  --surface: #282D20;
+  --surface-soft: #242819;
+  --sunken: #2F3526;
+  --wash: #30372A;
+  --line: #3D4433;
+  --ink: #F4F0E4;
+  --ink-2: #C9CAB9;
+  --ink-3: #A9AC99;
+  --moss: #B9C7A6;
+  --sage: #8E9E7F;
+  --fill: #5D6B4D;
+  --fill-hover: #6A7959;
+  --danger: #F0A79D;
+  --danger-wash: #3B2823;
+  --danger-line: #5E3B34;
+  --notice: #E5CB93;
+  --notice-wash: #37311F;
+  --notice-line: #574C2E;
+  --rail: #14170F;
+  --rail-on: #313626;
+  --hero: #2B3022;
+  --dawn: #272C1D;
+  --dawn-deep: #22261A;
+  --dawn-ink: #F6F1E2;
+  --dawn-veil: #6A7050;
+}
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-
-  --color-primary: var(--primary);
-  --color-primary-light: var(--primary-light);
-  --color-primary-soft: var(--primary-soft);
-  --color-primary-dark: var(--primary-dark);
-  --color-primary-navy: var(--primary-navy);
-
-  --color-snow: var(--snow);
-  --color-snow-soft: var(--snow-soft);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+  --color-sunken: var(--sunken);
+  --color-wash: var(--wash);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-moss: var(--moss);
+  --color-sage: var(--sage);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-danger-line: var(--danger-line);
+  --color-notice: var(--notice);
+  --color-notice-wash: var(--notice-wash);
+  --color-notice-line: var(--notice-line);
+  --color-paper: var(--paper);
+  --color-rail: var(--rail);
+  --color-rail-on: var(--rail-on);
+  --color-hero: var(--hero);
 
   --font-sans: var(--font-geist-sans, Arial, Helvetica, sans-serif);
   --font-serif: var(--font-times), "Times New Roman", Times, serif;
   --font-mono: var(--font-geist-mono, monospace);
+
+  /* The shared motion: everything settles, and large surfaces sweep. */
+  --ease-settle: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-sweep: cubic-bezier(0.7, 0, 0.2, 1);
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
@@ -47,8 +117,6 @@ html {
 body {
   -ms-overflow-style: none;
   scrollbar-width: none;
-  background: var(--background);
-  color: var(--foreground);
   font-family: var(--font-sans);
 }
 
@@ -115,4 +183,29 @@ h1.font-serif {
 @media (prefers-reduced-motion: reduce) {
   .film-shot { transition: none; }
   .film-in, .film-out, .film-left { animation: none; }
+}
+
+/* The dashboard picture has no edge on the side where the words are. */
+.hero-melt {
+  mask-image: linear-gradient(to top, transparent 0%, rgb(0 0 0 / 0.5) 18%, #000 42%);
+}
+
+@media (min-width: 768px) {
+  .hero-melt {
+    mask-image: linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.05) 5%, rgb(0 0 0 / 0.2) 11%, rgb(0 0 0 / 0.5) 19%, rgb(0 0 0 / 0.8) 27%, rgb(0 0 0 / 0.95) 34%, #000 40%);
+  }
+}
+
+/* A new page arrives softly. Opacity only: a transform would trap fixed dialogs. */
+.page-in { animation: page-in 420ms var(--ease-settle); }
+@keyframes page-in { from { opacity: 0; } }
+
+/* Only while the theme is being switched, so nothing else is slowed down. */
+.theme-turning, .theme-turning *, .theme-turning *::before, .theme-turning *::after {
+  transition: background-color 450ms ease, color 450ms ease, border-color 450ms ease, fill 450ms ease, stroke 450ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in { animation: none; }
+  .theme-turning, .theme-turning * { transition: none !important; }
 }

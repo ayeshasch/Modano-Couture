@@ -21,12 +21,12 @@ const BrandLogo = ({ brand }: { brand: CardData["brand"] }) => {
 
 export default function PaymentCard({ card }: { card: CardData }) {
   return (
-    <div className="relative flex w-52 flex-shrink-0 flex-col justify-between rounded-xl bg-[#8E9E7F] p-4 text-white transition-transform cursor-pointer duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(26,36,23,0.25)]">
+    <div className="relative flex w-52 flex-shrink-0 flex-col justify-between rounded-xl bg-sage p-4 text-white transition-transform cursor-pointer duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(26,36,23,0.25)]">
       {/* Top row */}
       <div className="flex items-center justify-between">
         <div className="h-6 w-8 rounded-md border border-white/20 bg-gradient-to-br from-white/20 to-white/5" />
         {card.isDefault && (
-          <span className="rounded-full bg-[#181917]/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#fff]">
+          <span className="rounded-full bg-fill/60 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#fff]">
             Default
           </span>
         )}

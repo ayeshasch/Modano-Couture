@@ -1,7 +1,7 @@
 // components/auth/SignInForm.tsx
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword } from "firebase/auth";
@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/useToast";
 import { ToastContainer } from "../common/Toast";
 import { getFirebaseAuth } from "@/lib/firebase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import { useArrivalStore } from "@/store/arrival.store";
 import { useAuthStore } from "@/store/auth.store";
 
 function validate(email: string, password: string) {
@@ -29,10 +30,12 @@ export default function SignInForm() {
     const { toasts, toast, remove } = useToast();
     const router = useRouter();
     const status = useAuthStore((state) => state.status);
+    const sending = useRef(false);
     const ended = useAuthStore((state) => state.error);
 
     useEffect(() => {
-        if (status === "authenticated") {
+        // While the form is being sent, the greeting leads the way instead.
+        if (status === "authenticated" && !sending.current) {
             router.replace("/dashboard");
         }
     }, [status, router]);
@@ -43,6 +46,7 @@ export default function SignInForm() {
         const err = validate(email.trim(), password);
         if (err) { setFieldErrors({ [err.field]: err.msg }); return; }
         setLoading(true);
+        sending.current = true;
         try {
             const credential = await signInWithEmailAndPassword(
                 getFirebaseAuth(),
@@ -50,9 +54,9 @@ export default function SignInForm() {
                 password,
             );
             useAuthStore.getState().setUser(credential.user);
-            toast("Signed in successfully!", "success");
-            router.replace("/dashboard");
+            useArrivalStore.getState().begin();
         } catch (error) {
+            sending.current = false;
             toast(getAuthErrorMessage(error), "error");
         } finally {
             setLoading(false);

@@ -20,7 +20,7 @@ export default function ForYouBar({
 }) {
   const chip = (on: boolean) =>
     `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors ${
-      on ? "border-[#181917] bg-[#181917] text-white" : "border-[#D3CEC2] bg-white text-[#181917] hover:border-[#8E9E7F]"
+      on ? "border-ink bg-fill text-white" : "border-line bg-surface text-ink hover:border-sage"
     }`;
   const source = [
     personal.season && `your ${personal.season} palette`,
@@ -32,16 +32,16 @@ export default function ForYouBar({
   return (
     <section
       aria-label="Picked for you"
-      className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-[#E2DED4] bg-white px-5 py-4"
+      className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4"
     >
       {personal.skin_hex && (
         <span
           title="Your skin tone"
-          className="h-8 w-8 shrink-0 rounded-full border border-black/10"
+          className="h-8 w-8 shrink-0 rounded-full border border-line"
           style={{ background: personal.skin_hex }}
         />
       )}
-      <p className="min-w-[200px] flex-1 text-[12.5px] leading-relaxed text-[#4a4a45]">
+      <p className="min-w-[200px] flex-1 text-[12.5px] leading-relaxed text-ink">
         {!personal.has_colours
           ? "Find your colours from a photo and the shop will show them first."
           : coloursOn

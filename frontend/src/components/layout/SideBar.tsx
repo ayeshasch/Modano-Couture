@@ -1,77 +1,32 @@
 "use client";
 
+import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import {
-  X,
-  LayoutDashboard,
-  User2,
-  Shirt,
-  Palette,
-  MessageCircle,
-  ShoppingBag,
-  Store,
-  Recycle,
-  Wallet,
-  Scissors,
-  LogOut,
-  ShoppingCart,
-  WandSparkles,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { LogOut, X } from "lucide-react";
+import { settle } from "@/lib/motion";
 import { useUIStore } from "@/store/sidebar.store";
 import { getUserDisplayName, getUserInitials, useAuthStore } from "@/store/auth.store";
+import { ATELIER, SHOP, type NavItem } from "./nav";
+import Rail from "./Rail";
 
-type NavItem = { path: string; label: string; icon: LucideIcon };
-
-const mainNav: NavItem[] = [
-  { path: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { path: "/avatar", label: "Avatar Studio", icon: User2 },
-  { path: "/try-on", label: "Virtual Try-On", icon: WandSparkles },
-  { path: "/wardrobe", label: "Wardrobe", icon: Shirt },
-  { path: "/color-palette", label: "Colour Palette", icon: Palette },
-  { path: "/ai-personal-stylist", label: "AI Stylist", icon: MessageCircle },
-];
-
-const storeNav: NavItem[] = [
-  { path: "/brands", label: "Shop", icon: ShoppingBag },
-  { path: "/seller", label: "Seller Studio", icon: Store },
-  { path: "/thrift", label: "Thrift Archive", icon: Recycle },
-  { path: "/tailor", label: "Bespoke Tailor", icon: Scissors },
-  { path: "/cart", label: "Cart", icon: ShoppingCart },
-  { path: "/wallet", label: "Wallet", icon: Wallet },
-];
-
-function NavList({
-  items,
-  pathname,
-  onNav,
-}: {
-  items: NavItem[];
-  pathname: string;
-  onNav: (path: string) => void;
-}) {
+function NavList({ items, pathname, onGo }: { items: NavItem[]; pathname: string; onGo: () => void }) {
   return (
-    <ul className="space-y-0.5">
+    <ul>
       {items.map(({ path, label, icon: Icon }) => {
         const active = pathname === path;
         return (
           <li key={path}>
-            <button
-              onClick={() => onNav(path)}
-              className={`group relative flex w-[calc(100%-1rem)] items-center gap-3 mx-2 rounded-lg px-3 py-2.5 text-[14px] tracking-[0.01em] transition-colors ${
-                active
-                  ? "bg-white/10 font-medium text-[#F7F5F0]"
-                  : "font-normal text-[#D8DFD1]/80 hover:bg-white/5 hover:text-[#F7F5F0]"
-              }`}
+            <Link
+              href={path}
+              onClick={onGo}
+              aria-current={active ? "page" : undefined}
+              className={`mx-3 flex min-h-12 items-center gap-4 rounded-xl px-4 text-[16px] ${active ? "bg-rail-on" : "text-[#F4F0E4]/85"}`}
             >
-              <Icon
-                className={`h-4 w-4 shrink-0 ${
-                  active ? "text-[#E4D5B8]" : "text-[#D8DFD1]/60 group-hover:text-[#D8DFD1]"
-                }`}
-                strokeWidth={1.6}
-              />
-              <span>{label}</span>
-            </button>
+              <Icon className="h-5 w-5 shrink-0" strokeWidth={1.5} />
+              {label}
+            </Link>
           </li>
         );
       })}
@@ -79,20 +34,15 @@ function NavList({
   );
 }
 
+/** The slim rail on larger screens, and a labelled drawer where there is no pointer. */
 export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
+  const still = useReducedMotion();
   const { sidebarOpen, setSidebarOpen } = useUIStore();
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
-
-  const displayName = getUserDisplayName(user);
-  const initials = getUserInitials(user);
-
-  const handleNav = (path: string) => {
-    router.push(path);
-    setSidebarOpen(false);
-  };
+  const close = () => setSidebarOpen(false);
 
   const handleLogout = async () => {
     await signOut();
@@ -100,80 +50,63 @@ export default function Sidebar() {
     router.replace("/sign-in");
   };
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setSidebarOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [sidebarOpen, setSidebarOpen]);
+
   return (
     <>
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/40 xl:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      <Rail onSignOut={() => void handleLogout()} />
 
-      <aside
-        className={`fixed top-0 left-0 z-50 flex h-screen w-64 flex-col bg-[#0F110F] text-[#F7F5F0] transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full xl:translate-x-0"
-        }`}
-      >
-        {/* Brand Header */}
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
-          <button
-            onClick={() => handleNav("/dashboard")}
-            className="flex items-center gap-2.5 text-left"
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div key="shade" className="fixed inset-0 z-[55] bg-black/40" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+        )}
+        {sidebarOpen && (
+          <motion.div
+            key="drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="fixed inset-y-0 left-0 z-[56] flex w-[min(19rem,86vw)] flex-col bg-rail text-[#F4F0E4]"
+            initial={still ? { opacity: 0 } : { x: "-100%" }}
+            animate={still ? { opacity: 1 } : { x: 0 }}
+            exit={still ? { opacity: 0 } : { x: "-100%" }}
+            transition={settle(0.6)}
           >
-            <span className="font-serif text-[28px] italic leading-none tracking-[-0.03em] text-[#F7F5F0]">Modano</span>
-          </button>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="rounded p-1 text-[#D8DFD1] hover:bg-white/10 xl:hidden"
-            aria-label="Close sidebar"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-5">
-          <p className="mb-2 px-5 text-[12px] text-[#F7F5F0]/60">
-            Atelier
-          </p>
-          <NavList items={mainNav} pathname={pathname} onNav={handleNav} />
-
-          <p className="mb-2 mt-6 px-5 text-[12px] text-[#F7F5F0]/60">
-            Shop
-          </p>
-          <NavList items={storeNav} pathname={pathname} onNav={handleNav} />
-        </nav>
-
-        {/* Profile Footer */}
-        <div className="border-t border-white/10 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              onClick={() => handleNav("/profile")}
-              className="flex min-w-0 items-center gap-2.5 text-left hover:opacity-85"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#8E9E7F] text-[11px] font-semibold text-[#181917]">
-                {initials}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[12.5px] font-medium text-[#F7F5F0]">
-                  {displayName}
-                </p>
-                <p className="text-[10.5px] text-[#D8DFD1]/70">Profile &amp; Settings</p>
-              </div>
-            </button>
-            <button
-              onClick={() => {
-                void handleLogout();
-              }}
-              className="rounded p-1.5 text-[#D8DFD1]/70 hover:bg-white/10 hover:text-[#F7F5F0]"
-              title="Sign out"
-              aria-label="Sign out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </aside>
+            <div className="flex h-16 shrink-0 items-center justify-between pl-7 pr-3">
+              <span className="font-serif text-[28px] italic leading-none tracking-[-0.03em]">Modano</span>
+              <button type="button" autoFocus onClick={close} aria-label="Close menu" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-rail-on">
+                <X className="h-5 w-5" strokeWidth={1.5} />
+              </button>
+            </div>
+            <nav aria-label="All pages" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2">
+              <NavList items={ATELIER} pathname={pathname} onGo={close} />
+              <div className="mx-7 my-3 h-px bg-white/15" />
+              <NavList items={SHOP} pathname={pathname} onGo={close} />
+            </nav>
+            <div className="flex shrink-0 items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <Link href="/profile" onClick={close} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8E9E7F] text-[14px] font-semibold text-[#181917]">{getUserInitials(user)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px]">{getUserDisplayName(user)}</span>
+                  <span className="block text-[12.5px] text-[#D8DFD1]/80">Profile and settings</span>
+                </span>
+              </Link>
+              <button type="button" onClick={() => void handleLogout()} aria-label="Sign out" title="Sign out" className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-rail-on">
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={1.5} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

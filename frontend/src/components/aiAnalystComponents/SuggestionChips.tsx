@@ -6,7 +6,7 @@ export default function SuggestionChips({ suggestions, onSelect }: { suggestions
         <button
           key={s}
           onClick={() => onSelect(s)}
-          className="flex-shrink-0 rounded-full border border-[#8E9E7F]/40 bg-[#8E9E7F]/10 px-3 py-1.5 text-[11px] font-medium text-[#5C6B52] transition-colors hover:bg-[#8E9E7F]/20"
+          className="flex-shrink-0 rounded-full border border-sage/40 bg-sage/10 px-3 py-1.5 text-[11px] font-medium text-moss transition-colors hover:bg-sage/20"
         >
           {s}
         </button>

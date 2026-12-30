@@ -11,7 +11,7 @@ interface BrandCarouselProps {
 export default function BrandCarousel({ brands, activeBrandId, onBrandSelect }: BrandCarouselProps) {
   return (
     <div className="mb-5 min-w-0">
-      <p className="text-[10px] font-semibold text-[#6C6D68] mb-3">
+      <p className="text-[10px] font-semibold text-ink-3 mb-3">
         Curated Ateliers
       </p>
       <div className="flex flex-nowrap gap-2.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
@@ -25,22 +25,22 @@ export default function BrandCarousel({ brands, activeBrandId, onBrandSelect }: 
                 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shrink-0
                 transition-all duration-150
                 ${active
-                  ? "bg-[#181917] border-[#181917] shadow-sm"
-                  : "bg-white border-[#E2DED4] hover:border-[#8E9E7F]"
+                  ? "bg-fill border-ink shadow-sm"
+                  : "bg-surface border-line hover:border-sage"
                 }
               `}
             >
               <div className={`
                 w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0
-                ${active ? "bg-white/20 text-white" : "bg-[#ECEDE4] text-[#181917]"}
+                ${active ? "bg-white/20 text-white" : "bg-wash text-ink"}
               `}>
                 {brand.initials}
               </div>
               <div className="text-left">
-                <p className={`text-[12.5px] font-semibold leading-tight whitespace-nowrap ${active ? "text-white" : "text-[#181917]"}`}>
+                <p className={`text-[12.5px] font-semibold leading-tight whitespace-nowrap ${active ? "text-white" : "text-ink"}`}>
                   {brand.name}
                 </p>
-                <p className={`text-[10.5px] whitespace-nowrap mt-px ${active ? "text-white/70" : "text-[#6C6D68]"}`}>
+                <p className={`text-[10.5px] whitespace-nowrap mt-px ${active ? "text-white/70" : "text-ink-3"}`}>
                   {brand.tagline}
                 </p>
               </div>
@@ -48,7 +48,7 @@ export default function BrandCarousel({ brands, activeBrandId, onBrandSelect }: 
           );
         })}
       </div>
-      <div className="mt-4 h-px bg-gradient-to-r from-[#d8e8d0] via-[#e8e3dc] to-transparent" />
+      <div className="mt-4 h-px bg-gradient-to-r from-wash via-sunken to-transparent" />
     </div>
   );
 }

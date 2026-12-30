@@ -6,10 +6,10 @@ interface StatusBadgeProps {
 }
 
 const variantStyles: Record<StatusVariant, { dot: string; text: string }> = {
-  active:  { dot: "bg-[#8E9E7F]", text: "text-[#5C6B52]" },
-  pending: { dot: "bg-[#85857E]", text: "text-[#9a9a94]" },
-  warning: { dot: "bg-[#E8A84C]", text: "text-[#a87a34]" },
-  muted:   { dot: "bg-[#d0cdc8]", text: "text-[#85857E]" },
+  active:  { dot: "bg-sage", text: "text-moss" },
+  pending: { dot: "bg-[#85857E]", text: "text-ink-3" },
+  warning: { dot: "bg-[#E8A84C]", text: "text-notice" },
+  muted:   { dot: "bg-[#d0cdc8]", text: "text-ink-3" },
 };
 
 export default function StatusBadge({ label, variant = "active" }: StatusBadgeProps) {

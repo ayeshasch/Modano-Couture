@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Bookmark, Leaf, Wallet } from "lucide-react";
 import ActivityFeed, { type ActivityEntry } from "@/components/dashboardComponents/ActivityFeed";
+import InfoStrip from "@/components/dashboardComponents/InfoStrip";
 import PalettePanel from "@/components/dashboardComponents/PalettePanel";
 import StudioHero from "@/components/dashboardComponents/StudioHero";
+import Welcome from "@/components/dashboardComponents/Welcome";
+import Hanger from "@/components/layout/Hanger";
 import StorefrontList from "@/components/dashboardComponents/StorefrontList";
 import { formatPkr, getWallet, listOrders } from "@/lib/commerceApi";
 import { listDesigns } from "@/lib/designApi";
@@ -66,67 +70,38 @@ export default function DashboardHome() {
     };
   }, []);
 
+  const ready = !loading && !error;
+  const facts = [
+    { label: "Wardrobe", icon: Hanger, value: ready ? String(garmentCount) : "—" },
+    { label: "Saved Designs", icon: Bookmark, value: ready ? String(designCount) : "—" },
+    { label: "Colour Season", icon: Leaf, value: ready ? (palette?.season ?? "Not set") : "—" },
+    { label: "Wallet Credit", icon: Wallet, value: ready ? formatPkr(walletBalance) : "—" },
+  ];
+
   return (
-    <>
-    <StudioHero name={firstName} />
-    <div className="mx-auto max-w-6xl space-y-6 px-5 py-7 sm:px-9 sm:py-9">
+    <div className="mx-auto max-w-[1560px] px-4 pb-16 pt-3 sm:px-6 md:px-8 md:pt-4 lg:pl-12 lg:pr-8">
+      <Welcome name={firstName} />
+      <div className="mt-[clamp(1.25rem,3.4svh,2rem)]">
+        <StudioHero />
+      </div>
+
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12.5px] text-red-700">
+        <p role="alert" className="mt-4 rounded-xl border border-danger-line bg-danger-wash px-4 py-3 text-[14px] text-danger">
           {error} Refresh the page to try again.
         </p>
       )}
 
-      {/* Crisp Porcelain Summary Strip */}
-      <section className="grid grid-cols-2 divide-x divide-[#E2DED4] rounded-2xl border border-[#E2DED4] bg-white/95 shadow-[0_4px_20px_rgba(30,30,30,0.04)] sm:grid-cols-4">
-        <div className="p-5">
-          <p className="text-[11px] font-semibold text-[#5F605B]">
-            Wardrobe
-          </p>
-          <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#181917]">
-            {loading || error ? "—" : garmentCount}
-          </p>
-        </div>
-        <div className="p-5">
-          <p className="text-[11px] font-semibold text-[#5F605B]">
-            Saved Designs
-          </p>
-          <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#181917]">
-            {loading || error ? "—" : designCount}
-          </p>
-        </div>
-        <div className="p-5">
-          <p className="text-[11px] font-semibold text-[#5F605B]">
-            Colour Season
-          </p>
-          <p className="mt-1.5 font-serif text-[22px] font-semibold text-[#181917]">
-            {loading || error ? "—" : (palette?.season ?? "Not set")}
-          </p>
-        </div>
-        <div className="p-5">
-          <p className="text-[11px] font-semibold text-[#5F605B]">
-            Wallet Credit
-          </p>
-          <p className="mt-1.5 font-serif text-[28px] font-semibold text-[#181917]">
-            {loading || error ? "—" : formatPkr(walletBalance)}
-          </p>
-        </div>
-      </section>
-
-      {/* Elevated Porcelain Content Panels */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="rounded-2xl border border-[#E2DED4] bg-white/95 p-6 shadow-[0_4px_20px_rgba(30,30,30,0.04)]">
-          <ActivityFeed items={activity} loading={loading} />
-        </div>
-        <div className="rounded-2xl border border-[#E2DED4] bg-white/95 p-6 shadow-[0_4px_20px_rgba(30,30,30,0.04)]">
-          <PalettePanel palette={palette} loading={loading} />
-        </div>
+      <div className="mt-4">
+        <InfoStrip facts={facts} />
       </div>
 
-      {/* Destinations */}
-      <div className="rounded-2xl border border-[#E2DED4] bg-white/95 p-6 shadow-[0_4px_20px_rgba(30,30,30,0.04)]">
+      <div className="mt-12 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-[1.4fr_1fr]">
+        <ActivityFeed items={activity} loading={loading} />
+        <PalettePanel palette={palette} loading={loading} />
+      </div>
+      <div className="mt-12">
         <StorefrontList />
       </div>
     </div>
-    </>
   );
 }

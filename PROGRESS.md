@@ -8,6 +8,14 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Greeting, dashboard and slim menu (branch `quiet-luxury`, 2026-12-30)
+- Built from two pictures Ayesha approved as references. Replaces the 3 second greeting and film hero. Version before it: tag `demo-safe-2026-12-30-evening`.
+- Greeting (`components/arrival`): starts only from a successful sign-in or sign-up form (`arrival.store.ts`, in memory), uses that person's first name, then its words fly onto the dashboard heading (`Welcome.tsx`) while the ground draws back into the menu. A click, Escape, Enter or space shortens it. Reduced motion gets a plain fade.
+- Side menu (`layout/Rail.tsx`): icons only from 768 px; the pointed or focused item extends over the page and nothing moves. Phones, and touch screens through the menu button, use the labelled drawer in `SideBar.tsx`. Pages are listed once, in `layout/nav.ts`.
+- Colours are tokens in `globals.css` (`ink`, `surface`, `line`, `fill`...). Do not write fixed colours in signed-in screens: dark mode depends on the tokens. The switch is in the account menu, light is the default. Front page and sign-in keep their own look.
+- Movement timings are shared in `lib/motion.ts`.
+- Checked: 22 browser tests pass on a finished build (server code unchanged, its tests not rerun); dashboard viewed at 1440, 1280x600, 820 and 390 wide, all 12 other screens at 1366 wide in both themes. Not tried on a real phone or tablet.
+
 ## Closing and reopening the demo (2026-12-30)
 - Pressing Ctrl+C could cut off the saving step and leave an old copy running hidden, so reopening showed the old version. Saving and stopping now run in a separate hidden step (`run-demo.ps1 -Finish`), and a start tidies up any copy left by a closed window, saving its data first.
 - One of my starts failed while adding the demo pieces; its log was overwritten, so the cause is not proven. The start now waits until the database reports ready, tries that step up to 3 times, and keeps `seed-failed-N.log`.

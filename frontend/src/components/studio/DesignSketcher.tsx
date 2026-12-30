@@ -57,9 +57,9 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
   }
 
   return (
-    <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+    <section className="rounded-2xl border border-line bg-surface p-5">
       <h2 className="font-serif text-[19px] font-medium">Sketch an idea</h2>
-      <p className="mb-3 mt-0.5 text-[12px] text-[#5F605B]">Name a garment, colour, fabric and fit. The sketch is drawn from templates, not AI.</p>
+      <p className="mb-3 mt-0.5 text-[12px] text-ink-2">Name a garment, colour, fabric and fit. The sketch is drawn from templates, not AI.</p>
       <form
         onSubmit={(event) => {
           void draw(event);
@@ -72,33 +72,33 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
           aria-label="Describe your design"
           placeholder="Relaxed olive linen kurta"
           maxLength={400}
-          className="flex-1 rounded-xl border border-[#E2DED4] px-3.5 py-2.5 text-[13px] outline-none focus:border-[#5C6B52]"
+          className="flex-1 rounded-xl border border-line px-3.5 py-2.5 text-[13px] outline-none focus:border-moss"
         />
         <button
           type="submit"
           disabled={busy !== ""}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#181917] px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-[#2F312C] disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-fill px-5 py-2.5 text-[12.5px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
         >
           {busy === "sketch" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PencilLine className="h-3.5 w-3.5" />}
           Sketch it
         </button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-[12px] text-red-600">
+        <p role="alert" className="mt-2 text-[12px] text-danger">
           {error}
         </p>
       )}
       {sketch && (
         <div className="mt-4 flex flex-col gap-4 sm:flex-row">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sketch.image_data_url} alt={`Sketch of ${sketch.title}`} className="h-64 w-full rounded-xl bg-[#F1EEE6] object-contain sm:w-52" />
-          <div className="flex-1 text-[12.5px] text-[#4a4a42]">
-            <p className="text-[15px] font-semibold text-[#181917]">{sketch.title}</p>
+          <img src={sketch.image_data_url} alt={`Sketch of ${sketch.title}`} className="h-64 w-full rounded-xl bg-paper object-contain sm:w-52" />
+          <div className="flex-1 text-[12.5px] text-ink">
+            <p className="text-[15px] font-semibold text-ink">{sketch.title}</p>
             <p className="mt-1">{[sketch.category, sketch.fabric, sketch.fit].filter(Boolean).join(" · ")}</p>
             <p className="mt-2 flex flex-wrap gap-2">
               {sketch.colours.map((colour) => (
                 <span key={colour.hex} className="inline-flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ background: colour.hex }} />
+                  <span className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: colour.hex }} />
                   {colour.name}
                 </span>
               ))}
@@ -109,7 +109,7 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
                 void save();
               }}
               disabled={busy !== "" || saved}
-              className="mt-4 rounded-xl border border-[#8E9E7F] px-4 py-2 text-[12.5px] font-semibold text-[#181917] hover:bg-[#ECEDE4] disabled:opacity-60"
+              className="mt-4 rounded-xl border border-sage px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-wash disabled:opacity-60"
             >
               {saved ? "Saved to your designs" : busy === "save" ? "Saving…" : "Save this design"}
             </button>

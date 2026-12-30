@@ -61,7 +61,7 @@ export default function AddToCart({
 
   if (soldOut) {
     return (
-      <p className="rounded-lg bg-[#F1EFE8] py-2 text-center text-[12px] font-semibold text-[#5F605B]">
+      <p className="rounded-lg bg-sunken py-2 text-center text-[12px] font-semibold text-ink-2">
         Sold out
       </p>
     );
@@ -82,8 +82,8 @@ export default function AddToCart({
               }}
               className={`min-w-8 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
                 size === option
-                  ? "border-[#181917] bg-[#181917] text-white"
-                  : "border-[#E0DBD3] bg-white text-[#4a4a42] hover:border-[#8E9E7F]"
+                  ? "border-ink bg-fill text-white"
+                  : "border-line bg-surface text-ink hover:border-sage"
               }`}
             >
               {option}
@@ -95,16 +95,16 @@ export default function AddToCart({
               void findSize();
             }}
             disabled={checking}
-            className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-[#5C6B52] hover:text-[#181917]"
+            className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-moss hover:text-ink"
           >
             {checking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ruler className="h-3 w-3" />}
             My size
           </button>
         </div>
       )}
-      {note && <p className="text-[11px] leading-snug text-[#5F605B]">{note}</p>}
+      {note && <p className="text-[11px] leading-snug text-ink-2">{note}</p>}
       {error && (
-        <p role="alert" className="text-[11px] text-red-600">
+        <p role="alert" className="text-[11px] text-danger">
           {error}
         </p>
       )}
@@ -115,7 +115,7 @@ export default function AddToCart({
         }}
         disabled={state === "adding"}
         className={`inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-semibold transition-colors ${
-          state === "added" ? "bg-[#ECEDE4] text-[#5C6B52]" : "bg-[#181917] text-white hover:bg-[#2F312C]"
+          state === "added" ? "bg-wash text-moss" : "bg-fill text-white hover:bg-fill-hover"
         }`}
       >
         {state === "adding" ? (

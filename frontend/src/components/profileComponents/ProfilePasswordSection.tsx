@@ -56,33 +56,33 @@ export default function ProfilePasswordSection() {
   }
 
   const fieldCls = (err?: boolean) =>
-    `w-full px-3.5 py-2.5 rounded-xl border bg-[#F7F5F0] text-[13px] text-[#181917] outline-none transition-colors focus:border-[#181917] ${err ? "border-red-300" : "border-[#E2DED4]"}`;
+    `w-full px-3.5 py-2.5 rounded-xl border bg-canvas text-[13px] text-ink outline-none transition-colors focus:border-ink ${err ? "border-danger-line" : "border-line"}`;
 
   return (
     <div className="space-y-3">
       <div>
-        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Current Password</label>
+        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Current Password</label>
         <input type="password" value={current} placeholder="••••••••" onChange={(e) => setCurrent(e.target.value)} className={fieldCls()} autoComplete="current-password" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">New Password</label>
+          <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">New Password</label>
           <input type="password" value={next} placeholder="••••••••" onChange={(e) => setNext(e.target.value)} className={fieldCls()} autoComplete="new-password" />
         </div>
         <div>
-          <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Confirm Password</label>
+          <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Confirm Password</label>
           <input type="password" value={confirm} placeholder="••••••••" onChange={(e) => setConfirm(e.target.value)} className={fieldCls(status === "error")} autoComplete="new-password" />
         </div>
       </div>
-      {status === "error" && <p className="text-[11px] text-red-500">{error || "Passwords don't match — check and retry."}</p>}
+      {status === "error" && <p className="text-[11px] text-danger">{error || "Passwords don't match — check and retry."}</p>}
       <button
         type="button"
         onClick={() => { void handleUpdate(); }}
         disabled={status === "saving"}
         className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60
-          ${status === "saved" ? "bg-[#181917] text-white"
-            : status === "error" ? "bg-red-50 border border-red-200 text-red-500"
-            : "bg-[#181917] text-white hover:bg-[#181917]"}`}
+          ${status === "saved" ? "bg-fill text-white"
+            : status === "error" ? "bg-danger-wash border border-danger-line text-danger"
+            : "bg-fill text-white hover:bg-fill"}`}
       >
         {status === "saved" ? "Updated" : status === "saving" ? "Updating…" : status === "error" ? "Check passwords" : "Update password"}
       </button>

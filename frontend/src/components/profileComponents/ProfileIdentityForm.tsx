@@ -76,17 +76,17 @@ export default function ProfileIdentityForm({
   }
 
   const fieldCls =
-    "w-full px-3.5 py-2.5 rounded-xl border border-[#E2DED4] bg-[#F7F5F0] text-[13px] text-[#181917] outline-none transition-colors focus:border-[#181917] disabled:opacity-70";
+    "w-full px-3.5 py-2.5 rounded-xl border border-line bg-canvas text-[13px] text-ink outline-none transition-colors focus:border-ink disabled:opacity-70";
 
   return (
     <div className="space-y-3">
       {profileError && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11.5px] text-amber-800">
+        <div className="rounded-xl border border-notice-line bg-notice-wash px-3.5 py-2.5 text-[11.5px] text-notice">
           {profileError} You can still view your account name, but saving is disabled until the profile loads.
         </div>
       )}
       <div>
-        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Full Name</label>
+        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Full Name</label>
         <input
           type="text"
           value={name}
@@ -97,17 +97,17 @@ export default function ProfileIdentityForm({
         />
       </div>
       <div>
-        <label className="block text-[10px] font-semibold text-[#6C6D68] mb-1.5">Email Address</label>
+        <label className="block text-[10px] font-semibold text-ink-3 mb-1.5">Email Address</label>
         <input type="email" value={defaultEmail} readOnly className={fieldCls} />
-        <p className="mt-1 text-[10.5px] text-[#6C6D68]">Email is managed by your sign-in account.</p>
+        <p className="mt-1 text-[10.5px] text-ink-3">Email is managed by your sign-in account.</p>
       </div>
-      {error && <p className="text-[11px] text-red-500">{error}</p>}
+      {error && <p className="text-[11px] text-danger">{error}</p>}
       <button
         type="button"
         onClick={() => { void handleSave(); }}
         disabled={status === "saving" || !profile}
         className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed
-          ${status === "saved" ? "bg-[#181917] text-white" : "bg-[#181917] text-white hover:bg-[#181917]"}`}
+          ${status === "saved" ? "bg-fill text-white" : "bg-fill text-white hover:bg-fill"}`}
       >
         {status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Save changes"}
       </button>

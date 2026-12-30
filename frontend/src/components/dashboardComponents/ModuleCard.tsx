@@ -18,15 +18,15 @@ export default function ModuleCard({ iconBg, iconColor, title, description, tags
     <button
       onClick={onClick}
       className="
-        group relative w-full text-left bg-white rounded-[20px]
-        border border-black/[0.06] p-5 flex flex-col overflow-hidden cursor-pointer
+        group relative w-full text-left bg-surface rounded-[20px]
+        border border-line/[0.06] p-5 flex flex-col overflow-hidden cursor-pointer
         transition-all duration-200 ease-out
-        hover:-translate-y-[2px] hover:border-[#8E9E7F]/30
+        hover:-translate-y-[2px] hover:border-sage/30
         hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8E9E7F]
       "
     >
-      <span className="absolute top-0 left-0 right-0 h-[2px] bg-[#8E9E7F] opacity-0 group-hover:opacity-100 transition-opacity duration-200" aria-hidden="true" />
+      <span className="absolute top-0 left-0 right-0 h-[2px] bg-sage opacity-0 group-hover:opacity-100 transition-opacity duration-200" aria-hidden="true" />
 
       <div className="flex items-start justify-between mb-3.5">
         <div className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0" style={{ background: iconBg }}>
@@ -35,16 +35,16 @@ export default function ModuleCard({ iconBg, iconColor, title, description, tags
         <StatusBadge label={status.label} variant={status.variant} />
       </div>
 
-      <h3 className="text-[14px] font-bold text-[#181917] leading-snug tracking-[-0.01em] mb-1.5">{title}</h3>
-      <p className="text-[11.5px] text-[#8C8880] leading-[1.65] mb-3.5 flex-1">{description}</p>
+      <h3 className="text-[14px] font-bold text-ink leading-snug tracking-[-0.01em] mb-1.5">{title}</h3>
+      <p className="text-[11.5px] text-ink-3 leading-[1.65] mb-3.5 flex-1">{description}</p>
       <div className="flex flex-wrap gap-1.5 mb-3.5">
         {tags.map((tag) => <MetaTag key={tag} label={tag} />)}
       </div>
-      <div className="flex items-center justify-between pt-3 border-t border-black/[0.05]">
-        <span className="text-[9px] font-bold tracking-[0.13em] uppercase text-[#4A4A47] group-hover:text-[#5A7245] transition-colors duration-200">
+      <div className="flex items-center justify-between pt-3 border-t border-line/[0.05]">
+        <span className="text-[9px] font-bold tracking-[0.13em] uppercase text-ink group-hover:text-moss transition-colors duration-200">
           {ctaLabel}
         </span>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#CCC] group-hover:text-[#8E9E7F] group-hover:translate-x-[2px] group-hover:-translate-y-[2px] transition-all duration-200" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-3 group-hover:text-moss group-hover:translate-x-[2px] group-hover:-translate-y-[2px] transition-all duration-200" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
       </div>
     </button>
   );

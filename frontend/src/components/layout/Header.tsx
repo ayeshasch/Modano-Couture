@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { LogOut, User2, ChevronDown, Menu, ShoppingCart } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { LogOut, User2, ChevronDown, Menu, Moon, ShoppingCart } from "lucide-react";
+import { settle } from "@/lib/motion";
+import { useThemeStore } from "@/store/theme.store";
 import { usePathname, useRouter } from "next/navigation";
 import { useUIStore } from "@/store/sidebar.store";
 import { getUserDisplayName, getUserInitials, useAuthStore } from "@/store/auth.store";
@@ -26,6 +29,8 @@ export default function Header() {
     const pathname = usePathname();
     const router = useRouter();
     const { toggleSidebar } = useUIStore();
+    const theme = useThemeStore((state) => state.theme);
+    const toggleTheme = useThemeStore((state) => state.toggle);
     const user = useAuthStore((state) => state.user);
     const signOut = useAuthStore((state) => state.signOut);
     const fullName = getUserDisplayName(user);
@@ -67,77 +72,103 @@ export default function Header() {
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
-    return (
-        <header className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-stone-200 bg-white px-5">
+    // The header is part of the page until something slides under it.
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, []);
 
-            {/* Left */}
-            <div className="flex items-center gap-2 text-sm">
+    return (
+        <header className={`sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-canvas pl-3 pr-3 transition-colors duration-300 sm:pr-6 md:pl-8 lg:pl-12 lg:pr-8 ${scrolled ? "border-line" : "border-transparent"}`}>
+            <div className="flex items-center gap-1">
                 <button
+                    type="button"
                     onClick={toggleSidebar}
-                    className="mr-1 flex h-8 w-8 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-800 xl:hidden"
+                    aria-label="Open menu"
+                    className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-2 hover:bg-sunken hover:text-ink md:hidden [@media(hover:none)]:flex"
                 >
-                    <Menu size={16} />
+                    <Menu size={20} strokeWidth={1.5} />
                 </button>
-                                <span className="font-medium text-stone-800">{pageTitle}</span>
+                <span className="text-[16px] text-ink">{pageTitle}</span>
             </div>
 
-            {/* Right */}
-            <div className="flex items-center gap-1">
-
+            <div className="flex items-center gap-2">
                 <Link
                     href="/cart"
                     aria-label={count > 0 ? `Cart, ${count} items` : "Cart"}
-                    className="relative flex h-9 w-9 items-center justify-center rounded-lg text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900"
+                    className="relative flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-sunken"
                 >
-                    <ShoppingCart size={17} />
+                    <ShoppingCart size={22} strokeWidth={1.5} />
                     {count > 0 && (
-                        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#181917] px-1 text-[10px] font-semibold text-white">
+                        <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-fill px-1 text-[11px] font-semibold text-white">
                             {count}
                         </span>
                     )}
                 </Link>
 
-                <div className="mx-1 h-4 w-px bg-stone-200" />
+                <div className="mx-1 h-7 w-px bg-line sm:mx-2" />
 
-                {/* User menu */}
                 <div className="relative" ref={userRef}>
                     <button
+                        type="button"
                         onClick={() => { setShowUser((p) => !p); }}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-stone-100"
+                        aria-expanded={showUser}
+                        aria-label={`Account: ${fullName}`}
+                        className="flex min-h-11 items-center gap-3 rounded-lg px-1.5 transition-colors hover:bg-sunken"
                     >
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-stone-800 text-[10px] font-semibold text-white">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-fill text-[14px] font-medium text-white">
                             {getUserInitials(user)}
-                        </div>
-                        <div className="hidden text-left sm:block">
-                            <p className="text-[13px] font-medium leading-none text-stone-800">{fullName}</p>
-                        </div>
-                        <ChevronDown size={12} className="text-stone-400" />
+                        </span>
+                        <span className="hidden max-w-[14rem] truncate text-[16px] text-ink sm:block">{fullName}</span>
+                        <ChevronDown size={16} strokeWidth={1.5} className={`text-ink-2 transition-transform duration-300 ${showUser ? "rotate-180" : ""}`} />
                     </button>
 
+                    <AnimatePresence>
                     {showUser && (
-                        <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-lg shadow-stone-100">
-                            <div className="px-2 py-2 text-[11px] text-stone-400">{email}</div>
-                            <div className="my-1 h-px bg-stone-100" />
+                        <motion.div
+                            initial={{ opacity: 0, y: -6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }}
+                            transition={settle(0.35)}
+                            className="absolute right-0 mt-2 w-60 rounded-xl border border-line bg-surface p-1.5 shadow-[0_12px_28px_-18px_rgba(15,17,10,0.5)]"
+                        >
+                            <p className="truncate px-3 pb-2 pt-2 text-[13px] text-ink-3">{email}</p>
                             <Link
                                 href="/profile"
-                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-stone-700 hover:bg-stone-100"
+                                onClick={() => setShowUser(false)}
+                                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] text-ink hover:bg-sunken"
                             >
-                                <User2 size={13} className="text-stone-400" />
+                                <User2 size={17} strokeWidth={1.5} className="text-ink-3" />
                                 View profile
                             </Link>
-
-                            <div className="my-1 h-px bg-stone-100" />
-
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={theme === "dark"}
+                                onClick={toggleTheme}
+                                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] text-ink hover:bg-sunken"
+                            >
+                                <Moon size={17} strokeWidth={1.5} className="text-ink-3" />
+                                Dark mode
+                                <span className={`ml-auto flex h-5 w-9 items-center rounded-full px-0.5 transition-colors ${theme === "dark" ? "bg-sage" : "bg-line"}`}>
+                                    <span className={`h-4 w-4 rounded-full bg-white transition-transform duration-300 ${theme === "dark" ? "translate-x-4" : ""}`} />
+                                </span>
+                            </button>
+                            <div className="mx-3 my-1 h-px bg-line" />
                             <button
                                 type="button"
                                 onClick={() => { void handleLogout(); }}
-                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-red-500 hover:bg-red-50"
+                                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[15px] text-danger hover:bg-danger-wash"
                             >
-                                <LogOut size={13} />
+                                <LogOut size={17} strokeWidth={1.5} />
                                 Log out
                             </button>
-                        </div>
+                        </motion.div>
                     )}
+                    </AnimatePresence>
                 </div>
             </div>
         </header>

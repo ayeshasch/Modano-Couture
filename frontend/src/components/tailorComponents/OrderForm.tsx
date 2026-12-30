@@ -19,7 +19,7 @@ interface OrderFormProps {
 export default function OrderForm({ fabric, onFabricChange, occasion, onOccasionChange, details, onDetailsChange, metrics }: OrderFormProps) {
   return (
     <div className="space-y-4">
-      <p className="text-[10px] font-semibold text-[#6C6D68]">Your request</p>
+      <p className="text-[10px] font-semibold text-ink-3">Your request</p>
 
       {/* Dropdowns */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -28,16 +28,16 @@ export default function OrderForm({ fabric, onFabricChange, occasion, onOccasion
           { label: "Occasion", value: occasion, onChange: onOccasionChange, options: OCCASIONS },
         ].map(({ label, value, onChange, options }) => (
           <div key={label} className="space-y-1.5">
-            <p className="text-[10px] font-semibold text-[#6C6D68]">{label}</p>
+            <p className="text-[10px] font-semibold text-ink-3">{label}</p>
             <div className="relative">
               <select
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="w-full appearance-none bg-[#F7F5F0] border border-[#E2DED4] rounded-xl px-4 py-2.5 text-[13px] text-[#181917] font-medium outline-none cursor-pointer hover:border-[#8E9E7F] focus:border-[#181917] transition-colors"
+                className="w-full appearance-none bg-canvas border border-line rounded-xl px-4 py-2.5 text-[13px] text-ink font-medium outline-none cursor-pointer hover:border-sage focus:border-ink transition-colors"
               >
                 {options.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6C6D68] pointer-events-none"><ChevronIcon /></span>
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"><ChevronIcon /></span>
             </div>
           </div>
         ))}
@@ -46,8 +46,8 @@ export default function OrderForm({ fabric, onFabricChange, occasion, onOccasion
       {/* Textarea */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-[10px] font-semibold text-[#6C6D68]">What you want</p>
-          <p className="text-[9.5px] font-semibold text-[#6C6D68] bg-[#F1EEE6] px-2.5 py-1 rounded-lg whitespace-nowrap">{metrics}</p>
+          <p className="text-[10px] font-semibold text-ink-3">What you want</p>
+          <p className="text-[9.5px] font-semibold text-ink-3 bg-sunken px-2.5 py-1 rounded-lg whitespace-nowrap">{metrics}</p>
         </div>
         <textarea
           value={details}
@@ -56,7 +56,7 @@ export default function OrderForm({ fabric, onFabricChange, occasion, onOccasion
           aria-label="Describe the piece"
           maxLength={330}
           rows={4}
-          className="w-full bg-[#F7F5F0] border border-[#E2DED4] rounded-xl px-4 py-3.5 text-[13px] text-[#181917] placeholder:text-[#c0b8b0] outline-none resize-none hover:border-[#8E9E7F] focus:border-[#181917] transition-colors leading-relaxed"
+          className="w-full bg-canvas border border-line rounded-xl px-4 py-3.5 text-[13px] text-ink placeholder:text-ink-3 outline-none resize-none hover:border-sage focus:border-ink transition-colors leading-relaxed"
         />
       </div>
     </div>

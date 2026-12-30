@@ -20,20 +20,20 @@ interface ToastItemProps {
 const CONFIG = {
     success: {
         icon: CheckCircle2,
-        iconColor: "text-[#5C6B52]",
-        iconBg: "bg-[#ECEDE4]",
-        bar: "bg-[#8E9E7F]",
+        iconColor: "text-moss",
+        iconBg: "bg-wash",
+        bar: "bg-sage",
     },
     error: {
         icon: XCircle,
-        iconColor: "text-[#C0524F]",
-        iconBg: "bg-[#FBEAE9]",
+        iconColor: "text-danger",
+        iconBg: "bg-danger-wash",
         bar: "bg-[#E5847F]",
     },
     info: {
         icon: AlertCircle,
-        iconColor: "text-[#5F605B]",
-        iconBg: "bg-[#F1EFE8]",
+        iconColor: "text-ink-2",
+        iconBg: "bg-sunken",
         bar: "bg-[#B4B2A9]",
     },
 };
@@ -60,7 +60,7 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
     return (
         <div
             className={
-                "relative flex items-start gap-3 bg-white border border-[#E2DED4] rounded-2xl pl-3.5 pr-4 py-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)] min-w-[300px] max-w-[360px] overflow-hidden transition-all duration-300 ease-out " +
+                "relative flex items-start gap-3 bg-surface border border-line rounded-2xl pl-3.5 pr-4 py-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.08)] min-w-[300px] max-w-[360px] overflow-hidden transition-all duration-300 ease-out " +
                 (stage === "enter"
                     ? "opacity-0 translate-x-4 scale-95"
                     : stage === "exit"
@@ -74,17 +74,17 @@ function ToastItem({ toast, onRemove }: ToastItemProps) {
                 <Icon size={14} className={cfg.iconColor} strokeWidth={2.25} />
             </div>
 
-            <p className="text-[13px] text-[#181917] flex-1 leading-snug pt-0.5">{toast.message}</p>
+            <p className="text-[13px] text-ink flex-1 leading-snug pt-0.5">{toast.message}</p>
 
             <button
                 onClick={close}
                 aria-label="Dismiss"
-                className="text-[#B4B2A9] hover:text-[#5F605B] transition-colors mt-1 shrink-0"
+                className="text-ink-3 hover:text-ink-2 transition-colors mt-1 shrink-0"
             >
                 <X size={13} />
             </button>
 
-            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#F1EFE8] overflow-hidden">
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-sunken overflow-hidden">
                 <div
                     className={"h-full " + cfg.bar}
                     style={{

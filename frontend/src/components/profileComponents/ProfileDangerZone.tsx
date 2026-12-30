@@ -35,15 +35,15 @@ export default function ProfileDangerZone() {
   return (
     <section
       aria-labelledby="danger-zone-title"
-      className="mt-5 rounded-xl border border-red-200 bg-red-50/50 p-4"
+      className="mt-5 rounded-xl border border-danger-line bg-danger-wash/50 p-4"
     >
       <p
         id="danger-zone-title"
-        className="text-[10px] font-semibold text-red-500"
+        className="text-[10px] font-semibold text-danger"
       >
         Danger zone
       </p>
-      <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5F605B]">
+      <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-2">
         Permanently delete your account, style profile, uploaded photos, garment images, seller product listings, thrift listings and photo metadata.
         Legally required financial records, once ledger features ship, are retained only in
         anonymised form. This cannot be undone.
@@ -54,13 +54,13 @@ export default function ProfileDangerZone() {
           type="button"
           onClick={() => setConfirming(true)}
           disabled={busy}
-          className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-2 text-[11px] font-bold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-60"
+          className="mt-3 rounded-xl border border-danger-line bg-surface px-4 py-2 text-[11px] font-bold text-danger transition-colors hover:bg-danger-wash disabled:opacity-60"
         >
           Delete account
         </button>
       ) : (
-        <div className="mt-3 rounded-xl border border-red-200 bg-white p-3.5">
-          <p className="text-[11.5px] font-semibold text-[#181917]">
+        <div className="mt-3 rounded-xl border border-danger-line bg-surface p-3.5">
+          <p className="text-[11.5px] font-semibold text-ink">
             Delete your account and all stored photos permanently?
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -68,7 +68,7 @@ export default function ProfileDangerZone() {
               type="button"
               onClick={() => setConfirming(false)}
               disabled={busy}
-              className="rounded-xl border border-[#E2DED4] bg-white px-4 py-2 text-[11px] font-bold text-[#5F605B] transition-colors hover:bg-[#F7F5F0] disabled:opacity-60"
+              className="rounded-xl border border-line bg-surface px-4 py-2 text-[11px] font-bold text-ink-2 transition-colors hover:bg-canvas disabled:opacity-60"
             >
               Cancel
             </button>
@@ -85,7 +85,7 @@ export default function ProfileDangerZone() {
       )}
 
       {error && (
-        <p role="alert" className="mt-2.5 text-[11px] text-red-600">
+        <p role="alert" className="mt-2.5 text-[11px] text-danger">
           {error}
         </p>
       )}

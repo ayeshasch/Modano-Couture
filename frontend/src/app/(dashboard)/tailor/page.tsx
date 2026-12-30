@@ -94,12 +94,12 @@ export default function TailorPage() {
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-7 pb-16 sm:px-8">
       <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">Bespoke tailor</h1>
-        <p className="mt-1 text-[13px] text-[#5F605B]">
+        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Bespoke tailor</h1>
+        <p className="mt-1 text-[13px] text-ink-2">
           Describe a piece and save the request with your measurements. The tailors shown are sample profiles.
         </p>
       </header>
-      <section className="space-y-6 rounded-2xl border border-[#E2DED4] bg-white p-5 md:p-7">
+      <section className="space-y-6 rounded-2xl border border-line bg-surface p-5 md:p-7">
         <TailorSelector tailors={TAILORS} selectedId={tailorId} onSelect={setTailorId} />
         <OrderForm
           fabric={fabric}
@@ -111,20 +111,20 @@ export default function TailorPage() {
           metrics={body ? `${body} cm` : "No measurements saved"}
         />
         {!loading && !body && (
-          <p className="text-[12px] text-[#5F605B]">
-            <Link href="/avatar" className="font-semibold text-[#181917] underline">
+          <p className="text-[12px] text-ink-2">
+            <Link href="/avatar" className="font-semibold text-ink underline">
               Add your measurements
             </Link>{" "}
             so the tailor has them.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-[12.5px] text-red-600">
+          <p role="alert" className="text-[12.5px] text-danger">
             {error}
           </p>
         )}
         {sent && (
-          <p role="status" className="text-[12.5px] font-medium text-[#5C6B52]">
+          <p role="status" className="text-[12.5px] font-medium text-moss">
             Request saved. You can see it below.
           </p>
         )}
@@ -140,24 +140,24 @@ export default function TailorPage() {
         />
       </section>
 
-      <section className="mt-5 rounded-2xl border border-[#E2DED4] bg-white p-5 md:p-7">
+      <section className="mt-5 rounded-2xl border border-line bg-surface p-5 md:p-7">
         <h2 className="mb-3 text-[15px] font-semibold">Your requests</h2>
         {loading ? (
-          <p className="text-[12.5px] text-[#5F605B]">Loading your requests…</p>
+          <p className="text-[12.5px] text-ink-2">Loading your requests…</p>
         ) : requests.length === 0 ? (
-          <p className="text-[12.5px] text-[#5F605B]">None yet.</p>
+          <p className="text-[12.5px] text-ink-2">None yet.</p>
         ) : (
-          <ul className="divide-y divide-[#F0ECE4]">
+          <ul className="divide-y divide-line">
             {requests.map((item) => (
               <li key={item.id} className="flex gap-3 py-3.5">
-                <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-[#5C6B52]" />
+                <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-semibold">{item.garment_type}</p>
-                  <p className="text-[12px] text-[#5F605B]">{item.measurements_note}</p>
+                  <p className="text-[12px] text-ink-2">{item.measurements_note}</p>
                 </div>
                 <div className="shrink-0 text-right text-[12px]">
                   <p className="font-semibold">PKR {item.budget_pkr.toLocaleString("en-PK")}</p>
-                  <p className="capitalize text-[#5F605B]">{item.status}</p>
+                  <p className="capitalize text-ink-2">{item.status}</p>
                 </div>
               </li>
             ))}

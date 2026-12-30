@@ -181,13 +181,13 @@ export default function ColorSeasonPage() {
 
   if (!palette || !settings || !profile) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-[#5F605B] sm:px-8">
+      <main className="mx-auto max-w-6xl px-4 py-16 text-[13px] text-ink-2 sm:px-8">
         {loading ? (
           <p className="flex items-center gap-2.5">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading your colours…
           </p>
         ) : (
-          <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700">
+          <div role="alert" className="rounded-2xl border border-danger-line bg-danger-wash p-6 text-danger">
             <p>{error}</p>
             <button
               type="button"
@@ -195,7 +195,7 @@ export default function ColorSeasonPage() {
                 setLoading(true);
                 setReloadKey((key) => key + 1);
               }}
-              className="mt-3 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-[12px] font-semibold"
+              className="mt-3 rounded-lg border border-danger-line bg-surface px-3.5 py-2 text-[12px] font-semibold"
             >
               Try again
             </button>
@@ -206,13 +206,13 @@ export default function ColorSeasonPage() {
   }
 
   const field =
-    "w-full rounded-lg border border-[#E2DED4] bg-white px-3 py-2 text-[13px] text-[#181917] outline-none focus:border-[#5C6B52]";
+    "w-full rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-moss";
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-7 pb-16 sm:px-8">
       <header className="mb-6">
-        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-[#181917]">Colour palette</h1>
-        <p className="mt-1 text-[13px] text-[#5F605B]">
+        <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-ink">Colour palette</h1>
+        <p className="mt-1 text-[13px] text-ink-2">
           Read your colours from a photo, or set them yourself. Photo readings depend on the light, so adjust them if
           they look off.
         </p>
@@ -245,7 +245,7 @@ export default function ColorSeasonPage() {
           }}
         />
         <div className="space-y-4">
-          <section className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+          <section className="rounded-2xl border border-line bg-surface p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[16px] font-bold">Fine-tune</h2>
               <div className="flex gap-2">
@@ -256,7 +256,7 @@ export default function ColorSeasonPage() {
                     void store(resetPalette, "Back to the starting palette.");
                   }}
                   disabled={saving || busy}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DED4] px-3 py-2 text-[12px] font-semibold text-[#5F605B] hover:bg-[#F7F5F0] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-[12px] font-semibold text-ink-2 hover:bg-canvas disabled:opacity-60"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Reset
                 </button>
@@ -266,14 +266,14 @@ export default function ColorSeasonPage() {
                     void store(() => savePalette(settings), "Saved. The shop and stylist will use these colours.");
                   }}
                   disabled={saving || busy}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#181917] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2F312C] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-fill px-4 py-2 text-[12px] font-semibold text-white hover:bg-fill-hover disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save
                 </button>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <label className="text-[12px] font-medium text-[#5F605B]">
+              <label className="text-[12px] font-medium text-ink-2">
                 Undertone
                 <select
                   value={settings.undertone}
@@ -286,7 +286,7 @@ export default function ColorSeasonPage() {
                   <option value="uncertain">Not sure</option>
                 </select>
               </label>
-              <label className="text-[12px] font-medium text-[#5F605B]">
+              <label className="text-[12px] font-medium text-ink-2">
                 Skin lightness ({settings.lightness})
                 <input
                   type="range"
@@ -294,10 +294,10 @@ export default function ColorSeasonPage() {
                   max={100}
                   value={settings.lightness}
                   onChange={(e) => change({ ...settings, source: "manual", lightness: Number(e.target.value) })}
-                  className="mt-3 w-full accent-[#181917]"
+                  className="mt-3 w-full accent-fill"
                 />
               </label>
-              <label className="text-[12px] font-medium text-[#5F605B]">
+              <label className="text-[12px] font-medium text-ink-2">
                 Contrast
                 <select
                   value={settings.contrast}
@@ -310,7 +310,7 @@ export default function ColorSeasonPage() {
                 </select>
               </label>
             </div>
-            <p role="status" className={`mt-3 text-[12px] ${error ? "text-red-600" : "text-[#5C6B52]"}`}>
+            <p role="status" className={`mt-3 text-[12px] ${error ? "text-danger" : "text-moss"}`}>
               {error || status || (dirty ? "Not saved yet." : "")}
             </p>
           </section>

@@ -9,14 +9,14 @@ interface StorefrontHeadingProps {
 export default function StorefrontHeading({ eyebrow, title, subtitle }: StorefrontHeadingProps) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[10px] font-semibold text-[#6C6D68]">
+      <p className="text-[10px] font-semibold text-ink-3">
         {eyebrow}
       </p>
-      <h1 className="font-serif text-[34px] font-medium text-[#181917] tracking-[-0.02em] leading-tight">
+      <h1 className="font-serif text-[34px] font-medium text-ink tracking-[-0.02em] leading-tight">
         {title}
       </h1>
       {subtitle && (
-        <p className="text-[12px] text-[#6C6D68] leading-relaxed max-w-lg">
+        <p className="text-[12px] text-ink-3 leading-relaxed max-w-lg">
           {subtitle}
         </p>
       )}

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MessageCircle, Palette, ShoppingBag, WandSparkles } from "lucide-react";
+import { LayoutGrid, Palette, ShoppingBag, Sparkles, WandSparkles } from "lucide-react";
 
 const ITEMS = [
-  { path: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { path: "/dashboard", label: "Home", icon: LayoutGrid },
   { path: "/try-on", label: "Try on", icon: WandSparkles },
   { path: "/color-palette", label: "Colours", icon: Palette },
-  { path: "/ai-personal-stylist", label: "Stylist", icon: MessageCircle },
+  { path: "/ai-personal-stylist", label: "Stylist", icon: Sparkles },
   { path: "/brands", label: "Shop", icon: ShoppingBag },
 ];
 
@@ -18,7 +18,7 @@ export default function MobileNav() {
   return (
     <nav
       aria-label="Shortcuts"
-      className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-[#0F110F] px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-rail px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
     >
       {ITEMS.map(({ path, label, icon: Icon }) => {
         const active = pathname === path;

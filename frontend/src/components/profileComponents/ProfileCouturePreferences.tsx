@@ -83,15 +83,15 @@ export default function ProfileCouturePreferences({
   return (
     <section className="space-y-5">
       {profileError && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11.5px] text-amber-800">
+        <div className="rounded-xl border border-notice-line bg-notice-wash px-3.5 py-2.5 text-[11.5px] text-notice">
           {profileError} Saving is disabled until your profile loads.
         </div>
       )}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-[#6C6D68]">Couture Preferences</p>
-          <span className="text-[10px] font-semibold text-[#181917]">{selected.size} selected</span>
+          <p className="text-[10px] font-semibold text-ink-3">Couture Preferences</p>
+          <span className="text-[10px] font-semibold text-ink">{selected.size} selected</span>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -105,12 +105,12 @@ export default function ProfileCouturePreferences({
                 onClick={() => toggle(id)}
                 className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-left transition-all duration-150
                   ${active
-                    ? "bg-[#f5f8f2] border-[#8E9E7F]/50 text-[#181917]"
-                    : "bg-[#F7F5F0] border-[#E2DED4] text-[#6C6D68] hover:border-[#c8d8c0]"
+                    ? "bg-surface-soft border-sage/50 text-ink"
+                    : "bg-canvas border-line text-ink-3 hover:border-sage"
                   }`}
               >
                 <span className={`w-3.5 h-3.5 rounded flex-shrink-0 flex items-center justify-center border transition-colors
-                  ${active ? "bg-[#181917] border-[#181917]" : "border-[#c8c0b8] bg-white"}`}>
+                  ${active ? "bg-fill border-ink" : "border-line bg-surface"}`}>
                   {active && (
                     <svg width="7" height="5" viewBox="0 0 7 5" fill="none">
                       <path d="M1 2.5L2.8 4.2L6 1" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -125,46 +125,46 @@ export default function ProfileCouturePreferences({
       </div>
 
       <div className="space-y-2.5">
-        <p className="text-[10px] font-semibold text-[#6C6D68]">Privacy &amp; Consent</p>
+        <p className="text-[10px] font-semibold text-ink-3">Privacy &amp; Consent</p>
 
-        <label className="flex items-start gap-3 rounded-xl border border-[#E2DED4] bg-[#F7F5F0] px-3.5 py-3 cursor-pointer">
+        <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas px-3.5 py-3 cursor-pointer">
           <input
             type="checkbox"
             checked={photoConsent}
             onChange={(e) => setPhotoConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#181917]"
+            className="mt-0.5 h-4 w-4 accent-fill"
           />
           <span>
-            <span className="block text-[12px] font-bold text-[#181917]">Photo processing consent</span>
-            <span className="block text-[10.5px] text-[#6C6D68] leading-relaxed mt-0.5">
+            <span className="block text-[12px] font-bold text-ink">Photo processing consent</span>
+            <span className="block text-[10.5px] text-ink-3 leading-relaxed mt-0.5">
               Required before uploading a photo. Images are decoded, location/EXIF metadata is removed and files are stored privately. Turning this off deletes your stored photos.
             </span>
           </span>
         </label>
 
-        <label className="flex items-start gap-3 rounded-xl border border-[#E2DED4] bg-[#F7F5F0] px-3.5 py-3 cursor-pointer">
+        <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas px-3.5 py-3 cursor-pointer">
           <input
             type="checkbox"
             checked={analyticsConsent}
             onChange={(e) => setAnalyticsConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[#181917]"
+            className="mt-0.5 h-4 w-4 accent-fill"
           />
           <span>
-            <span className="block text-[12px] font-bold text-[#181917]">Anonymous analytics consent</span>
-            <span className="block text-[10.5px] text-[#6C6D68] leading-relaxed mt-0.5">
+            <span className="block text-[12px] font-bold text-ink">Anonymous analytics consent</span>
+            <span className="block text-[10.5px] text-ink-3 leading-relaxed mt-0.5">
               Optional. Allow aggregated usage insights to improve MODANO.
             </span>
           </span>
         </label>
       </div>
 
-      {error && <p role="alert" className="text-[11px] text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
       <button
         type="button"
         onClick={() => { void handleSave(); }}
         disabled={status === "saving" || !profile}
         className={`px-5 py-2.5 rounded-xl text-[11px] font-bold transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed
-          ${status === "saved" ? "bg-[#181917] text-white" : "bg-[#181917] text-white hover:bg-[#181917]"}`}
+          ${status === "saved" ? "bg-fill text-white" : "bg-fill text-white hover:bg-fill"}`}
       >
         {status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Save preferences"}
       </button>

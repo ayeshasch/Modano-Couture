@@ -20,7 +20,7 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.getByRole("button", { name: /^Sign in$/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { name: /^(Bonjour|Bonsoir)/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome, / })).toBeVisible();
 }
 
 function countVisits(page: Page) {

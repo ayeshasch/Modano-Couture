@@ -26,15 +26,15 @@ export default function ChatPanel({ messages, suggestions, onSend, thinking = fa
   }, [messages, thinking]);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-[#E2DED4] bg-white h-[560px] md:h-[680px] overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-[#E2DED4] bg-[#8E9E7F]/10">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#8E9E7F] text-white">
+    <section className="flex flex-col rounded-2xl border border-line bg-surface h-[560px] md:h-[680px] overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-line bg-sage/10">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sage text-white">
           <Sparkles className="h-4 w-4" />
         </div>
         <div className="flex-1">
-          <h2 className="text-[14px] font-bold text-[#181917]">Modano stylist</h2>
+          <h2 className="text-[14px] font-bold text-ink">Modano stylist</h2>
           <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-[11.5px] text-[#5F605B]">Picks from the pieces in the shop</span>
+            <span className="text-[11.5px] text-ink-2">Picks from the pieces in the shop</span>
           </div>
         </div>
       </div>
@@ -45,10 +45,10 @@ export default function ChatPanel({ messages, suggestions, onSend, thinking = fa
             <ChatMessage message={m} />
           </div>
         ))}
-        {thinking && <p className="text-[12.5px] text-[#5F605B]">Looking through the shop…</p>}
+        {thinking && <p className="text-[12.5px] text-ink-2">Looking through the shop…</p>}
       </div>
       <SuggestionChips suggestions={suggestions} onSelect={onSend} />
-      <div className="border-t border-[#E2DED4]">
+      <div className="border-t border-line">
         <ChatInput onSend={onSend} disabled={thinking} />
       </div>
     </section>

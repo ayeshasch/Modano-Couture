@@ -28,12 +28,12 @@ export default function FaceScanCard({
   const hasUpload = Boolean(uploadedName) && !uploading;
 
   return (
-    <div className="rounded-2xl border border-[#E2DED4] bg-white p-5">
+    <div className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex items-center gap-2 mb-2">
-        <ScanFace className="h-4 w-4 text-[#8E9E7F]" />
-        <h2 className="text-[14px] font-bold text-[#181917]">Your photo</h2>
+        <ScanFace className="h-4 w-4 text-moss" />
+        <h2 className="text-[14px] font-bold text-ink">Your photo</h2>
       </div>
-      <p className="text-[11.5px] text-[#6C6D68] leading-relaxed mb-3">
+      <p className="text-[11.5px] text-ink-3 leading-relaxed mb-3">
         A clear photo from head to knees works best. Location details are removed and it stays private to you.
       </p>
 
@@ -52,25 +52,25 @@ export default function FaceScanCard({
         className={
           "w-full border-[1.5px] border-dashed rounded-xl py-6 px-4 flex flex-col items-center gap-2 transition-colors disabled:cursor-wait " +
           (dragging
-            ? "border-[#8E9E7F] bg-[#8E9E7F]/10"
+            ? "border-sage bg-sage/10"
             : hasUpload
-              ? "border-[#8E9E7F] border-solid bg-[#8E9E7F]/5"
-              : "border-[#E2DED4] hover:border-[#8E9E7F] hover:bg-[#8E9E7F]/5")
+              ? "border-sage border-solid bg-sage/5"
+              : "border-line hover:border-sage hover:bg-sage/5")
         }
       >
-        <div className={"w-9 h-9 rounded-full flex items-center justify-center " + (hasUpload ? "bg-[#ECEDE4]" : "bg-[#F7F5F0]")}>
+        <div className={"w-9 h-9 rounded-full flex items-center justify-center " + (hasUpload ? "bg-wash" : "bg-canvas")}>
           {uploading ? (
-            <Loader2 className="h-4 w-4 text-[#8E9E7F] animate-spin" />
+            <Loader2 className="h-4 w-4 text-moss animate-spin" />
           ) : hasUpload ? (
-            <Check className="h-4 w-4 text-[#5C6B52]" />
+            <Check className="h-4 w-4 text-moss" />
           ) : (
-            <Upload className="h-4 w-4 text-[#8E9E7F]" />
+            <Upload className="h-4 w-4 text-moss" />
           )}
         </div>
-        <span className={"text-[12.5px] font-bold " + (hasUpload ? "text-[#5C6B52]" : "text-[#181917]")}>
+        <span className={"text-[12.5px] font-bold " + (hasUpload ? "text-moss" : "text-ink")}>
           {uploading ? "Uploading photo…" : uploadedName ? uploadedName : "Upload your photo"}
         </span>
-        <span className="text-[10.5px] text-[#6C6D68]">
+        <span className="text-[10.5px] text-ink-3">
           {uploading
             ? "Verifying image and removing metadata…"
             : hasUpload
@@ -80,7 +80,7 @@ export default function FaceScanCard({
       </button>
 
       {error && (
-        <p role="alert" className="mt-2.5 rounded-lg bg-red-50 px-3 py-2 text-[11px] text-red-600">
+        <p role="alert" className="mt-2.5 rounded-lg bg-danger-wash px-3 py-2 text-[11px] text-danger">
           {error}
         </p>
       )}

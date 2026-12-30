@@ -14,10 +14,10 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <article
       data-testid={`product-card-${product.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2DED4] bg-white transition-all duration-200 hover:border-[#8E9E7F]/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-200 hover:border-sage/60 hover:shadow-[0_6px_24px_rgba(60,90,40,0.09)]"
     >
       {/* Image */}
-      <div className="relative h-[250px] overflow-hidden bg-[#F1EEE6]">
+      <div className="relative h-[250px] overflow-hidden bg-paper">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={product.image_url}
@@ -26,39 +26,39 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
         />
         {(product.is_exclusive || product.is_sample) && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#181917] px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-sm">
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-fill px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-sm">
             {product.is_exclusive ? "Modano exclusive" : "Sample product"}
           </span>
         )}
         <Link
           href={tryOnLink("product", product.id)}
           aria-label={`Try on ${product.name}`}
-          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#181917] shadow-sm hover:bg-white"
+          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-3 py-1.5 text-[11.5px] font-semibold text-ink shadow-sm hover:bg-surface"
         >
           <Sparkles className="h-3 w-3" /> Try on
         </Link>
       </div>
       {/* Info */}
       <div className="flex flex-1 flex-col px-4 py-3.5">
-        <p className="mb-0.5 text-[11px] text-[#7d7871]">
+        <p className="mb-0.5 text-[11px] text-ink-2">
           {product.brand} · {product.category}
         </p>
         <div className="mb-2 flex items-start justify-between gap-3">
-          <h3 className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[#181917]">
+          <h3 className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-ink">
             {product.name}
           </h3>
-          <span className="shrink-0 text-[14px] font-bold tracking-tight text-[#181917]">
+          <span className="shrink-0 text-[14px] font-bold tracking-tight text-ink">
             {formatPkrMinor(product.price_minor)}
           </span>
         </div>
 
-        <div className="mb-3 space-y-1 text-[11.5px] leading-relaxed text-[#6b6a64]">
+        <div className="mb-3 space-y-1 text-[11.5px] leading-relaxed text-ink-2">
           <p className="flex items-center gap-1.5">
             {product.colours.map((colour) => (
               <span
                 key={colour.hex}
                 title={colour.name}
-                className="inline-block h-3 w-3 rounded-full border border-black/10"
+                className="inline-block h-3 w-3 rounded-full border border-line"
                 style={{ backgroundColor: colour.hex }}
               />
             ))}
@@ -67,12 +67,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           {(product.match?.colour_reason || product.match?.your_size) && (
             <p className="flex flex-wrap gap-1.5 pt-0.5">
               {product.match.colour_reason && (
-                <span className="rounded-full bg-[#ECEDE4] px-2 py-0.5 text-[11px] font-semibold text-[#181917]">
+                <span className="rounded-full bg-wash px-2 py-0.5 text-[11px] font-semibold text-ink">
                   {product.match.colour_reason === "liked" ? "A colour you like" : "In your palette"}
                 </span>
               )}
               {product.match.your_size && product.match.your_size !== "One Size" && (
-                <span className="rounded-full bg-[#F1EEE6] px-2 py-0.5 text-[11px] font-semibold text-[#5b564e]">
+                <span className="rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold text-ink-2">
                   Your size: {product.match.your_size}
                 </span>
               )}
