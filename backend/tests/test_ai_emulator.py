@@ -230,6 +230,53 @@ def test_free_plan_refusal_says_billing_is_needed(
     assert spend_guard.spent_usd() == 0
 
 
+def test_the_saved_avatar_is_the_newest_until_another_is_chosen(client: TestClient) -> None:
+    member, photo = _person(client)
+    body = {**AVATAR, "photo_id": photo, "regenerate": True}
+    first, second = (member.call("POST", "/avatar", json=body).json() for _ in range(2))
+    assert second["is_current"] is True
+
+    def saved() -> list[str]:
+        items = member.call("GET", "/ai-images").json()["items"]
+        return [item["id"] for item in items if item["is_current"]]
+
+    assert saved() == [second["id"]]
+    assert member.call("PUT", f"/avatar/{first['id']}/current").json()["is_current"] is True
+    assert saved() == [first["id"]]
+    stranger = Member(client)
+    assert stranger.call("PUT", f"/avatar/{first['id']}/current").status_code == 404
+
+    # The saved avatar also dresses the member's own wardrobe pieces.
+    tryon = {
+        "avatar_id": first["id"],
+        "garment_source": "wardrobe",
+        "garment_id": member.upload("/garment-images"),
+        "adult_confirmed": True,
+    }
+    look = member.call("POST", "/tryon", json=tryon)
+    assert look.status_code == 200, look.text
+    assert member.call("PUT", f"/avatar/{look.json()['id']}/current").status_code == 404
+    member.call("DELETE", f"/ai-images/{first['id']}")
+    assert saved() == [second["id"]]
+
+
+def test_a_sample_avatar_is_never_sent_to_google(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    member, photo = _person(client)
+    monkeypatch.setattr(get_settings(), "gemini_mock", True)
+    sample = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo}).json()
+    monkeypatch.setattr(get_settings(), "gemini_mock", False)
+    body = {
+        "avatar_id": sample["id"],
+        "garment_source": "product",
+        "garment_id": "sample-001",
+        "adult_confirmed": True,
+    }
+    assert error_code(member.call("POST", "/tryon", json=body)) == "sample_avatar"
+    assert live == []
+
+
 def test_no_internet_costs_nothing(
     client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:

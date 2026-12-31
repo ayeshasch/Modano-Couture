@@ -19,13 +19,14 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.ai.gemini_client import (
+    MOCK_IMAGE_MODEL,
     ReferenceImage,
     generate_live_image,
     image_model,
     is_live,
     request_fingerprint,
 )
-from app.ai.previews import sample_board
+from app.ai.previews import sample_picture
 from app.color_analysis_service import analyze_skin_tone
 from app.config import ROOT, get_settings
 from app.deps import CurrentUser
@@ -96,6 +97,7 @@ class AiImageRecord(BaseModel):
     url: str
     expires_at: datetime
     is_sample: bool
+    is_current: bool = False
     model: str
     garment_source: str | None = None
     garment_id: str | None = None
@@ -207,7 +209,9 @@ def _load_garment(user: CurrentUser, source: GarmentSource, garment_id: str) -> 
 # --- storage ----------------------------------------------------------------
 
 
-def _view(request: Request, record: dict[str, Any], *, reused: bool = False) -> AiImageRecord:
+def _view(
+    request: Request, record: dict[str, Any], *, reused: bool = False, current: bool = False
+) -> AiImageRecord:
     settings = get_settings()
     expires = int(time.time()) + settings.media_url_ttl_seconds
     signature = sign_media(
@@ -222,6 +226,7 @@ def _view(request: Request, record: dict[str, Any], *, reused: bool = False) -> 
         url=f"{base}{path}?expires={expires}&signature={signature}",
         expires_at=datetime.fromtimestamp(expires, UTC),
         is_sample=bool(record["is_sample"]),
+        is_current=current,
         model=record["model"],
         garment_source=record.get("garment_source"),
         garment_id=record.get("garment_id"),
@@ -249,11 +254,35 @@ def _owned_record(uid: str, image_id: str) -> dict[str, Any]:
 
 
 def list_ai_images(request: Request, uid: str, kind: str | None) -> list[AiImageRecord]:
-    return [
-        _view(request, record)
+    records = [
+        record
         for record in _owned_records(uid)
+        # Samples made with an earlier placeholder design are no longer shown.
+        if not record.get("is_sample") or record.get("model") == MOCK_IMAGE_MODEL
+    ]
+    avatars = [record for record in records if record.get("kind") == "avatar"]
+    current = max(avatars, key=_chosen_at)["id"] if avatars else None
+    return [
+        _view(request, record, current=record["id"] == current)
+        for record in records
         if kind is None or record.get("kind") == kind
     ]
+
+
+def _chosen_at(record: dict[str, Any]) -> str:
+    """The newest avatar is the saved one, unless the member chose another later."""
+    return str(record.get("chosen_at") or record.get("created_at") or "")
+
+
+def choose_avatar(request: Request, uid: str, image_id: str) -> AiImageRecord:
+    """Save one avatar as the picture that clothes are tried on, on every page."""
+    record = _owned_record(uid, image_id)
+    if record.get("kind") != "avatar":
+        raise not_found("Avatar not found.")
+    get_db().collection(AI_IMAGES_COLLECTION).document(image_id).update(
+        {"chosen_at": datetime.now(UTC)}
+    )
+    return _view(request, record, current=True)
 
 
 def delete_ai_image(uid: str, image_id: str) -> AiImageDeleteResponse:
@@ -496,7 +525,8 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
         if not payload.regenerate:
             existing = _find_existing(user.uid, fingerprint)
             if existing:
-                return _view(request, existing, reused=True)
+                choose_avatar(request, user.uid, str(existing["id"]))
+                return _view(request, existing, reused=True, current=True)
 
         title = "My avatar"
         live = is_live("avatar")
@@ -507,7 +537,7 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:
-            data = sample_board([("Your photo", photo)], "Your avatar will appear here")
+            data = sample_picture(photo)
             content_type, model = "image/jpeg", image_model("avatar")
         record = _save(
             user.uid,
@@ -520,7 +550,7 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
             fingerprint=fingerprint,
             details=details,
         )
-    return _view(request, record)
+    return _view(request, record, current=True)
 
 
 def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> AiImageRecord:
@@ -532,7 +562,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         avatar = _owned_record(user.uid, str(payload.avatar_id))
         if avatar.get("kind") != "avatar":
             raise not_found("Avatar not found.")
-        if avatar.get("is_sample"):
+        if avatar.get("is_sample") and is_live("tryon"):
             raise AppError(
                 409, "sample_avatar", "This avatar is only a sample. Use your photo instead."
             )
@@ -565,7 +595,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:
-            data = sample_board([("Your photo", person), (title[:34], garment)], title)
+            data = sample_picture(person, garment)
             content_type, model = "image/jpeg", image_model("tryon")
         record = _save(
             user.uid,

@@ -1,6 +1,6 @@
 """Offline sample pictures shown when live AI images are switched off.
 
-These are never presented as AI results: every picture carries a printed label
+These are never presented as AI results: every picture carries a small printed label
 and the API marks the record with ``is_sample``.
 """
 
@@ -28,27 +28,21 @@ def _open(data: bytes) -> Image.Image:
     return image.convert("RGB")
 
 
-def sample_board(images: list[tuple[str, bytes]], heading: str) -> bytes:
-    """Place the user's own pictures side by side under a clear sample label."""
+def sample_picture(person: bytes, garment: bytes | None = None) -> bytes:
+    """The member's own picture, with the chosen piece in a corner and a small sample label."""
     width, height = 900, 1200
-    board = Image.new("RGB", (width, height), _CREAM)
-    draw = ImageDraw.Draw(board)
-    draw.rectangle((0, 0, width, 110), fill=_INK)
-    draw.text((width / 2, 38), "SAMPLE PREVIEW", fill="white", font=_font(32), anchor="mm")
-    draw.text((width / 2, 80), "Not an AI result", fill="#D8DFD1", font=_font(22), anchor="mm")
-    draw.text((width / 2, 150), heading[:60], fill=_INK, font=_font(24), anchor="mm")
-
-    gap = 30
-    cell_width = (width - gap * (len(images) + 1)) // max(len(images), 1)
-    for index, (label, data) in enumerate(images):
-        picture = ImageOps.contain(_open(data), (cell_width, 900))
-        left = gap + index * (cell_width + gap)
-        x = left + (cell_width - picture.width) // 2
-        y = 190 + (900 - picture.height) // 2
-        board.paste(picture, (x, y))
-        draw.text(
-            (left + cell_width / 2, 1130), label, fill=_INK, font=_font(22), anchor="mm"
+    picture = ImageOps.fit(_open(person), (width, height), centering=(0.5, 0.15))
+    draw = ImageDraw.Draw(picture)
+    draw.rounded_rectangle((32, height - 84, 312, height - 32), radius=26, fill=_CREAM)
+    draw.text((172, height - 58), "Sample, not AI", fill=_INK, font=_font(28), anchor="mm")
+    if garment:
+        left, top, right, bottom = width - 332, height - 432, width - 32, height - 32
+        draw.rounded_rectangle((left, top, right, bottom), radius=28, fill=_CREAM)
+        piece = ImageOps.contain(_open(garment), (right - left - 36, bottom - top - 36))
+        picture.paste(
+            piece,
+            ((left + right - piece.width) // 2, (top + bottom - piece.height) // 2),
         )
     output = BytesIO()
-    board.save(output, format="JPEG", quality=88)
+    picture.save(output, format="JPEG", quality=90)
     return output.getvalue()

@@ -126,6 +126,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_current": {
+            "default": false,
+            "title": "Is Current",
+            "type": "boolean"
+          },
           "is_sample": {
             "title": "Is Sample",
             "type": "boolean"
@@ -3952,6 +3957,53 @@
           }
         ],
         "summary": "Post Avatar",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/avatar/{image_id}/current": {
+      "put": {
+        "operationId": "put_current_avatar_api_v1_avatar__image_id__current_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiImageRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Current Avatar",
         "tags": [
           "ai"
         ]

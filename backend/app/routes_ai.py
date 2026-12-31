@@ -14,6 +14,7 @@ from app.ai_image_service import (
     AvatarRequest,
     TryOnRequest,
     ai_status,
+    choose_avatar,
     create_avatar,
     create_tryon,
     delete_ai_image,
@@ -38,6 +39,13 @@ def post_avatar(
     payload: AvatarRequest, request: Request, user: CurrentUser = Depends(get_current_user)
 ) -> AiImageRecord:
     return create_avatar(request, user, payload)
+
+
+@ai_router.put("/avatar/{image_id}/current", response_model=AiImageRecord)
+def put_current_avatar(
+    image_id: str, request: Request, user: CurrentUser = Depends(get_current_user)
+) -> AiImageRecord:
+    return choose_avatar(request, user.uid, image_id)
 
 
 @ai_router.post("/tryon", response_model=AiImageRecord)

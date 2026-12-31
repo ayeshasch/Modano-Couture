@@ -9,6 +9,8 @@ export interface AiImage {
   title: string;
   url: string;
   is_sample: boolean;
+  /** The avatar the member saved for trying clothes on everywhere. */
+  is_current: boolean;
   garment_source: GarmentSource | null;
   garment_id: string | null;
   details: PictureDetails | null;
@@ -98,6 +100,16 @@ const SLOW = { timeout: 150_000 };
 
 export async function createAvatar(payload: AvatarPayload): Promise<AiImage> {
   return (await api.post<AiImage>("/avatar", payload, SLOW)).data;
+}
+
+export async function chooseAvatar(id: string): Promise<AiImage> {
+  return (await api.put<AiImage>(`/avatar/${id}/current`)).data;
+}
+
+/** The avatar to try clothes on. Samples cannot be used for real AI pictures. */
+export function savedAvatar(avatars: AiImage[], tryonLive: boolean): AiImage | null {
+  const usable = avatars.filter((item) => item.kind === "avatar" && !(tryonLive && item.is_sample));
+  return usable.find((item) => item.is_current) ?? usable[0] ?? null;
 }
 
 export async function createTryOn(payload: TryOnPayload): Promise<AiImage> {

@@ -14,6 +14,7 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | DELETE | `/api/v1/ai-images/{image_id}` | Bearer | Remove Ai Image |
 | GET | `/api/v1/ai/status` | Bearer | Get Ai Status |
 | POST | `/api/v1/avatar` | Bearer | Post Avatar |
+| PUT | `/api/v1/avatar/{image_id}/current` | Bearer | Put Current Avatar |
 | DELETE | `/api/v1/cart` | Bearer | Empty Cart |
 | GET | `/api/v1/cart` | Bearer | Read Cart |
 | POST | `/api/v1/cart/items` | Bearer | Post Cart Item |
@@ -216,6 +217,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "id": {
       "title": "Id",
       "type": "string"
+    },
+    "is_current": {
+      "default": false,
+      "title": "Is Current",
+      "type": "boolean"
     },
     "is_sample": {
       "title": "Is Sample",

@@ -70,7 +70,15 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await expect(page.getByTestId("avatar-details")).toContainText("180 cm tall, bust or chest 104");
   await expect(page.getByTestId("avatar-details")).toContainText("corrected skin tone");
   await expect(page.getByText("Measurements saved")).toBeVisible();
+  await expect(page.getByText("Saved. Shop, thrift and wardrobe pieces are tried on this avatar.")).toBeVisible();
   await shot(page, "02-avatar");
+
+  // An earlier avatar can be saved instead, and it stays saved after leaving the page.
+  await page.getByRole("button", { name: "Show this avatar" }).nth(1).click();
+  await page.getByRole("button", { name: "Use this avatar" }).click();
+  await expect(page.getByText("Saved. Shop, thrift and wardrobe pieces are tried on this avatar.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show this avatar" }).nth(1)).toHaveAttribute("aria-pressed", "true");
 
   // The Try on button in the shop opens the fitting room with that piece chosen.
   await page.goto("/brands");
@@ -78,6 +86,7 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.getByRole("link", { name: "Try on Truck Art Bloom Tee" }).click();
   await page.waitForURL("**/try-on**");
   await expect(page.getByRole("img", { name: "Chosen person" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use avatar 1" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Tick the box above to continue" })).toBeDisabled();
   await page.getByRole("checkbox").check();
   await shot(page, "04-tryon-ready");

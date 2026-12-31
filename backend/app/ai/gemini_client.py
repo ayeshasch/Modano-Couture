@@ -19,7 +19,7 @@ from app.errors import AppError
 logger = logging.getLogger("modano.ai")
 
 LIVE_FEATURES = ("avatar", "tryon")
-MOCK_IMAGE_MODEL = "sample-preview"
+MOCK_IMAGE_MODEL = "sample-preview-2"  # change this when the sample pictures change
 
 
 @dataclass(frozen=True)

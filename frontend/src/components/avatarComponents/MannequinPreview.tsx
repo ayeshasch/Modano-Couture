@@ -1,5 +1,7 @@
 "use client";
 
+import DressForm from "./DressForm";
+
 interface Props {
   bust: number;
   waist: number;
@@ -12,13 +14,6 @@ interface Props {
 
 /** The avatar stands on the page itself, without a card around it. */
 export default function MannequinPreview({ bust, waist, hips, frameMode, imageSrc, isSample, loading }: Props) {
-  const men = frameMode === "men";
-  const tags: [string, number, string][] = [
-    [men ? "Chest" : "Bust", bust, men ? "top-[24%]" : "top-[25%]"],
-    ["Waist", waist, men ? "top-[36%]" : "top-[35%]"],
-    ["Hips", hips, men ? "top-[45%]" : "top-[45%]"],
-  ];
-
   return (
     <figure className="flex flex-col items-center">
       <div className={`relative flex w-full items-center justify-center ${imageSrc ? "min-h-[300px]" : "h-[clamp(400px,64svh,660px)]"}`}>
@@ -27,23 +22,7 @@ export default function MannequinPreview({ bust, waist, hips, frameMode, imageSr
             /* eslint-disable-next-line @next/next/no-img-element */
             <img key={imageSrc} src={imageSrc} alt="Generated AI avatar" className="reveal max-h-[clamp(400px,64svh,660px)] max-w-full rounded-3xl" />
           ) : (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                key={frameMode}
-                src={men ? "/img/avatar-men.jpg" : "/img/avatar3.png"}
-                alt={men ? "Men's mannequin avatar" : "Women's mannequin avatar"}
-                className={`reveal h-full object-contain ${
-                  men ? "mix-blend-multiply [mask-image:radial-gradient(closest-side,#000_78%,transparent)] dark:rounded-3xl dark:mix-blend-normal dark:[mask-image:none]" : ""
-                }`}
-              />
-              {tags.map(([label, value, top]) => (
-                <span key={label} className={`absolute left-[78%] flex items-center gap-2 whitespace-nowrap text-[13.5px] text-ink-2 ${men ? "dark:text-[#5F605B]" : ""} ${top}`}>
-                  <span className="h-px w-6 bg-sage" aria-hidden />
-                  {label} <span className={`text-ink ${men ? "dark:text-[#181917]" : ""}`}>{value}</span>
-                </span>
-              ))}
-            </>
+            <DressForm bust={bust} waist={waist} hips={hips} frameMode={frameMode} />
           )}
         </div>
         {loading && (
@@ -53,8 +32,8 @@ export default function MannequinPreview({ bust, waist, hips, frameMode, imageSr
           </div>
         )}
       </div>
-      <figcaption className="mt-4 text-[14px] text-ink-2">
-        {!imageSrc ? "Example mannequin" : isSample ? "Sample, not AI" : "Your AI avatar"}
+      <figcaption className="mt-4 text-center text-[14px] text-ink-2">
+        {!imageSrc ? "A dress form in your measurements, until you make your avatar" : isSample ? "Your photo stands in until live AI is on" : "Your AI avatar"}
       </figcaption>
     </figure>
   );

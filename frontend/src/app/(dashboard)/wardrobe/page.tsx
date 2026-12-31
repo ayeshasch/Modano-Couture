@@ -10,6 +10,7 @@ import { linkClass } from "@/components/ui/buttonStyles";
 import { Field, Input, Select } from "@/components/ui/Field";
 import GarmentPicture from "@/components/ui/Garment";
 import { Page, PageHeading } from "@/components/ui/Page";
+import SavedAvatarNote from "@/components/studio/SavedAvatarNote";
 import Segmented from "@/components/ui/Segmented";
 import { Empty, ErrorNote, Loading, Problem, TileSkeletons } from "@/components/ui/States";
 import { useFilePicker } from "@/components/ui/Upload";
@@ -297,6 +298,7 @@ export default function WardrobePage() {
       {view === "pieces" && (
         <section aria-label="Your garments" {...picker.drop} className={`rounded-2xl transition-shadow duration-300 ${picker.over ? "bg-wash shadow-[0_0_0_10px_var(--wash)]" : ""}`}>
           {actionError && <ErrorNote className="mb-5">{actionError}</ErrorNote>}
+          {images.length > 0 && <SavedAvatarNote />}
           {loading ? (
             <>
               <p role="status" className="sr-only">Loading your garment images…</p>

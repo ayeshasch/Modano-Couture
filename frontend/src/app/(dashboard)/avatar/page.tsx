@@ -17,6 +17,7 @@ import Segmented from "@/components/ui/Segmented";
 import { ErrorNote, Loading, Problem } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
+  chooseAvatar,
   createAvatar,
   deleteAiImage,
   getAiStatus,
@@ -61,6 +62,7 @@ export default function AvatarPage() {
   const [history, setHistory] = useState<AiImage[]>([]);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -72,7 +74,7 @@ export default function AvatarPage() {
         setProfile(prof);
         setPhoto(photos[0] ?? null);
         setHistory(avatars);
-        setAvatar(avatars[0] ?? null);
+        setAvatar(avatars.find((item) => item.is_current) ?? avatars[0] ?? null);
         setLive(status.avatar_live);
         setMetrics({
           height: Math.round(prof.height_cm ?? DEFAULTS.height),
@@ -144,7 +146,10 @@ export default function AvatarPage() {
         regenerate,
       });
       setAvatar(made);
-      setHistory((current) => [made, ...current.filter((item) => item.id !== made.id)]);
+      setHistory((current) => [
+        made,
+        ...current.filter((item) => item.id !== made.id).map((item) => ({ ...item, is_current: false })),
+      ]);
       // Try-on, size advice and the shop read these from the profile and palette.
       if (skin.settings) await savePalette(skin.settings);
       await handleSaveMetrics();
@@ -159,11 +164,27 @@ export default function AvatarPage() {
     setError("");
     try {
       await deleteAiImage(id);
-      const left = history.filter((item) => item.id !== id);
+      const left = await listAiImages("avatar");
       setHistory(left);
       setAvatar((current) => (current?.id === id ? (left[0] ?? null) : current));
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not delete that avatar."));
+    }
+  }
+
+  async function handleChoose(id: string) {
+    setChoosing(true);
+    setError("");
+    try {
+      const chosen = await chooseAvatar(id);
+      setAvatar(chosen);
+      setHistory((current) =>
+        current.map((item) => (item.id === id ? chosen : { ...item, is_current: false })),
+      );
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Could not save that choice."));
+    } finally {
+      setChoosing(false);
     }
   }
 
@@ -302,7 +323,26 @@ export default function AvatarPage() {
             </div>
           )}
           {avatar && !generating && (
+            <p className="text-center text-[14.5px] text-ink-2">
+              {avatar.is_current
+                ? "Saved. Shop, thrift and wardrobe pieces are tried on this avatar."
+                : "Another avatar is used for trying clothes on."}
+            </p>
+          )}
+          {avatar && !generating && (
             <div className="flex flex-wrap justify-center gap-2.5">
+              {!avatar.is_current && (
+                <Button
+                  look="outline"
+                  busy={choosing}
+                  disabled={choosing}
+                  onClick={() => {
+                    void handleChoose(avatar.id);
+                  }}
+                >
+                  Use this avatar
+                </Button>
+              )}
               <Button
                 look="outline"
                 icon={<RefreshCw className="h-4 w-4" strokeWidth={1.6} aria-hidden />}

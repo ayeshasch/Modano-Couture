@@ -19,6 +19,7 @@ import {
   deleteAiImage,
   getAiStatus,
   listAiImages,
+  savedAvatar,
   type AiImage,
   type GarmentSource,
 } from "@/lib/aiApi";
@@ -144,21 +145,22 @@ function Studio() {
             image: g.url,
           })),
         ];
-        const realAvatars = images.filter((i) => i.kind === "avatar" && !i.is_sample);
+        const usable = images.filter((i) => i.kind === "avatar" && !(status.tryon_live && i.is_sample));
+        const mine = savedAvatar(images, status.tryon_live);
         setProfile(prof);
         setLive(status.tryon_live);
         setPhotos(myPhotos);
-        setAvatars(realAvatars);
+        setAvatars(mine ? [mine, ...usable.filter((i) => i.id !== mine.id)] : []);
         setHistory(images.filter((i) => i.kind === "tryon"));
         setGarments(all);
         setLoadError("");
         setPerson(
           (current) =>
             current ??
-            (myPhotos[0]
-              ? { type: "photo", id: myPhotos[0].id, url: myPhotos[0].url }
-              : realAvatars[0]
-                ? { type: "avatar", id: realAvatars[0].id, url: realAvatars[0].url }
+            (mine
+              ? { type: "avatar", id: mine.id, url: mine.url }
+              : myPhotos[0]
+                ? { type: "photo", id: myPhotos[0].id, url: myPhotos[0].url }
                 : null),
         );
         const wanted = all.find((g) => g.source === wantedSource && g.id === wantedId);
@@ -258,8 +260,8 @@ function Studio() {
 
   const consent = profile.consent_photo_processing;
   const people: Person[] = [
-    ...photos.map((p) => ({ type: "photo" as const, id: p.id, url: p.url })),
     ...avatars.map((a) => ({ type: "avatar" as const, id: a.id, url: a.url })),
+    ...photos.map((p) => ({ type: "photo" as const, id: p.id, url: p.url })),
   ];
   const inTab = garments.filter(TAB_FILTER[tab]);
   // The chosen piece stays in sight, even when it is far down a long list.
@@ -284,7 +286,7 @@ function Studio() {
       <div className="space-y-9">
         {HEADING}
         <section aria-label="Your photo">
-          <Step number={1} title="Your photo" text="Stand facing the camera in good light. Head to knees works best." />
+          <Step number={1} title={avatars.length ? "Your avatar" : "Your photo"} text={avatars.length ? "Your saved avatar is ready. You can also use a photo." : "Stand facing the camera in good light. Head to knees works best."} />
           {!consent ? (
             <PhotoConsentNotice profile={profile} onAllowed={setProfile} />
           ) : (
@@ -434,12 +436,21 @@ function Studio() {
                 {live && <p className="text-[14px] text-ink-2">This can take up to a minute.</p>}
               </div>
             )}
-            {result && (
-              <span className={`absolute left-4 top-4 ${pictureLabel}`}>{result.is_sample ? "Sample, not AI" : "Made with AI"}</span>
+            {/* Samples already carry their label inside the picture. */}
+            {result && !result.is_sample && (
+              <span className={`absolute left-4 top-4 ${pictureLabel}`}>Made with AI</span>
             )}
           </div>
 
           <div className="mt-5 space-y-4">
+            {!result && person?.type === "avatar" && (
+              <p className="text-[14.5px] leading-relaxed text-ink-2">
+                The fit uses the measurements in this avatar.{" "}
+                <Link href="/avatar" className={linkClass}>
+                  Change your avatar
+                </Link>
+              </p>
+            )}
             {!result && person?.type === "photo" && (
               <p className="text-[14.5px] leading-relaxed text-ink-2">
                 {profile.height_cm && profile.waist_cm
@@ -488,7 +499,7 @@ function Studio() {
             )}
             {!live && (
               <p className="text-[14px] leading-relaxed text-ink-2">
-                Live AI is switched off, so you will see a labelled sample with your photo beside the piece.
+                Live AI is switched off, so you will see a labelled sample with the piece beside your picture.
               </p>
             )}
           </div>

@@ -8,6 +8,10 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## One saved avatar, new placeholders (2026-12-31)
+- Ayesha disliked the grey mannequin and the "SAMPLE PREVIEW" boards. `DressForm.tsx` now draws a tailor's form to the entered bust, waist and hips. Samples are the member's own photo with a small printed label. Old sample boards are hidden, not deleted.
+- The newest avatar is the saved one unless the member picks another ("Use this avatar", `PUT /avatar/{id}/current`). Try-on starts with it for shop, thrift and wardrobe pieces, and the Wardrobe says so. A sample avatar is never sent to Google.
+
 ## New picture model (2026-12-31)
 - Ayesha is moving to a new Gemini key and `GEMINI_IMAGE_MODEL=gemini-nano-banana-3`. Google's price page: 1.50 / 7.50 / 30.00 USD per million input / text and thinking / image tokens, about 0.034 USD per 1K picture before input and thinking. No free plan, so the key's project needs billing.
 - `spend_guard.PRICES` lists the models that may be called. Any other name is refused before a call, so the old `gemini-3.1-flash-image` no longer works.
