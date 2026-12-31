@@ -1,25 +1,32 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Tinos } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/store/theme.store";
 import AuthProvider from "@/components/authComponents/AuthProvider";
 
-const geistSans = Geist({
+// The letters are stored in the project, so building never waits for a download.
+const geistSans = localFont({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  src: "./fonts/geist.woff2",
+  weight: "100 900",
 });
 
 // Times Roman shapes, bundled so that phones without Times show the same letters.
-const times = Tinos({
+const times = localFont({
   variable: "--font-times",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  style: ["normal", "italic"],
+  adjustFontFallback: "Times New Roman",
+  src: [
+    { path: "./fonts/tinos-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/tinos-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/tinos-700.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/tinos-700-italic.woff2", weight: "700", style: "italic" },
+  ],
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  src: "./fonts/geist-mono.woff2",
+  weight: "100 900",
 });
 
 export const metadata: Metadata = {

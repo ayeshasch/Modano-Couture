@@ -159,16 +159,35 @@ try {
   Write-Host "3/4 Starting the server..."
   function Start-Server { Start-Part "server" $python "-m uvicorn app.main:app --host 127.0.0.1 --port 5000" (Join-Path $root "backend") }
   function Start-Website { Start-Part "website" "cmd.exe" "/c npm run start" (Join-Path $root "frontend") }
+  function Restore-Website {
+    if (Test-Path $now) { Remove-Item $now -Recurse -Force }
+    Move-Item $last $now
+  }
   $server = Start-Server
   Wait-Port 5000 "The server" $server 60
 
   $site = Join-Path $root "frontend"
+  $now = Join-Path $site ".next"
+  $last = Join-Path $site ".next-last"
+  # A build that was cut off leaves the last working website here.
+  if ((Test-Path $last) -and -not (Test-Path (Join-Path $now "BUILD_ID"))) { Restore-Website }
   $built = Get-Item (Join-Path $site ".next\BUILD_ID") -ErrorAction SilentlyContinue
   $changed = Get-ChildItem (Join-Path $site "src"), (Join-Path $site "public"), (Join-Path $site "next.config.ts") -Recurse -File |
     Where-Object { $built -and $_.LastWriteTime -gt $built.LastWriteTime } | Select-Object -First 1
   if ($Rebuild -or -not $built -or $changed) {
     Write-Host "    Building the website (about a minute)..."
-    Invoke-Tool "build" "cmd.exe" "/c npm run build" $site
+    if ($built) {
+      if (Test-Path $last) { Remove-Item $last -Recurse -Force }
+      Move-Item $now $last
+    }
+    try { Invoke-Tool "build" "cmd.exe" "/c npm run build" $site }
+    catch {
+      if (-not (Test-Path $last)) { throw }
+      # An update that cannot be built must never stop a demo.
+      Restore-Website
+      Write-Host "    The update could not be built, so the last working version will open." -ForegroundColor Yellow
+      Write-Host "    Tell Claude about this message. Details are in $logs\build-errors.log"
+    }
   }
   Write-Host "4/4 Starting the website..."
   $web = Start-Website

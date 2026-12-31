@@ -8,6 +8,10 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Demo start no longer needs the internet for the website (2026-12-31)
+- A start failed because the rebuild could not download the fonts from Google. The fonts are now in `frontend/src/app/fonts`.
+- `run-demo.ps1` keeps the last working website (`frontend/.next-last`) while it builds an update. If the build fails or is cut off, that version opens and the window says so. Tried with a deliberately broken file.
+
 ## One saved avatar, new placeholders (2026-12-31)
 - Ayesha disliked the grey mannequin and the "SAMPLE PREVIEW" boards. `DressForm.tsx` now draws a tailor's form to the entered bust, waist and hips. Samples are the member's own photo with a small printed label. Old sample boards are hidden, not deleted.
 - The newest avatar is the saved one unless the member picks another ("Use this avatar", `PUT /avatar/{id}/current`). Try-on starts with it for shop, thrift and wardrobe pieces, and the Wardrobe says so. A sample avatar is never sent to Google.
