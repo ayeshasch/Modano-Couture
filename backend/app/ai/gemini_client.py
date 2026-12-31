@@ -64,6 +64,7 @@ def _live_client() -> Any:
     return genai.Client(
         api_key=settings.gemini_api_key.strip(),
         http_options=types.HttpOptions(
+            api_version="v1beta",  # Google asks for this version for its newest picture models.
             timeout=settings.gemini_timeout_seconds * 1000,
             # One attempt per reservation: silent retries could be billed twice.
             retry_options=types.HttpRetryOptions(attempts=1),
@@ -85,11 +86,12 @@ def generate_live_image(
     if not is_live(feature):
         raise AppError(503, "ai_not_live", "Live AI images are switched off for this feature.")
 
-    import httpx
+    import httpx2  # what Google's library sends requests with
     from google.genai import errors, types
 
     client = _live_client()
-    model = get_settings().gemini_image_model
+    model = get_settings().gemini_image_model.strip()
+    price = spend_guard.price_for(model)
     contents: list[Any] = [
         types.Part.from_bytes(data=ref.data, mime_type=ref.mime_type) for ref in references
     ]
@@ -105,7 +107,7 @@ def generate_live_image(
                 image_config=types.ImageConfig(aspect_ratio=aspect_ratio, image_size="1K"),
             ),
         )
-    except (errors.APIError, httpx.ConnectError, httpx.ConnectTimeout) as exc:
+    except (errors.APIError, httpx2.ConnectError, httpx2.ConnectTimeout) as exc:
         # Google does not bill requests that fail with an error status, and a
         # failed connection never delivered the request.
         spend_guard.release(call_id)
@@ -139,7 +141,7 @@ def generate_live_image(
         ) from exc
 
     spend_guard.settle(
-        call_id, spend_guard.cost_from_usage(getattr(response, "usage_metadata", None))
+        call_id, spend_guard.cost_from_usage(getattr(response, "usage_metadata", None), price)
     )
     for part in response.parts or []:
         inline = part.inline_data

@@ -8,6 +8,13 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## New picture model (2026-12-31)
+- Ayesha is moving to a new Gemini key and `GEMINI_IMAGE_MODEL=gemini-nano-banana-3`. Google's price page: 1.50 / 7.50 / 30.00 USD per million input / text and thinking / image tokens, about 0.034 USD per 1K picture before input and thinking. No free plan, so the key's project needs billing.
+- `spend_guard.PRICES` lists the models that may be called. Any other name is refused before a call, so the old `gemini-3.1-flash-image` no longer works.
+- To go live: `GEMINI_MOCK=false` with `GEMINI_LIVE_FEATURES=avatar,tryon`. `GEMINI_MOCK=true` blocks every real call whatever the other lines say. The limit stays 9 in the app, 10 in total.
+- Fixed: a lost internet connection was counted as 0.15 USD spent, because Google's library changed its connection package.
+- Checked: all server tests, and the request format against a stand-in on this computer. No real call has been made with this model.
+
 ## Every page refined (branch `atelier-refinement`, 2026-12-30)
 - From Ayesha's design brief and five reference pictures. Sign-in, greeting, dashboard and side menu keep their design. Version before it: tag `demo-safe-2026-12-30-quiet-luxury`.
 - Shared parts are in `frontend/src/components/ui`: headings, buttons, fields, tab switch, loading, error and empty states, dialog, upload, garment picture. Use them instead of new one-off styles. Sections are separated by space and thin lines, not boxes.

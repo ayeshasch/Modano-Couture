@@ -14,19 +14,31 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.config import get_settings
 from app.errors import AppError
 
-# USD per token, gemini-3.1-flash-image standard tier.
-# Source checked 2026-12-29: https://ai.google.dev/gemini-api/docs/pricing
-_INPUT_PER_TOKEN = 0.50 / 1_000_000
-_TEXT_OUT_PER_TOKEN = 3.00 / 1_000_000
-_IMAGE_OUT_PER_TOKEN = 60.00 / 1_000_000
 
-# A 1K image is about 0.067 USD; the rest covers inputs and thinking tokens.
+@dataclass(frozen=True)
+class Price:
+    """USD per million tokens, standard paid tier."""
+
+    input: float
+    text_out: float
+    image_out: float
+
+
+# Only models listed here may be called, so spending is never counted at a wrong price.
+# Source checked 2026-12-31: https://aistudio.google.com/docs/pricing
+PRICES = {
+    "gemini-nano-banana-3": Price(1.50, 7.50, 30.00),  # about 0.034 USD per 1K image
+    "gemini-nano-banana-2.1": Price(1.50, 7.50, 30.00),
+}
+
+# Covers one 1K image, the pictures sent with it and about 14,000 thinking tokens.
 RESERVE_PER_IMAGE_USD = 0.15
 
 
@@ -105,7 +117,18 @@ def release(call_id: str) -> None:
         )
 
 
-def cost_from_usage(usage: object | None) -> float:
+def price_for(model: str) -> Price:
+    price = PRICES.get(model.strip())
+    if price is None:
+        raise AppError(
+            503,
+            "ai_not_configured",
+            "The AI picture model set on this server is not one it knows the price of.",
+        )
+    return price
+
+
+def cost_from_usage(usage: object | None, price: Price) -> float:
     """Convert Gemini usage metadata to USD; unknown usage costs the full reservation."""
     if usage is None:
         return RESERVE_PER_IMAGE_USD
@@ -116,6 +139,6 @@ def cost_from_usage(usage: object | None) -> float:
         return RESERVE_PER_IMAGE_USD
     # Every output token is charged at the image rate, which can only overestimate.
     return round(
-        prompt * _INPUT_PER_TOKEN + output * _IMAGE_OUT_PER_TOKEN + thoughts * _TEXT_OUT_PER_TOKEN,
+        (prompt * price.input + output * price.image_out + thoughts * price.text_out) / 1_000_000,
         6,
     )

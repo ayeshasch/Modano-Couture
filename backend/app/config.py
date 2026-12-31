@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     gemini_spend_cap_usd: float = Field(default=0.0, ge=0, le=10)
     gemini_spend_db: str = str(ROOT / "backend/data/gemini_spend.sqlite3")
     gemini_daily_quota: int = Field(default=40, ge=0)
-    gemini_timeout_seconds: int = Field(default=80, ge=5, le=300)
+    gemini_timeout_seconds: int = Field(default=120, ge=5, le=300)
     run_live_tests: bool = False
     rate_limit_default: str = "240/minute"
 

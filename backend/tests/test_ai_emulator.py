@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from google.genai import errors
+from google import genai
+from google.genai import errors, types
 
 from app import ai_image_service
 from app.ai import gemini_client, spend_guard
@@ -36,7 +37,7 @@ def live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     for name, value in {
         "gemini_mock": False,
         "gemini_api_key": "not-a-real-key",
-        "gemini_image_model": "fake-image-model",
+        "gemini_image_model": "gemini-nano-banana-3",
         "gemini_live_features": "avatar,tryon",
         "gemini_spend_cap_usd": 1.0,
         "gemini_spend_db": str(tmp_path / "spend.sqlite3"),
@@ -51,7 +52,7 @@ def live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
             inline_data=SimpleNamespace(data=png((1, 2, 3)), mime_type="image/png"), thought=False
         )
         usage = SimpleNamespace(
-            prompt_token_count=2300, candidates_token_count=1120, thoughts_token_count=0
+            prompt_token_count=2300, candidates_token_count=1120, thoughts_token_count=400
         )
         return SimpleNamespace(parts=[part], usage_metadata=usage)
 
@@ -132,7 +133,7 @@ def test_live_avatar_then_tryon_reuses_paid_pictures(client: TestClient, live: l
     # Person, garment, then the instruction.
     assert len(live[1]["contents"]) == 3
     assert "Sage Linen Wrap Dress" in live[1]["contents"][2]
-    assert spend_guard.spent_usd() == pytest.approx(2 * 0.06835, abs=1e-4)
+    assert spend_guard.spent_usd() == pytest.approx(2 * 0.04005, abs=1e-4)
 
 
 def _portrait(member: Member) -> tuple[str, dict]:
@@ -229,10 +230,47 @@ def test_free_plan_refusal_says_billing_is_needed(
     assert spend_guard.spent_usd() == 0
 
 
+def test_no_internet_costs_nothing(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Uses Google's real library against a closed port on this computer."""
+    offline = genai.Client(
+        api_key="not-a-real-key",
+        http_options=types.HttpOptions(
+            base_url="http://127.0.0.1:9", retry_options=types.HttpRetryOptions(attempts=1)
+        ),
+    )
+    monkeypatch.setattr(gemini_client, "_live_client", lambda: offline)
+    member, photo = _person(client)
+    response = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo})
+    assert response.status_code == 503 and error_code(response) == "ai_unavailable"
+    assert spend_guard.spent_usd() == 0
+
+
+def test_a_model_without_a_known_price_is_never_called(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "gemini_image_model", "gemini-something-else")
+    member, photo = _person(client)
+    response = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo})
+    assert error_code(response) == "ai_not_configured"
+    assert live == [] and spend_guard.spent_usd() == 0
+
+
+def test_sample_mode_wins_over_the_live_feature_list(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "gemini_mock", True)
+    member, photo = _person(client)
+    made = member.call("POST", "/avatar", json={**AVATAR, "photo_id": photo}).json()
+    assert made["is_sample"] is True
+    assert live == [] and spend_guard.spent_usd() == 0
+
+
 def test_spending_stops_at_the_limit(
     client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(get_settings(), "gemini_spend_cap_usd", 0.2)
+    monkeypatch.setattr(get_settings(), "gemini_spend_cap_usd", 0.18)
     member, photo = _person(client)
     body = {**AVATAR, "photo_id": photo, "regenerate": True}
     assert member.call("POST", "/avatar", json=body).status_code == 200
