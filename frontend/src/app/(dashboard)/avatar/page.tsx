@@ -45,6 +45,9 @@ const FRAME_FOR = { feminine: "women", masculine: "men" } as const;
 
 export default function AvatarPage() {
   const [metrics, setMetrics] = useState(DEFAULTS);
+  /** False until the member gives a measurement: then the photo decides the body. */
+  const [measured, setMeasured] = useState(false);
+  const [estimated, setEstimated] = useState(false);
   const [frame, setFrame] = useState<AvatarFrame>("neutral");
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [live, setLive] = useState(false);
@@ -76,11 +79,14 @@ export default function AvatarPage() {
         setHistory(avatars);
         setAvatar(avatars.find((item) => item.is_current) ?? avatars[0] ?? null);
         setLive(status.avatar_live);
+        setMeasured(Boolean(prof.height_cm || prof.chest_cm || prof.waist_cm || prof.hips_cm));
+        const guess = avatars.find((item) => item.estimate)?.estimate;
+        setEstimated(Boolean(guess));
         setMetrics({
-          height: Math.round(prof.height_cm ?? DEFAULTS.height),
-          bust: Math.round(prof.chest_cm ?? DEFAULTS.bust),
-          waist: Math.round(prof.waist_cm ?? DEFAULTS.waist),
-          hips: Math.round(prof.hips_cm ?? DEFAULTS.hips),
+          height: Math.round(prof.height_cm ?? guess?.height_cm ?? DEFAULTS.height),
+          bust: Math.round(prof.chest_cm ?? guess?.chest_cm ?? DEFAULTS.bust),
+          waist: Math.round(prof.waist_cm ?? guess?.waist_cm ?? DEFAULTS.waist),
+          hips: Math.round(prof.hips_cm ?? guess?.hips_cm ?? DEFAULTS.hips),
         });
         if (prof.gender_presentation === "feminine" || prof.gender_presentation === "masculine") {
           setFrame(FRAME_FOR[prof.gender_presentation]);
@@ -137,10 +143,12 @@ export default function AvatarPage() {
       const made = await createAvatar({
         photo_id: photo.id,
         frame,
-        height_cm: metrics.height,
-        chest_cm: metrics.bust,
-        waist_cm: metrics.waist,
-        hips_cm: metrics.hips,
+        ...(measured && {
+          height_cm: metrics.height,
+          chest_cm: metrics.bust,
+          waist_cm: metrics.waist,
+          hips_cm: metrics.hips,
+        }),
         skin_hex: skin.hex,
         adult_confirmed: adult,
         regenerate,
@@ -148,11 +156,18 @@ export default function AvatarPage() {
       setAvatar(made);
       setHistory((current) => [
         made,
-        ...current.filter((item) => item.id !== made.id).map((item) => ({ ...item, is_current: false })),
+        ...current
+          .filter((item) => item.id !== made.id)
+          .map((item) => ({ ...item, is_current: item.is_current && !made.is_current })),
       ]);
       // Try-on, size advice and the shop read these from the profile and palette.
       if (skin.settings) await savePalette(skin.settings);
-      await handleSaveMetrics();
+      if (measured) await handleSaveMetrics();
+      else if (made.estimate) {
+        const guess = made.estimate;
+        setMetrics({ height: guess.height_cm, bust: guess.chest_cm, waist: guess.waist_cm, hips: guess.hips_cm });
+        setEstimated(true);
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not make your avatar. Please try again."));
     } finally {
@@ -216,7 +231,7 @@ export default function AvatarPage() {
     <PageHeading
       label="The personal atelier"
       title="Avatar Studio"
-      intro="Turn one photo and your measurements into a fitting avatar."
+      intro="Turn one photo into your avatar, adjust it, then save it for every page."
     >
       {profile && (
         <Segmented
@@ -256,10 +271,11 @@ export default function AvatarPage() {
   const made = avatar?.details ?? null;
   const changed =
     made !== null &&
-    (made.height_cm !== metrics.height ||
-      made.chest_cm !== metrics.bust ||
-      made.waist_cm !== metrics.waist ||
-      made.hips_cm !== metrics.hips ||
+    ((measured &&
+      (made.height_cm !== metrics.height ||
+        made.chest_cm !== metrics.bust ||
+        made.waist_cm !== metrics.waist ||
+        made.hips_cm !== metrics.hips)) ||
       made.frame !== frame ||
       (photo !== null && made.skin_hex !== skin.hex));
   const missing = !photo ? "Upload your photo first" : !adult ? "Tick the box to continue" : "";
@@ -312,8 +328,10 @@ export default function AvatarPage() {
           {made && !generating && (
             <div data-testid="avatar-details" className="mx-auto max-w-[56ch] text-center text-[14.5px] leading-relaxed text-ink-2">
               <p>
-                Made for {made.height_cm} cm tall, bust or chest {made.chest_cm}, waist {made.waist_cm}, hips{" "}
-                {made.hips_cm}, {made.skin_hex ? "with your corrected skin tone" : "with the skin tone in the photo"}.
+                {made.height_cm
+                  ? `Made for ${made.height_cm} cm tall, bust or chest ${made.chest_cm}, waist ${made.waist_cm}, hips ${made.hips_cm}, `
+                  : "Made with the body and height in your photo, "}
+                {made.skin_hex ? "with your corrected skin tone" : "with the skin tone in the photo"}.
               </p>
               {changed && (
                 <p className="reveal mt-1.5 text-notice">
@@ -325,22 +343,22 @@ export default function AvatarPage() {
           {avatar && !generating && (
             <p className="text-center text-[14.5px] text-ink-2">
               {avatar.is_current
-                ? "Saved. Shop, thrift and wardrobe pieces are tried on this avatar."
-                : "Another avatar is used for trying clothes on."}
+                ? "Saved. Shop, thrift, wardrobe and tailor pieces are tried on this avatar."
+                : "Not saved yet. Your saved avatar is still used for trying clothes on."}
             </p>
           )}
           {avatar && !generating && (
             <div className="flex flex-wrap justify-center gap-2.5">
               {!avatar.is_current && (
                 <Button
-                  look="outline"
+                  look="key"
                   busy={choosing}
                   disabled={choosing}
                   onClick={() => {
                     void handleChoose(avatar.id);
                   }}
                 >
-                  Use this avatar
+                  Save this avatar
                 </Button>
               )}
               <Button
@@ -375,7 +393,7 @@ export default function AvatarPage() {
                       }`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.url} alt="" className="h-full w-full object-cover" />
+                      <img src={item.url} alt="" className="h-full w-full object-contain" />
                     </button>
                     <IconButton
                       label="Delete this avatar"
@@ -395,10 +413,18 @@ export default function AvatarPage() {
         </div>
 
         <div className="space-y-5">
+          {!measured && (
+            <p data-testid="body-source" className="text-[14.5px] leading-relaxed text-ink-2">
+              {estimated
+                ? "These start from the AI’s guess of your body in the photo. Move a slider to put in your real numbers."
+                : "Your first avatar copies the body and height in your photo. After that, move a slider to adjust it."}
+            </p>
+          )}
           <TailoringMetrics
             value={metrics}
             onChange={(next) => {
               setMetrics(next);
+              setMeasured(true);
               setSaved(false);
             }}
           />
@@ -408,6 +434,7 @@ export default function AvatarPage() {
             busy={saving && !generating}
             disabled={saving || saved}
             onClick={() => {
+              setMeasured(true);
               void handleSaveMetrics();
             }}
           >

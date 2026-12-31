@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { GarmentImage } from "@/lib/garmentApi";
+import { garmentName, type GarmentImage } from "@/lib/garmentApi";
 import { linkClass } from "./buttonStyles";
 import { Field, Select } from "./Field";
 
@@ -46,7 +46,7 @@ export default function GarmentChoice({
           <option value="">Choose a picture</option>
           {images.map((image, index) => (
             <option key={image.id} value={image.id}>
-              Wardrobe piece {images.length - index}
+              {garmentName(images, index)}
             </option>
           ))}
         </Select>

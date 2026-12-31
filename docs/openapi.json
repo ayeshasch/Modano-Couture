@@ -95,6 +95,16 @@
               }
             ]
           },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BodyEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",
@@ -176,6 +186,11 @@
             "title": "Avatar Live",
             "type": "boolean"
           },
+          "design_live": {
+            "default": false,
+            "title": "Design Live",
+            "type": "boolean"
+          },
           "tryon_live": {
             "title": "Tryon Live",
             "type": "boolean"
@@ -197,10 +212,17 @@
             "type": "boolean"
           },
           "chest_cm": {
-            "maximum": 200.0,
-            "minimum": 50.0,
-            "title": "Chest Cm",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chest Cm"
           },
           "frame": {
             "default": "neutral",
@@ -213,16 +235,30 @@
             "type": "string"
           },
           "height_cm": {
-            "maximum": 250.0,
-            "minimum": 100.0,
-            "title": "Height Cm",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 250.0,
+                "minimum": 100.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Cm"
           },
           "hips_cm": {
-            "maximum": 220.0,
-            "minimum": 50.0,
-            "title": "Hips Cm",
-            "type": "integer"
+            "anyOf": [
+              {
+                "maximum": 220.0,
+                "minimum": 50.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hips Cm"
           },
           "photo_id": {
             "maxLength": 80,
@@ -248,20 +284,60 @@
             "title": "Skin Hex"
           },
           "waist_cm": {
-            "maximum": 200.0,
-            "minimum": 40.0,
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 40.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waist Cm"
+          }
+        },
+        "required": [
+          "photo_id"
+        ],
+        "title": "AvatarRequest",
+        "type": "object"
+      },
+      "BodyEstimate": {
+        "description": "What the AI judged from the photo. A guess to start the sliders from, never a measurement.",
+        "properties": {
+          "chest_cm": {
+            "maximum": 160.0,
+            "minimum": 60.0,
+            "title": "Chest Cm",
+            "type": "integer"
+          },
+          "height_cm": {
+            "maximum": 215.0,
+            "minimum": 130.0,
+            "title": "Height Cm",
+            "type": "integer"
+          },
+          "hips_cm": {
+            "maximum": 170.0,
+            "minimum": 60.0,
+            "title": "Hips Cm",
+            "type": "integer"
+          },
+          "waist_cm": {
+            "maximum": 160.0,
+            "minimum": 50.0,
             "title": "Waist Cm",
             "type": "integer"
           }
         },
         "required": [
-          "photo_id",
           "height_cm",
           "chest_cm",
           "waist_cm",
           "hips_cm"
         ],
-        "title": "AvatarRequest",
+        "title": "BodyEstimate",
         "type": "object"
       },
       "Body_upload_garment_image_api_v1_garment_images_post": {
@@ -270,6 +346,21 @@
             "contentMediaType": "application/octet-stream",
             "format": "binary",
             "title": "File",
+            "type": "string"
+          },
+          "purpose": {
+            "default": "garment",
+            "enum": [
+              "garment",
+              "design"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Title",
             "type": "string"
           }
         },
@@ -1191,6 +1282,11 @@
             "title": "Id",
             "type": "string"
           },
+          "is_sample": {
+            "default": false,
+            "title": "Is Sample",
+            "type": "boolean"
+          },
           "purpose": {
             "title": "Purpose",
             "type": "string"
@@ -1198,6 +1294,11 @@
           "size_bytes": {
             "title": "Size Bytes",
             "type": "integer"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
           },
           "url": {
             "title": "Url",
@@ -1225,6 +1326,20 @@
           "visibility"
         ],
         "title": "GarmentImageResponse",
+        "type": "object"
+      },
+      "GarmentNameRequest": {
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "GarmentNameRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3156,6 +3271,16 @@
             "minLength": 2,
             "title": "Message",
             "type": "string"
+          },
+          "source": {
+            "default": "idea",
+            "enum": [
+              "idea",
+              "wardrobe",
+              "shop"
+            ],
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -3181,6 +3306,35 @@
             ],
             "title": "Budget Minor"
           },
+          "colours": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PaletteSwatch"
+            },
+            "title": "Colours",
+            "type": "array"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignSketchResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "idea": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idea"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/StylistItem"
@@ -3188,10 +3342,23 @@
             "title": "Items",
             "type": "array"
           },
+          "show_on_me": {
+            "default": false,
+            "title": "Show On Me",
+            "type": "boolean"
+          },
           "used_palette": {
             "default": false,
             "title": "Used Palette",
             "type": "boolean"
+          },
+          "wardrobe": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WardrobePick"
+            },
+            "title": "Wardrobe",
+            "type": "array"
           }
         },
         "required": [
@@ -3441,6 +3608,16 @@
             "title": "Price Minor",
             "type": "integer"
           },
+          "ratings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThriftRatings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "seller_id": {
             "title": "Seller Id",
             "type": "string"
@@ -3546,6 +3723,16 @@
             "title": "Price Minor",
             "type": "integer"
           },
+          "ratings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThriftRatings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "size": {
             "maxLength": 10,
             "minLength": 1,
@@ -3585,6 +3772,36 @@
         "title": "ThriftListingWrite",
         "type": "object"
       },
+      "ThriftRatings": {
+        "description": "How the seller rates the piece, from 1 (worn) to 5 (as new).",
+        "properties": {
+          "colour": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Colour",
+            "type": "integer"
+          },
+          "fabric": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Fabric",
+            "type": "integer"
+          },
+          "stitching": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Stitching",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fabric",
+          "colour",
+          "stitching"
+        ],
+        "title": "ThriftRatings",
+        "type": "object"
+      },
       "ThriftSellerListResponse": {
         "properties": {
           "items": {
@@ -3622,8 +3839,8 @@
             "title": "Avatar Id"
           },
           "garment_id": {
+            "default": "",
             "maxLength": 128,
-            "minLength": 1,
             "title": "Garment Id",
             "type": "string"
           },
@@ -3631,9 +3848,16 @@
             "enum": [
               "product",
               "thrift",
-              "wardrobe"
+              "wardrobe",
+              "idea"
             ],
             "title": "Garment Source",
+            "type": "string"
+          },
+          "idea": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Idea",
             "type": "string"
           },
           "photo_id": {
@@ -3655,8 +3879,7 @@
           }
         },
         "required": [
-          "garment_source",
-          "garment_id"
+          "garment_source"
         ],
         "title": "TryOnRequest",
         "type": "object"
@@ -3743,6 +3966,34 @@
           "items"
         ],
         "title": "WalletTransactionsResponse",
+        "type": "object"
+      },
+      "WardrobePick": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image_url",
+          "reason"
+        ],
+        "title": "WardrobePick",
         "type": "object"
       }
     },
@@ -4497,6 +4748,32 @@
         ]
       }
     },
+    "/api/v1/garment-images/samples": {
+      "post": {
+        "operationId": "post_sample_clothes_api_v1_garment_images_samples_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarmentImageListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Sample Clothes",
+        "tags": [
+          "garment-images"
+        ]
+      }
+    },
     "/api/v1/garment-images/{image_id}": {
       "delete": {
         "operationId": "remove_garment_image_api_v1_garment_images__image_id__delete",
@@ -4539,6 +4816,61 @@
           }
         ],
         "summary": "Remove Garment Image",
+        "tags": [
+          "garment-images"
+        ]
+      },
+      "put": {
+        "operationId": "put_garment_name_api_v1_garment_images__image_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GarmentNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarmentImageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Garment Name",
         "tags": [
           "garment-images"
         ]

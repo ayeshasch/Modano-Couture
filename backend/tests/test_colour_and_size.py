@@ -109,3 +109,15 @@ def test_readings_at_the_same_moment_do_not_disturb_each_other() -> None:
     with ThreadPoolExecutor(8) as pool:
         together = list(pool.map(lambda n: analyze_skin_tone(photos[n % 2]).skin_hex, range(24)))
     assert together == [alone[n % 2] for n in range(24)]
+
+
+@pytest.mark.parametrize("tone", TONES)
+def test_coloured_light_gives_a_tip_whatever_the_skin(tone) -> None:
+    skin = _skin(*tone, 56)
+    for wall, word in (((250, 214, 150), "yellowish"), ((190, 210, 250), "bluish")):
+        photo = np.full((200, 200, 3), wall, np.uint8)
+        photo[60:140, 60:140] = np.median(skin, axis=0)
+        confidence, tip = photo_confidence(photo, skin, skin)
+        assert confidence == 0.9 and word in tip
+    plain = np.full((200, 200, 3), 235, np.uint8)
+    assert photo_confidence(plain, skin, skin)[1] == ""

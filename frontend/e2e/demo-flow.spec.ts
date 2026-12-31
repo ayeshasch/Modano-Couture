@@ -52,8 +52,11 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create my avatar" }).click();
   await expect(page.getByRole("img", { name: "Generated AI avatar" })).toBeVisible();
-  await expect(page.getByText("Measurements saved")).toBeVisible();
-  await expect(page.getByTestId("avatar-details")).toContainText("165 cm tall");
+  // Nothing was measured yet, so the first avatar follows the photo and is saved by itself.
+  await expect(page.getByTestId("avatar-details")).toContainText("body and height in your photo");
+  const SAVED = "Saved. Shop, thrift, wardrobe and tailor pieces are tried on this avatar.";
+  await expect(page.getByText(SAVED)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save measurements" })).toBeVisible();
 
   // Every control changes what goes into the next picture, and the screen says so.
   const photoTone = await page.getByTestId("skin-used").getAttribute("data-hex");
@@ -70,15 +73,15 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await expect(page.getByTestId("avatar-details")).toContainText("180 cm tall, bust or chest 104");
   await expect(page.getByTestId("avatar-details")).toContainText("corrected skin tone");
   await expect(page.getByText("Measurements saved")).toBeVisible();
-  await expect(page.getByText("Saved. Shop, thrift and wardrobe pieces are tried on this avatar.")).toBeVisible();
+  await expect(page.getByText(/^Not saved yet/)).toBeVisible();
   await shot(page, "02-avatar");
 
-  // An earlier avatar can be saved instead, and it stays saved after leaving the page.
-  await page.getByRole("button", { name: "Show this avatar" }).nth(1).click();
-  await page.getByRole("button", { name: "Use this avatar" }).click();
-  await expect(page.getByText("Saved. Shop, thrift and wardrobe pieces are tried on this avatar.")).toBeVisible();
+  // The adjusted avatar is used once it is saved, and it stays saved after leaving the page.
+  await page.getByRole("button", { name: "Save this avatar" }).click();
+  await expect(page.getByText(SAVED)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Show this avatar" }).nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Show this avatar" }).nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(SAVED)).toBeVisible();
 
   // The Try on button in the shop opens the fitting room with that piece chosen.
   await page.goto("/brands");
@@ -128,6 +131,82 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("button", { name: "Add to cart" }).first()).toBeVisible();
   await shot(page, "07-stylist");
+  await page.getByLabel("Message to the stylist").fill("Which colours suit my face?");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("list", { name: "Colours that suit you" })).toBeVisible();
+  await expect(page.getByText(/undertone/)).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "07b-stylist-colours");
+
+  // Any idea is shown on the member's own avatar. After agreeing once it happens by itself.
+  await page.getByRole("checkbox").click();
+  await expect(page.getByRole("img", { name: / on you$/ })).toBeVisible();
+  await page.getByLabel("Message to the stylist").fill("put a red saree on me");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("img", { name: "Red saree on you" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "07b2-stylist-on-me");
+  await expect(page.getByRole("img", { name: "Red saree", exact: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Save this design" }).last().click();
+  await expect(page.getByRole("button", { name: "Saved to your designs" })).toBeDisabled();
+  await page.waitForTimeout(600);
+  await shot(page, "07c-stylist-saree");
+
+  // The tailor page shows the described piece on the same saved avatar.
+  await page.goto("/tailor");
+  await page.getByLabel("Describe the piece").fill("Emerald lehenga with a gold border");
+  await page.getByRole("button", { name: "Draw this piece" }).click();
+  await expect(page.getByRole("img", { name: "Your saved avatar" })).toBeVisible();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "See it on my avatar" }).click();
+  await expect(page.getByRole("img", { name: "The piece on your avatar" })).toBeVisible();
+  await shot(page, "07d-tailor");
+
+  // Real clothes pictures in the wardrobe; design pictures stay with the designs.
+  await page.goto("/wardrobe");
+  await page.getByRole("button", { name: "Add sample clothes" }).click();
+  await expect(page.getByRole("img", { name: /^Garment image/ })).toHaveCount(8);
+  await expect(page.getByLabel("Name of Black tailored blazer")).toHaveValue("Black tailored blazer");
+  await shot(page, "07e-wardrobe");
+  await page.getByRole("button", { name: "Saved designs", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Red saree" })).toBeVisible();
+
+  // "My wardrobe" uses only those clothes.
+  await page.goto("/ai-personal-stylist");
+  await page.getByRole("button", { name: "My wardrobe" }).click();
+  await page.getByRole("button", { name: "Something of mine for the office" }).first().click();
+  const own = page.getByRole("list", { name: "From your wardrobe" });
+  await expect(own.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("checkbox").click();
+  await expect(page.getByRole("img", { name: / on you$/ })).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "07f-stylist-wardrobe");
+
+  // A wardrobe piece goes on sale from the wardrobe itself, with a rating.
+  await page.goto("/wardrobe");
+  await page.getByLabel("Name of Olive linen shirt").fill("Olive summer shirt");
+  await page.getByLabel("Name of Olive linen shirt").press("Enter");
+  const named = page.getByRole("listitem").filter({ has: page.getByLabel("Name of Olive summer shirt") });
+  await named.getByRole("link", { name: "Sell" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Olive summer shirt");
+  await page.getByRole("radio", { name: "Fabric 5 of 5" }).check({ force: true });
+  await page.getByLabel("Price (PKR)").fill("2500");
+  await shot(page, "10b-thrift-sell");
+  await page.getByRole("button", { name: "Publish listing" }).click();
+  await expect(page.getByText("1 listed")).toBeVisible();
+  await page.getByRole("button", { name: "Browse pre-loved" }).click();
+  const mine = page.getByRole("article").filter({ hasText: "Olive summer shirt" });
+  await expect(mine).toContainText("Seller’s rating: fabric 5, colour 4, stitching 4");
+  await shot(page, "10c-thrift-rated");
+  await page.getByRole("button", { name: "Sell & manage" }).click();
+  await page.getByRole("button", { name: /^Archive/ }).click();
+
+  // The same words can be taken to other second-hand shops.
+  await page.getByRole("button", { name: "Other thrift shops" }).click();
+  await page.getByLabel("What are you looking for?").fill("denim jacket");
+  await expect(page.getByRole("link", { name: /Google/ })).toHaveAttribute("href", /google\.com\/search\?q=second%20hand%20denim%20jacket/);
+  await expect(page.getByRole("link", { name: /OLX/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await shot(page, "10d-thrift-others");
 });
 
 test("wallet credit pays for the cart and a cancelled order is refunded", async ({ page }) => {
@@ -192,7 +271,7 @@ test("a design sketch and a tailor request are saved", async ({ page }) => {
   await page.getByRole("button", { name: "Sketch an idea", exact: true }).click();
   await page.getByLabel("Describe your design").fill("Relaxed olive linen kurta");
   await page.getByRole("button", { name: "Sketch it" }).click();
-  await page.getByRole("button", { name: "Save this design" }).click();
+  await page.getByRole("button", { name: "Save this design" }).last().click();
   await expect(page.getByText("Saved to your designs")).toBeVisible();
   await shot(page, "12-wardrobe");
 

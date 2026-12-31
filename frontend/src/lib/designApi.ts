@@ -1,4 +1,6 @@
 import { api } from "@/config/ApiConfig";
+import type { DesignSketch } from "@/lib/aiApi";
+import { uploadGarmentImage, type GarmentImage } from "@/lib/garmentApi";
 
 export interface DesignRecord {
   id: string;
@@ -35,6 +37,26 @@ export async function createDesign(
 ): Promise<DesignRecord> {
   const res = await api.post<DesignRecord>("/designs", payload);
   return res.data;
+}
+
+/** Stores the drawn picture privately, so it can be saved or tried on. */
+export async function storeSketchPicture(sketch: DesignSketch): Promise<GarmentImage> {
+  const picture = await (await fetch(sketch.image_data_url)).blob();
+  const file = new File([picture], picture.type === "image/png" ? "design.png" : "design.jpg", { type: picture.type });
+  return uploadGarmentImage(file, { title: sketch.title, purpose: "design" });
+}
+
+export async function saveSketch(sketch: DesignSketch): Promise<DesignRecord> {
+  const picture = await storeSketchPicture(sketch);
+  return createDesign({
+    title: sketch.title,
+    category: sketch.category,
+    colours: sketch.colours.map((colour) => colour.hex),
+    fabric: sketch.fabric,
+    fit: sketch.fit,
+    notes: sketch.notes,
+    garment_image_id: picture.id,
+  });
 }
 
 export async function deleteDesign(id: string): Promise<void> {

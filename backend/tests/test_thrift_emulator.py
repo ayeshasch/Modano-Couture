@@ -68,6 +68,20 @@ def _payload(image_id: str, token: str, **overrides: object) -> dict:
     return data
 
 
+def test_the_sellers_rating_is_kept_and_checked(client: TestClient) -> None:
+    headers = _headers(_sign_up(f"rate-{uuid.uuid4().hex}@example.com")["idToken"])
+    image_id = _upload_image(client, headers, (90, 110, 90))["id"]
+    ratings = {"fabric": 5, "colour": 4, "stitching": 3}
+    listing = _create(client, headers, _payload(image_id, uuid.uuid4().hex, ratings=ratings))
+    shown = client.get(f"/api/v1/thrift/{listing['id']}", headers=headers).json()
+    assert shown["ratings"] == ratings
+    unrated = _create(client, headers, _payload(image_id, uuid.uuid4().hex))
+    assert unrated["ratings"] is None
+    wrong = _payload(image_id, "x", ratings={**ratings, "colour": 6})
+    refused = client.post("/api/v1/seller/thrift-listings", headers=headers, json=wrong)
+    assert refused.status_code == 422
+
+
 def _create(
     client: TestClient, headers: dict[str, str], payload: dict
 ) -> dict:

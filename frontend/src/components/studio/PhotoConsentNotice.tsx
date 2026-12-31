@@ -41,7 +41,8 @@ export default function PhotoConsentNotice({
     <section aria-label="Photo permission" className="border-y border-line py-5 text-[15px] leading-relaxed text-ink-2">
       <p className="font-medium text-ink">Photo processing consent is off.</p>
       <p className="mt-1.5 max-w-[68ch]">
-        Your photos stay private to your account. When you make an AI avatar or try-on, the photo
+        Your photos stay private to your account. Your skin tone is read from the photo to suggest
+        colours. When you make an AI avatar or try-on, the photo
         is sent to Google Gemini to create the picture. Turning consent off later deletes your
         photos and AI pictures.
       </p>

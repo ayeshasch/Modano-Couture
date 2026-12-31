@@ -23,8 +23,11 @@ from skimage.color import rgb2lab
 from app.errors import AppError
 from app.palette_service import (
     PaletteResponse,
+    PaletteUpdateRequest,
     Undertone,
     compute_palette,
+    get_user_palette,
+    save_user_palette,
     slider_from_l_star,
     undertone_of,
 )
@@ -125,6 +128,19 @@ def _patch(rgb: np.ndarray, face: tuple[int, int, int, int], box: tuple[float, .
     ].reshape(-1, 3)
 
 
+def _light_tip(rgb: np.ndarray, grey: np.ndarray) -> str:
+    """Bright surfaces such as walls and ceilings show the colour of the light."""
+    bright = rgb[(grey >= np.percentile(grey, 90)) & (rgb.max(axis=2) < 253)]
+    if len(bright) < 50:
+        return ""
+    yellow = float(np.median(rgb2lab(bright.reshape(-1, 1, 3))[..., 2]))
+    if yellow > 14:
+        return "The light in this photo is yellowish, so check your undertone in daylight."
+    if yellow < -10:
+        return "The light in this photo is bluish, so check your undertone in daylight."
+    return ""
+
+
 def photo_confidence(rgb: np.ndarray, left: np.ndarray, right: np.ndarray) -> tuple[float, str]:
     """Judge the photo, not the person."""
     grey = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -138,6 +154,8 @@ def photo_confidence(rgb: np.ndarray, left: np.ndarray, right: np.ndarray) -> tu
         means = [float(rgb2lab(side.reshape(-1, 1, 3))[..., 0].mean()) for side in (left, right)]
         if abs(means[0] - means[1]) > 16:
             confidence, tip = 0.6, "One side of the face is in shadow, so check the result."
+        else:
+            tip = _light_tip(rgb, grey)
     return confidence, tip
 
 
@@ -177,3 +195,29 @@ def analyze_skin_tone(image_bytes: bytes) -> ColorAnalysisResponse:
             photo_skin_hex=reading.skin_hex,
         ),
     )
+
+
+def learn_colours_from_photo(uid: str, image_bytes: bytes) -> bool:
+    """Read the member's colours from their first clear photo, so advice starts from their face.
+
+    Colours they already have, from a photo or set by hand, are never replaced here.
+    """
+    if get_user_palette(uid).source != "default":
+        return False
+    try:
+        reading = analyze_skin_tone(image_bytes)
+    except AppError:
+        return False
+    if reading.confidence < MIN_CONFIDENCE:
+        return False
+    save_user_palette(
+        uid,
+        PaletteUpdateRequest(
+            undertone=reading.undertone,
+            lightness=reading.lightness,
+            contrast="medium",
+            source="photo",
+            photo_skin_hex=reading.skin_hex,
+        ),
+    )
+    return True

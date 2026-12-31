@@ -18,7 +18,7 @@ import {
 export interface SkinChoice {
   /** The corrected colour, or null when the photo's own colour is used. */
   hex: string | null;
-  /** Colour settings to save with it, or null when nothing was changed here. */
+  /** Colour settings to save with it, or null when the photo could not be read. */
   settings: PaletteUpdatePayload | null;
 }
 
@@ -53,14 +53,16 @@ export default function SkinTonePanel({
           saved.photo_skin_hex === read.skin_hex && Math.abs(saved.lightness - read.lightness) <= RANGE;
         const start = mine ? saved : read.palette;
         setReading(read);
-        setSettings({
+        const chosen: PaletteUpdatePayload = {
           undertone: start.undertone,
           lightness: start.lightness,
           contrast: saved.contrast,
+          source: "photo",
           photo_skin_hex: read.skin_hex,
-        });
+        };
+        setSettings(chosen);
         setHex(start.skin_hex);
-        report.current({ hex: start.skin_hex === read.skin_hex ? null : start.skin_hex, settings: null });
+        report.current({ hex: start.skin_hex === read.skin_hex ? null : start.skin_hex, settings: chosen });
       })
       .catch((err: unknown) => {
         if (cancelled) return;

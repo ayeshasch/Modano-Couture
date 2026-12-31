@@ -113,6 +113,15 @@ _UNDERTONE_PALETTES: dict[Undertone, dict[str, Any]] = {
 }
 
 
+def advice_colours() -> dict[str, str]:
+    """Every colour the advice can name, in lower case."""
+    return {
+        swatch["name"].lower(): swatch["hex"]
+        for palette in _UNDERTONE_PALETTES.values()
+        for swatch in [*palette["best_colours"], *palette["neutrals"]]
+    }
+
+
 class PaletteSwatch(BaseModel):
     name: str
     hex: str

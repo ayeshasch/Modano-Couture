@@ -7,6 +7,21 @@ export const THRIFT_CONDITIONS = [
   { value: "fair", label: "Fair" },
 ] as const;
 
+/** How the seller rates a piece, from 1 (worn) to 5 (as new). */
+export interface ThriftRatings {
+  fabric: number;
+  colour: number;
+  stitching: number;
+}
+
+export const THRIFT_RATINGS = [
+  { key: "fabric", label: "Fabric" },
+  { key: "colour", label: "Colour" },
+  { key: "stitching", label: "Stitching" },
+] as const;
+
+export const averageRating = (r: ThriftRatings) => (r.fabric + r.colour + r.stitching) / 3;
+
 export type ThriftCondition = (typeof THRIFT_CONDITIONS)[number]["value"];
 
 export function conditionLabel(value: string): string {
@@ -30,6 +45,7 @@ export interface ThriftListing {
   moderation_status: "approved" | "pending" | "rejected" | string;
   moderation_reason: string;
   garment_image_id: string;
+  ratings: ThriftRatings | null;
   image_url: string;
   seller_id: string;
   seller_name: string;
@@ -107,6 +123,7 @@ export interface ThriftListingPayload {
   price_minor: number;
   stock: number;
   garment_image_id: string;
+  ratings: ThriftRatings;
 }
 
 interface ThriftSellerListResponse {

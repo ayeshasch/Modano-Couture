@@ -7,9 +7,16 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 from pydantic import BaseModel
 
+from app.color_analysis_service import learn_colours_from_photo
 from app.config import get_settings
 from app.deps import CurrentUser, get_current_user
-from app.photo_service import delete_photo, list_photos, read_photo_media, save_photo
+from app.photo_service import (
+    delete_photo,
+    list_photos,
+    load_owned_photo,
+    read_photo_media,
+    save_photo,
+)
 
 photo_router = APIRouter(prefix="/photos", tags=["photos"])
 media_router = APIRouter(prefix="/media", tags=["media"])
@@ -35,6 +42,8 @@ def upload_photo(
     max_bytes = get_settings().max_upload_bytes
     raw = file.file.read(max_bytes + 1)
     saved = save_photo(request, user, raw)
+    # The stored copy, so that a later reading of the same photo gives the same colour.
+    learn_colours_from_photo(user.uid, load_owned_photo(user.uid, saved["id"])[0])
     return PhotoResponse(**saved)
 
 

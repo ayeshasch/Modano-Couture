@@ -47,10 +47,10 @@ test("garment image upload persists across reload with private preview and can b
 
   const preview = page.locator(`img[alt="Garment image ${uploaded.id}"]`);
   await expect(preview).toBeVisible();
-  const previewLoaded = await preview.evaluate(
-    (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-  );
-  expect(previewLoaded).toBe(true);
+  // The picture arrives a moment after its frame.
+  await expect
+    .poll(() => preview.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
 
   // Reload: the image must come back from GET /garment-images, not component state.
   const listPromise = page.waitForResponse(

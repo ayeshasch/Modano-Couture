@@ -1,6 +1,6 @@
 import { api } from "@/config/ApiConfig";
 
-export type GarmentSource = "product" | "thrift" | "wardrobe";
+export type GarmentSource = "product" | "thrift" | "wardrobe" | "idea";
 export type AvatarFrame = "women" | "men" | "neutral";
 
 export interface AiImage {
@@ -14,6 +14,8 @@ export interface AiImage {
   garment_source: GarmentSource | null;
   garment_id: string | null;
   details: PictureDetails | null;
+  /** A first guess of the body, read from the photo by the AI. */
+  estimate?: { height_cm: number; chest_cm: number; waist_cm: number; hips_cm: number } | null;
   created_at: string;
   reused: boolean;
 }
@@ -31,15 +33,17 @@ export interface PictureDetails {
 export interface AiStatus {
   avatar_live: boolean;
   tryon_live: boolean;
+  design_live: boolean;
 }
 
 export interface AvatarPayload {
   photo_id: string;
   frame: AvatarFrame;
-  height_cm: number;
-  chest_cm: number;
-  waist_cm: number;
-  hips_cm: number;
+  /** Left out for a first avatar: the body is then copied from the photo. */
+  height_cm?: number;
+  chest_cm?: number;
+  waist_cm?: number;
+  hips_cm?: number;
   skin_hex?: string | null;
   adult_confirmed: boolean;
   regenerate?: boolean;
@@ -49,7 +53,9 @@ export interface TryOnPayload {
   photo_id?: string;
   avatar_id?: string;
   garment_source: GarmentSource;
-  garment_id: string;
+  garment_id?: string;
+  /** A piece in the member's own words, for the source "idea". */
+  idea?: string;
   adult_confirmed: boolean;
   regenerate?: boolean;
 }
@@ -71,7 +77,24 @@ export interface StylistReply {
   items: StylistItem[];
   budget_minor: number | null;
   used_palette: boolean;
+  design: DesignSketch | null;
+  colours: { name: string; hex: string }[];
+  wardrobe: WardrobePick[];
+  /** A piece in words that can be shown on the avatar. */
+  idea: string | null;
+  /** They asked to see it, so it goes on the avatar straight away. */
+  show_on_me: boolean;
 }
+
+export interface WardrobePick {
+  id: string;
+  title: string;
+  image_url: string;
+  reason: string;
+}
+
+/** Where the stylist looks: any piece they describe, their own clothes, or the shop. */
+export type StylistSource = "idea" | "wardrobe" | "shop";
 
 export interface DesignSketch {
   title: string;
@@ -81,6 +104,8 @@ export interface DesignSketch {
   fit: string;
   notes: string;
   image_data_url: string;
+  /** Drawn from a template instead of made with AI. */
+  is_sample: boolean;
 }
 
 export interface SizeAdvice {
@@ -124,12 +149,12 @@ export async function deleteAiImage(id: string): Promise<void> {
   await api.delete(`/ai-images/${encodeURIComponent(id)}`);
 }
 
-export async function askStylist(message: string): Promise<StylistReply> {
-  return (await api.post<StylistReply>("/stylist", { message })).data;
+export async function askStylist(message: string, source: StylistSource): Promise<StylistReply> {
+  return (await api.post<StylistReply>("/stylist", { message, source }, SLOW)).data;
 }
 
 export async function sketchDesign(prompt: string): Promise<DesignSketch> {
-  return (await api.post<DesignSketch>("/design/generate", { prompt })).data;
+  return (await api.post<DesignSketch>("/design/generate", { prompt }, SLOW)).data;
 }
 
 export async function getSizeAdvice(

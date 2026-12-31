@@ -14,7 +14,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.deps import CurrentUser
 from app.errors import AppError
 from app.firebase import get_db
-from app.garment_service import build_garment_access_url
+from app.garment_service import (
+    DESIGN_PURPOSE,
+    GARMENT_IMAGES_COLLECTION,
+    GARMENT_PURPOSE,
+    build_garment_access_url,
+    delete_garment_image,
+)
 from app.seller_product_service import SELLER_CATEGORIES, require_owned_garment_image
 
 DESIGNS_COLLECTION = "designs"
@@ -116,7 +122,9 @@ def create_design(
     db = get_db()
     garment_image_id = payload.garment_image_id.strip() if payload.garment_image_id else None
     if garment_image_id:
-        require_owned_garment_image(garment_image_id, user)
+        require_owned_garment_image(
+            garment_image_id, user, purposes=(GARMENT_PURPOSE, DESIGN_PURPOSE)
+        )
 
     design_id = f"design-{uuid.uuid4().hex}"
     doc_data: dict[str, Any] = {
@@ -158,4 +166,12 @@ def delete_design(*, uid: str, design_id: str) -> DesignDeleteResponse:
     if data.get("owner_uid") != uid:
         raise AppError(status_code=404, code="design_not_found", message="Design not found.")
     ref.delete()
+    image_id = str(data.get("garment_image_id") or "")
+    if image_id:
+        image = db.collection(GARMENT_IMAGES_COLLECTION).document(image_id).get()
+        if image.exists and (image.to_dict() or {}).get("purpose") == DESIGN_PURPOSE:
+            try:
+                delete_garment_image(CurrentUser(uid=uid), image_id)
+            except AppError:
+                pass  # Still used by a listing, so it has to stay.
     return DesignDeleteResponse(deleted=True, id=design_id)

@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/States";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { sketchDesign, type DesignSketch } from "@/lib/aiApi";
-import { createDesign, type DesignRecord } from "@/lib/designApi";
+import { saveSketch, type DesignRecord } from "@/lib/designApi";
 
 /** Turns a sentence into a simple sketch and saves its details as a design. */
 export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRecord) => void }) {
@@ -40,17 +40,7 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
     setBusy("save");
     setError("");
     try {
-      onSaved(
-        await createDesign({
-          title: sketch.title,
-          category: sketch.category,
-          colours: sketch.colours.map((colour) => colour.hex),
-          fabric: sketch.fabric,
-          fit: sketch.fit,
-          notes: sketch.notes,
-          garment_image_id: null,
-        }),
-      );
+      onSaved(await saveSketch(sketch));
       setSaved(true);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not save the design."));
@@ -64,7 +54,7 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
       <div>
         <h2 className="font-serif text-[32px] italic leading-tight tracking-[-0.01em] text-ink">Sketch an idea</h2>
         <p className="mb-6 mt-2 max-w-[52ch] text-[15px] leading-relaxed text-ink-2">
-          Name a garment, colour, fabric and fit. The sketch is drawn from templates, not AI.
+          Name a garment, colour, fabric and fit, such as a red silk saree with a gold border.
         </p>
         <form
           onSubmit={(event) => {
@@ -105,6 +95,7 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
           <img src={sketch.image_data_url} alt={`Sketch of ${sketch.title}`} className="aspect-[3/4] w-full rounded-2xl bg-paper object-contain dark:brightness-[0.93]" />
           <div className="text-[15px] text-ink-2">
             <p className="font-serif text-[26px] italic leading-tight text-ink">{sketch.title}</p>
+            <p className="mt-1 text-[14px]">{sketch.is_sample ? "Drawn from a template, not AI" : "Made with AI"}</p>
             <p className="mt-2">{[sketch.category, sketch.fabric, sketch.fit].filter(Boolean).join(" · ")}</p>
             <ul className="mt-4 space-y-2">
               {sketch.colours.map((colour) => (

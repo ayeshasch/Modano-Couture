@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import OrderForm from "@/components/tailorComponents/OrderForm";
+import TailorPreview from "@/components/tailorComponents/TailorPreview";
 import TailorSelector from "@/components/tailorComponents/TailorSelector";
 import type { Tailor } from "@/components/tailorComponents/types";
 import Button from "@/components/ui/Button";
@@ -140,6 +141,7 @@ export default function TailorPage() {
                 </Link>
               )}
             </div>
+            <TailorPreview details={details} fabric={fabric} />
           </OrderForm>
           {error && <ErrorNote className="mt-6">{error}</ErrorNote>}
           {sent && (

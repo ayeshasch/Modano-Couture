@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,9 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from google import genai
 from google.genai import errors, types
+from PIL import Image
 
-from app import ai_image_service
+from app import ai_image_service, design_studio
 from app.ai import gemini_client, spend_guard
+from app.ai.previews import sample_picture
 from app.config import ROOT, get_settings
 from app.firebase import get_db
 from app.main import create_app
@@ -38,7 +41,7 @@ def live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         "gemini_mock": False,
         "gemini_api_key": "not-a-real-key",
         "gemini_image_model": "gemini-nano-banana-3",
-        "gemini_live_features": "avatar,tryon",
+        "gemini_live_features": "avatar,tryon,design",
         "gemini_spend_cap_usd": 1.0,
         "gemini_spend_db": str(tmp_path / "spend.sqlite3"),
         "gemini_daily_quota": 5,
@@ -230,18 +233,20 @@ def test_free_plan_refusal_says_billing_is_needed(
     assert spend_guard.spent_usd() == 0
 
 
-def test_the_saved_avatar_is_the_newest_until_another_is_chosen(client: TestClient) -> None:
+def test_the_first_avatar_is_saved_and_later_ones_wait(client: TestClient) -> None:
     member, photo = _person(client)
     body = {**AVATAR, "photo_id": photo, "regenerate": True}
     first, second = (member.call("POST", "/avatar", json=body).json() for _ in range(2))
-    assert second["is_current"] is True
+    assert first["is_current"] is True and second["is_current"] is False
 
     def saved() -> list[str]:
         items = member.call("GET", "/ai-images").json()["items"]
         return [item["id"] for item in items if item["is_current"]]
 
+    assert saved() == [first["id"]]
+    assert member.call("PUT", f"/avatar/{second['id']}/current").json()["is_current"] is True
     assert saved() == [second["id"]]
-    assert member.call("PUT", f"/avatar/{first['id']}/current").json()["is_current"] is True
+    assert member.call("PUT", f"/avatar/{first['id']}/current").status_code == 200
     assert saved() == [first["id"]]
     stranger = Member(client)
     assert stranger.call("PUT", f"/avatar/{first['id']}/current").status_code == 404
@@ -385,6 +390,237 @@ def test_design_sketch_reads_the_description(client: TestClient) -> None:
     assert [c["name"] for c in sketch["colours"]] == ["Emerald", "Gold"]
     assert (sketch["fabric"], sketch["fit"]) == ("Silk", "Flowy")
     assert sketch["image_data_url"].startswith("data:image/jpeg;base64,")
+
+
+def test_a_first_avatar_takes_the_body_from_the_photo(
+    client: TestClient, live: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    member = Member(client)
+    member.allow_photos()
+    photo, _ = _portrait(member)
+    body = {"photo_id": photo, "adult_confirmed": True, "frame": "men"}
+    made = member.call("POST", "/avatar", json=body)
+    assert made.status_code == 200, made.text
+    sent = live[0]
+    assert len(sent["contents"]) == 3, "whole photo, close-up of the face, instruction"
+    assert "proportions from the photo" in sent["contents"][-1]
+    assert sent["config"].response_modalities == ["TEXT", "IMAGE"]
+    assert made.json()["details"]["height_cm"] is None and made.json()["estimate"] is None
+    # Once the sliders are used, the numbers decide and nothing is guessed.
+    member.call("POST", "/avatar", json={**body, **AVATAR})
+    assert "165 cm tall" in live[1]["contents"][-1]
+    assert "BODY height" not in live[1]["contents"][-1]
+
+
+def test_body_estimate_is_only_kept_when_it_makes_sense() -> None:
+    read = ai_image_service.read_estimate
+    assert read("Sure. BODY height=178 chest=98 waist=82 hips=97") == {
+        "height_cm": 178, "chest_cm": 98, "waist_cm": 82, "hips_cm": 97,
+    }
+    assert read("BODY height=999 chest=98 waist=82 hips=97") is None
+    assert read("") is None
+
+
+@pytest.mark.parametrize("size", [(3000, 1500), (900, 2400), (640, 640)])
+def test_sample_pictures_never_crop_the_photo(size: tuple[int, int]) -> None:
+    photo = Image.new("RGB", size, "#808080")
+    edge = max(10, size[1] // 20)
+    photo.paste("#FF0000", (0, 0, size[0], edge))
+    photo.paste("#0000FF", (0, size[1] - edge, size[0], size[1]))
+    data = BytesIO()
+    photo.save(data, format="PNG")
+    made = Image.open(BytesIO(sample_picture(data.getvalue()))).convert("RGB")
+    assert abs(made.width / made.height - size[0] / size[1]) < 0.02
+    right = made.width - 4
+    top, bottom = made.getpixel((right, 3)), made.getpixel((right, made.height - 4))
+    assert top[0] > 200 and top[2] < 60 and bottom[2] > 200 and bottom[0] < 60
+
+
+@pytest.mark.parametrize(
+    ("words", "template", "colour"),
+    [
+        ("make me a red saree", "saree", "Red"),
+        ("Design a maroon sari with a gold border", "saree", "Maroon"),
+        ("navy sherwani", "sherwani", "Navy"),
+        ("emerald lehenga", "lehenga", "Emerald"),
+        ("teal shalwar kameez", "kameez", "Teal"),
+        ("red sweater", "knit", "Red"),
+    ],
+)
+def test_the_drawn_garment_is_the_one_asked_for(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, words: str, template: str, colour: str
+) -> None:
+    drawn: list[str] = []
+    real = design_studio.render_garment
+
+    def watch(name: str, *args, **kwargs) -> bytes:
+        drawn.append(name)
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(design_studio, "render_garment", watch)
+    sketch = Member(client).call("POST", "/design/generate", json={"prompt": words}).json()
+    assert drawn == [template]
+    assert sketch["colours"][0]["name"] == colour and sketch["is_sample"] is True
+
+
+def test_an_unknown_garment_is_refused_not_swapped(client: TestClient) -> None:
+    refused = Member(client).call("POST", "/design/generate", json={"prompt": "red gharara"})
+    assert error_code(refused) == "garment_not_known"
+
+
+def test_live_design_sends_the_whole_description_and_is_paid_once(
+    client: TestClient, live: list
+) -> None:
+    member = Member(client)
+    body = {"message": "make me a red silk saree with a gold border"}
+    first = member.call("POST", "/stylist", json=body).json()
+    assert first["design"]["is_sample"] is False
+    member.call("POST", "/stylist", json=body)
+    assert len(live) == 1
+    assert "red silk saree with a gold border" in live[0]["contents"][-1]
+
+
+def test_stylist_draws_or_says_so_instead_of_offering_another_garment(client: TestClient) -> None:
+    member = Member(client)
+    made = member.call("POST", "/stylist", json={"message": "make me a red saree"}).json()
+    assert made["items"] == [] and made["design"]["title"] == "Red saree"
+    ask = {"message": "show me a red saree", "source": "shop"}
+    shop = member.call("POST", "/stylist", json=ask).json()
+    assert shop["items"] == [] and "no saree" in shop["advice"]
+    assert shop["design"]["title"] == "Red saree"
+    dress = member.call("POST", "/stylist", json={"message": "red dress", "source": "shop"}).json()
+    assert dress["items"] and all("dress" in i["name"].lower() for i in dress["items"])
+    assert "exactly red" in dress["advice"]
+
+
+def test_colours_come_from_the_face_in_the_photo(client: TestClient) -> None:
+    member = Member(client)
+    member.allow_photos(chest_cm=88, waist_cm=70, hips_cm=100)
+    ask = {"message": "Which colours suit my face?", "source": "shop"}
+    before = member.call("POST", "/stylist", json=ask).json()
+    assert before["items"] == [] and "photo" in before["advice"]
+    _, reading = _portrait(member)
+    palette = member.call("GET", "/palette").json()
+    assert palette["source"] == "photo" and palette["photo_skin_hex"] == reading["skin_hex"]
+    after = member.call("POST", "/stylist", json=ask).json()
+    assert palette["season"] in after["advice"] and "A-line" in after["advice"]
+    assert after["colours"] == palette["best_colours"]
+    assert after["items"] and all("suits you" in i["reason"] for i in after["items"])
+
+
+def _dressed(client: TestClient, **body) -> Member:
+    """A member with an avatar, whose colours were read from their photo."""
+    member = Member(client)
+    member.allow_photos()
+    photo, _ = _portrait(member)
+    made = member.call(
+        "POST", "/avatar", json={"photo_id": photo, "adult_confirmed": True, **body}
+    )
+    assert made.status_code == 200, made.text
+    return member
+
+
+@pytest.mark.parametrize(
+    ("words", "idea"),
+    [
+        ("Put a red saree with a gold border on me", "red saree with a gold border"),
+        ("show me in a navy suit", "navy suit"),
+        ("Can you make me a maroon velvet sherwani?", "maroon velvet sherwani"),
+        ("something in teal", "teal shalwar kameez"),
+    ],
+)
+def test_any_idea_can_be_shown_on_the_avatar(client: TestClient, words: str, idea: str) -> None:
+    member = _dressed(client)
+    reply = member.call("POST", "/stylist", json={"message": words}).json()
+    assert reply["idea"] == idea and reply["show_on_me"] is True
+    assert reply["items"] == [], "ideas are not limited to the shop"
+    avatar = member.call("GET", "/ai-images", params={"kind": "avatar"}).json()["items"][0]
+    body = {
+        "avatar_id": avatar["id"], "garment_source": "idea", "idea": idea, "adult_confirmed": True
+    }
+    look = member.call("POST", "/tryon", json=body)
+    assert look.status_code == 200, look.text
+    assert look.json()["is_sample"] is True and look.json()["title"].lower() == idea
+
+
+def test_the_stylist_chooses_a_piece_and_colour_that_suit(client: TestClient) -> None:
+    women, men = _dressed(client, frame="women"), _dressed(client, frame="men")
+    best = women.call("GET", "/palette").json()["best_colours"][0]["name"].lower()
+    ask = {"message": "Suggest something for a wedding"}
+    assert women.call("POST", "/stylist", json=ask).json()["idea"] == f"{best} lehenga"
+    assert men.call("POST", "/stylist", json=ask).json()["idea"] == f"{best} sherwani"
+    colours = women.call("POST", "/stylist", json={"message": "What colour suits me?"}).json()
+    assert colours["colours"] and colours["idea"] == f"{best} shalwar kameez"
+    suit = men.call("POST", "/stylist", json={"message": "Suggest a suit for me"}).json()
+    assert suit["idea"] == f"{best} suit"
+
+
+def test_a_live_idea_is_one_paid_picture_of_the_person(client: TestClient, live: list) -> None:
+    member = _dressed(client)
+    reply = member.call("POST", "/stylist", json={"message": "a red gharara for me"}).json()
+    assert reply["idea"] == "red gharara" and reply["show_on_me"] is True
+    assert len(live) == 1, "only the avatar was paid for"
+    avatar = member.call("GET", "/ai-images").json()["items"][0]
+    for idea, pictures in (("red gharara", 1), ("red saree", 2)):
+        body = {
+            "avatar_id": avatar["id"], "garment_source": "idea", "idea": idea,
+            "adult_confirmed": True,
+        }
+        for _ in range(2):
+            assert member.call("POST", "/tryon", json=body).status_code == 200
+        assert len(live[-1]["contents"]) == pictures + 1
+        assert idea in live[-1]["contents"][-1]
+    assert len(live) == 3, "asking twice is not paid for twice"
+
+
+def test_a_piece_without_a_drawing_is_never_swapped(client: TestClient) -> None:
+    member = _dressed(client)
+    for words in ("a red gharara for me", "show me in a blue peplum", "gharara for a wedding"):
+        reply = member.call("POST", "/stylist", json={"message": words}).json()
+        assert reply["idea"] is None and reply["design"] is None and reply["show_on_me"] is False
+        assert "draw" in reply["advice"]
+
+
+def test_an_idea_needs_words_and_only_words(client: TestClient) -> None:
+    member = Member(client)
+    for extra in ({"idea": " "}, {"idea": "red saree", "garment_id": "x"}):
+        body = {"avatar_id": "a", "garment_source": "idea", "adult_confirmed": True, **extra}
+        assert member.call("POST", "/tryon", json=body).status_code == 422
+    body = {"avatar_id": "a", "garment_source": "product", "adult_confirmed": True}
+    assert member.call("POST", "/tryon", json=body).status_code == 422
+
+
+def test_the_wardrobe_choice_uses_only_owned_clothes(client: TestClient) -> None:
+    member, other = Member(client), Member(client)
+    ask = {"message": "What should I wear to the office?", "source": "wardrobe"}
+    assert "empty" in member.call("POST", "/stylist", json=ask).json()["advice"]
+    owned = {i["id"]: i for i in member.call("POST", "/garment-images/samples").json()["items"]}
+    outfit = member.call("POST", "/stylist", json=ask).json()
+    assert len(outfit["wardrobe"]) == 2 and outfit["items"] == []
+    assert all(piece["id"] in owned for piece in outfit["wardrobe"])
+    # Saying it in words is enough, and a missing piece is never swapped.
+    words = {"message": "olive trousers from my wardrobe"}
+    found = member.call("POST", "/stylist", json=words).json()
+    assert found["wardrobe"][0]["title"] == "Olive pleated trousers"
+    none = member.call("POST", "/stylist", json={"message": "a saree from my wardrobe"}).json()
+    assert none["wardrobe"] == [] and "no saree" in none["advice"]
+    assert other.call("POST", "/stylist", json=ask).json()["wardrobe"] == []
+
+    piece = next(iter(owned))
+    renamed = member.call("PUT", f"/garment-images/{piece}", json={"title": " Red  silk saree "})
+    assert renamed.json()["title"] == "Red silk saree"
+    again = member.call("POST", "/stylist", json={"message": "a saree from my wardrobe"}).json()
+    assert [p["id"] for p in again["wardrobe"]] == [piece]
+    assert other.call("PUT", f"/garment-images/{piece}", json={"title": "x"}).status_code == 404
+
+
+def test_a_new_photo_never_replaces_colours_already_set(client: TestClient) -> None:
+    member = Member(client)
+    member.allow_photos()
+    member.call("PUT", "/palette", json={"undertone": "cool", "lightness": 40})
+    _portrait(member)
+    palette = member.call("GET", "/palette").json()
+    assert (palette["source"], palette["undertone"], palette["lightness"]) == ("manual", "cool", 40)
 
 
 def test_size_advice_uses_the_profile_and_offered_sizes(client: TestClient) -> None:

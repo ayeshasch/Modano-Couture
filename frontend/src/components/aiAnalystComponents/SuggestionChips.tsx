@@ -1,18 +1,35 @@
-import { ArrowRight, Briefcase, Palette, Shirt, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, CalendarHeart, Palette, PencilLine, Shirt, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import type { StylistSource } from "@/lib/aiApi";
 
-const SUGGESTIONS = [
-  { text: "Formal dress in my colours", icon: Palette },
-  { text: "Casual outfit under PKR 8000", icon: SlidersHorizontal },
-  { text: "Modano exclusive prints", icon: Shirt },
-  { text: "Smart blazer for work", icon: Briefcase },
-];
+const SUGGESTIONS: Record<StylistSource, { text: string; icon: LucideIcon }[]> = {
+  idea: [
+    { text: "Put a red saree with a gold border on me", icon: PencilLine },
+    { text: "Which colours suit my face?", icon: Palette },
+    { text: "Suggest something for a wedding", icon: CalendarHeart },
+    { text: "Show me in a navy suit", icon: Shirt },
+  ],
+  wardrobe: [
+    { text: "Make me an outfit from my wardrobe", icon: Shirt },
+    { text: "Something of mine for the office", icon: CalendarHeart },
+    { text: "Which of my trousers should I wear?", icon: PencilLine },
+    { text: "What do I own in olive?", icon: Palette },
+  ],
+  shop: [
+    { text: "Formal dress under PKR 20000", icon: SlidersHorizontal },
+    { text: "Modano exclusive prints", icon: Shirt },
+    { text: "Which shop pieces are in my colours?", icon: Palette },
+    { text: "Casual kurta", icon: PencilLine },
+  ],
+};
 
 /** Ready-made questions: full rows beside the conversation, or a slim line above the composer. */
 export default function SuggestionChips({
+  source,
   slim = false,
   disabled,
   onSelect,
 }: {
+  source: StylistSource;
   slim?: boolean;
   disabled: boolean;
   onSelect: (text: string) => void;
@@ -20,7 +37,7 @@ export default function SuggestionChips({
   if (slim) {
     return (
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:hidden">
-        {SUGGESTIONS.map(({ text }) => (
+        {SUGGESTIONS[source].map(({ text }) => (
           <button
             key={text}
             type="button"
@@ -36,7 +53,7 @@ export default function SuggestionChips({
   }
   return (
     <ul className="space-y-2.5">
-      {SUGGESTIONS.map(({ text, icon: Icon }) => (
+      {SUGGESTIONS[source].map(({ text, icon: Icon }) => (
         <li key={text}>
           <button
             type="button"

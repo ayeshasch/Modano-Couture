@@ -86,6 +86,8 @@ export default function ColorSeasonPage() {
   /** Show the new colours straight away. Nothing is stored until Save. */
   function change(next: PaletteUpdatePayload) {
     setSettings(next);
+    // The words about the photo no longer describe what is chosen here.
+    setReading(null);
     setDirty(true);
     setStatus("");
     stopPreview();

@@ -11,6 +11,7 @@ from app.deps import CurrentUser, get_current_user
 from app.errors import AppError, not_found
 from app.thrift_service import (
     ThriftListingWrite,
+    ThriftRatings,
     archive_thrift_listing,
     create_thrift_listing,
     list_own_thrift_listings,
@@ -41,6 +42,7 @@ class ThriftListingResponse(BaseModel):
     moderation_status: str
     moderation_reason: str
     garment_image_id: str
+    ratings: ThriftRatings | None = None
     image_url: str
     seller_id: str
     seller_name: str

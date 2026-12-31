@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/ui/Page";
 import { listAiImages, type AiImage } from "@/lib/aiApi";
 
 /** Shows the latest look, so advice and try-on sit side by side. */
-export default function AvatarPanel() {
+export default function AvatarPanel({ newest }: { newest: AiImage | null }) {
   const [looks, setLooks] = useState<AiImage[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -25,8 +25,9 @@ export default function AvatarPanel() {
     };
   }, []);
 
-  const latest = looks?.[0];
-  const earlier = looks?.slice(1, 4) ?? [];
+  const all = newest ? [newest, ...(looks ?? []).filter((look) => look.id !== newest.id)] : looks;
+  const latest = all?.[0];
+  const earlier = all?.slice(1, 4) ?? [];
   return (
     <section aria-label="Your latest look">
       <SectionTitle
@@ -49,7 +50,7 @@ export default function AvatarPanel() {
                 {earlier.map((look) => (
                   <li key={look.id} className="min-h-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={look.url} alt={look.title} className="h-full w-full rounded-xl bg-sunken object-cover object-top" />
+                    <img src={look.url} alt={look.title} className="h-full w-full rounded-xl bg-sunken object-contain" />
                   </li>
                 ))}
               </ul>
@@ -64,7 +65,7 @@ export default function AvatarPanel() {
         <div className="skeleton h-[290px] rounded-2xl" />
       ) : (
         <p className="border-y border-line py-8 text-[15px] leading-relaxed text-ink-2">
-          {failed ? "Your looks could not be loaded." : "Pick a suggestion and press Try on to see it on you."}
+          {failed ? "Your looks could not be loaded." : "Ask for a piece and it appears here, on your avatar."}
         </p>
       )}
     </section>

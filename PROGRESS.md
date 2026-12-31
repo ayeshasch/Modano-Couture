@@ -8,6 +8,25 @@
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
+## Stylist shows any idea on the member, thrift area (2027-01-01)
+- Stylist has three choices. "Any idea" (default) turns words into a piece and shows it on the saved avatar; it is not tied to the shop. "My wardrobe" uses only the member's named clothes. "The shop" is the old catalogue search. Words such as "from my wardrobe" or "under 5000" also decide. Code: `answer`, `imagine`, `from_wardrobe` in `stylist_service.py`.
+- With no garment named, it picks one by occasion and frame, in the member's best colour. A piece it cannot draw is refused while AI is a sample; live AI makes it from the words.
+- `POST /tryon` accepts `garment_source: "idea"` with `idea` text. Live, that is one paid picture per idea (no separate design picture when there is an avatar). Asking again for the same idea is not paid twice. The adult confirmation is asked once per visit to the page.
+- Wardrobe pieces can be renamed (`PUT /garment-images/{id}`); the stylist goes by those names. "Sell" opens Thrift with the piece filled in.
+- Thrift listings carry the seller's rating of fabric, colour and stitching (1 to 5). Old listings have none.
+- "Other thrift shops" takes a search to Google, OLX, SWAG KICKS, eBay, Vestiaire Collective and Vinted as plain links. Their items are not shown inside Modano: Google's Custom Search JSON API is closed to new customers and ends on 2027-01-01, and eBay's Browse API needs eBay's approval for real use.
+- Colour page: words about the photo disappear once the colours are changed by hand, and strongly yellow or blue light gives a tip.
+
+## Whole photo, adjustable avatar, face colours, design chat, real clothes (2026-12-31)
+- Photos are shown and used whole on every page and in samples (they were cropped to the top on Try-On and in sample pictures). Live avatars get the whole photo plus a close-up of the face, and are told to lift the person out of the background.
+- The first avatar copies body and height from the photo. Measurements are sent only after the member gives them. With live AI the same call returns a rough body estimate to start the sliders from. The first avatar is saved by itself; later ones wait for "Save this avatar". The saved one is used in Try-On, Wardrobe, Thrift, Shop and Tailor ("Draw this piece", then "See it on my avatar").
+- The first clear photo sets the colour palette (never over colours already set). Asking the stylist "which colours suit my face" answers from it, with shop pieces and a cut suggestion from measurements.
+- Red saree gave a sweater because garments the app did not know fell back to a top and "red" matched rust. Saree, lehenga, shalwar kameez, sherwani and abaya now have drawings (`scripts/build_drape_templates.py`). An unknown garment is refused, never swapped. The stylist keeps to the garment asked for, and draws designs in the chat.
+- `design` is a new live feature (about 4 cents a picture, same 9 dollar stop). It is in `GEMINI_LIVE_FEATURES` but stays off while `GEMINI_MOCK=true`.
+- Wardrobe: "Add sample clothes" adds 8 photo pieces cut from the project's own editorial pictures (AI-made). Garments have names. Design pictures are private and stay out of the clothes list.
+- What each AI part reads: avatar = photo, face close-up, frame, measurements, skin correction. Try-on = saved avatar or photo, the piece's picture and name, measurements. Stylist = live shop stock, palette, measurements, budget. Design = the whole description. There is no vector database: the stylist looks up the shop directly, which suits 68 pieces.
+- Not yet done: no live picture has ever been made. The key saved on 2026-12-31 is refused by Google (its service account is deleted or disabled).
+
 ## Demo start no longer needs the internet for the website (2026-12-31)
 - A start failed because the rebuild could not download the fonts from Google. The fonts are now in `frontend/src/app/fonts`.
 - `run-demo.ps1` keeps the last working website (`frontend/.next-last`) while it builds an update. If the build fails or is cut off, that version opens and the window says so. Tried with a deliberately broken file.

@@ -1,7 +1,7 @@
 """Demo data for the local emulators: accounts, wallet credit, shop and thrift pieces.
 
 Safe to run again: it restores the shop and thrift pieces and never touches the
-visitor account's photos, AI pictures or money.
+visitor account's photos, AI pictures or money. An empty visitor wardrobe gets sample clothes.
 """
 
 from __future__ import annotations
@@ -57,6 +57,14 @@ THRIFT = [
 ]
 
 
+RATINGS = {
+    "new_with_tags": {"fabric": 5, "colour": 5, "stitching": 5},
+    "like_new": {"fabric": 5, "colour": 5, "stitching": 4},
+    "good": {"fabric": 4, "colour": 4, "stitching": 4},
+    "fair": {"fabric": 3, "colour": 3, "stitching": 4},
+}
+
+
 def _ensure_user(email: str, name: str) -> str:
     try:
         return firebase_auth.get_user_by_email(email).uid
@@ -97,6 +105,7 @@ def _seed_thrift(client: TestClient, headers: dict[str, str]) -> int:
                 "description": "Sample pre-loved piece for the demo.",
                 "category": category,
                 "condition": condition,
+                "ratings": RATINGS[condition],
                 "size": size,
                 "style_tags": styles,
                 "price_minor": pkr * 100,
@@ -114,6 +123,13 @@ def main() -> None:
     print(f"Shop: {seed_catalog(reset=True)} pieces")
     for email, name in (VISITOR, SELLER):
         grant_demo_credit(_ensure_user(email, name))
+    wardrobe = TestClient(create_app())
+    mine = wardrobe.get("/api/v1/garment-images", headers=_sign_in(VISITOR[0]))
+    mine.raise_for_status()
+    if not mine.json()["items"]:
+        wardrobe.post(
+            "/api/v1/garment-images/samples", headers=_sign_in(VISITOR[0])
+        ).raise_for_status()
     print(f"Thrift: {_seed_thrift(TestClient(create_app()), _sign_in(SELLER[0]))} pieces")
     print("Demo data is ready.")
 

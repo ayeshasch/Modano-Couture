@@ -25,7 +25,7 @@ export default function SavedAvatarNote() {
   return (
     <div className="reveal mb-6 flex items-center gap-3.5 text-[14.5px] text-ink-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={avatar.url} alt="Your saved avatar" className="h-14 w-11 rounded-lg object-cover object-top" />
+      <img src={avatar.url} alt="Your saved avatar" className="h-14 w-11 rounded-lg bg-sunken object-contain" />
       <p>
         “Try on” uses your saved avatar.{" "}
         <Link href="/avatar" className={linkClass}>

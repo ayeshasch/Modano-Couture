@@ -54,6 +54,14 @@ _PROHIBITED_TERMS = (
 )
 
 
+class ThriftRatings(BaseModel):
+    """How the seller rates the piece, from 1 (worn) to 5 (as new)."""
+
+    fabric: int = Field(ge=1, le=5)
+    colour: int = Field(ge=1, le=5)
+    stitching: int = Field(ge=1, le=5)
+
+
 class ThriftListingWrite(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description: str = Field(default="", max_length=2000)
@@ -64,6 +72,7 @@ class ThriftListingWrite(BaseModel):
     price_minor: int = Field(gt=0, le=MAX_PRICE_MINOR)
     stock: int = Field(default=1, ge=0, le=1)
     garment_image_id: str = Field(min_length=1, max_length=80)
+    ratings: ThriftRatings | None = None
 
     @field_validator("title", "category", "condition", "size", "garment_image_id")
     @classmethod
@@ -153,6 +162,7 @@ def _validate_domain(payload: ThriftListingWrite) -> dict[str, Any]:
         "price_minor": payload.price_minor,
         "stock": payload.stock,
         "garment_image_id": payload.garment_image_id,
+        "ratings": payload.ratings.model_dump() if payload.ratings else None,
         "moderation_status": moderation_status,
         "moderation_reason": moderation_reason,
     }
@@ -166,6 +176,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
     }
     view.setdefault("description", "")
     view.setdefault("style_tags", [])
+    view.setdefault("ratings", None)
     view.setdefault("moderation_status", "approved")
     view.setdefault("moderation_reason", "")
     view.setdefault("archived_at", None)

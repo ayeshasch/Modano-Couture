@@ -24,7 +24,7 @@ import {
   type GarmentSource,
 } from "@/lib/aiApi";
 import { formatPkrMinor, listCatalog } from "@/lib/catalogApi";
-import { listGarmentImages } from "@/lib/garmentApi";
+import { garmentName, listGarmentImages } from "@/lib/garmentApi";
 import { listPhotos, uploadPhoto, validatePhotoFile, type PhotoResponse } from "@/lib/photoApi";
 import { fetchProfile, type ProfileResponse } from "@/lib/profileApi";
 import { listThriftCatalog } from "@/lib/thriftApi";
@@ -141,7 +141,7 @@ function Studio() {
           ...wardrobe.map((g, index) => ({
             source: "wardrobe" as const,
             id: g.id,
-            title: `Wardrobe piece ${wardrobe.length - index}`,
+            title: garmentName(wardrobe, index),
             image: g.url,
           })),
         ];
@@ -286,7 +286,7 @@ function Studio() {
       <div className="space-y-9">
         {HEADING}
         <section aria-label="Your photo">
-          <Step number={1} title={avatars.length ? "Your avatar" : "Your photo"} text={avatars.length ? "Your saved avatar is ready. You can also use a photo." : "Stand facing the camera in good light. Head to knees works best."} />
+          <Step number={1} title={avatars.length ? "Your avatar" : "Your photo"} text={avatars.length ? "Your saved avatar is ready. You can also use a photo." : "Stand facing the camera in good light, from head to shoes."} />
           {!consent ? (
             <PhotoConsentNotice profile={profile} onAllowed={setProfile} />
           ) : (
@@ -323,7 +323,7 @@ function Studio() {
                     className={`relative h-32 w-[104px] shrink-0 cursor-pointer overflow-hidden rounded-2xl bg-sunken transition-[opacity,box-shadow] duration-300 ${active ? CHOSEN : "opacity-75 hover:opacity-100"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt="" className="h-full w-full object-cover object-top" />
+                    <img src={p.url} alt="" className="h-full w-full object-contain" />
                     {p.type === "avatar" && <span className={`absolute bottom-1.5 left-1.5 ${pictureLabel}`}>Avatar</span>}
                     {active && <Tick />}
                   </button>
@@ -414,7 +414,7 @@ function Studio() {
               />
             ) : person ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img key={person.id} src={person.url} alt="Chosen person" className="reveal h-full w-full object-cover object-top" />
+              <img key={person.id} src={person.url} alt="Chosen person" className="reveal h-full w-full object-contain" />
             ) : (
               <p className="max-w-[24ch] text-center font-serif text-[24px] italic leading-snug text-ink-2">
                 Your look will appear here.
@@ -518,7 +518,7 @@ function Studio() {
                     className={`block w-full cursor-pointer overflow-hidden rounded-xl bg-sunken transition-opacity duration-300 ${result?.id === item.id ? CHOSEN : "hover:opacity-80"}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.url} alt="" className="aspect-[3/4] w-full object-cover" />
+                    <img src={item.url} alt="" className="aspect-[3/4] w-full object-contain" />
                   </button>
                   <IconButton
                     label={`Delete look ${item.title}`}

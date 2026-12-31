@@ -27,7 +27,9 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | DELETE | `/api/v1/designs/{design_id}` | Bearer | Remove Design |
 | GET | `/api/v1/garment-images` | Bearer | Read Garment Images |
 | POST | `/api/v1/garment-images` | Bearer | Upload Garment Image |
+| POST | `/api/v1/garment-images/samples` | Bearer | Post Sample Clothes |
 | DELETE | `/api/v1/garment-images/{image_id}` | Bearer | Remove Garment Image |
+| PUT | `/api/v1/garment-images/{image_id}` | Bearer | Put Garment Name |
 | GET | `/api/v1/me` | Bearer | Read Me |
 | GET | `/api/v1/media/ai-images/{image_id}` | Public | Read Ai Image Media |
 | GET | `/api/v1/media/garment-images/{image_id}` | Public | Read Garment Image Media |
@@ -187,6 +189,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
         }
       ]
     },
+    "estimate": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/BodyEstimate"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "expires_at": {
       "format": "date-time",
       "title": "Expires At",
@@ -273,6 +285,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Avatar Live",
       "type": "boolean"
     },
+    "design_live": {
+      "default": false,
+      "title": "Design Live",
+      "type": "boolean"
+    },
     "tryon_live": {
       "title": "Tryon Live",
       "type": "boolean"
@@ -299,10 +316,17 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "type": "boolean"
     },
     "chest_cm": {
-      "maximum": 200.0,
-      "minimum": 50.0,
-      "title": "Chest Cm",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 200.0,
+          "minimum": 50.0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Chest Cm"
     },
     "frame": {
       "default": "neutral",
@@ -315,16 +339,30 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "type": "string"
     },
     "height_cm": {
-      "maximum": 250.0,
-      "minimum": 100.0,
-      "title": "Height Cm",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 250.0,
+          "minimum": 100.0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Height Cm"
     },
     "hips_cm": {
-      "maximum": 220.0,
-      "minimum": 50.0,
-      "title": "Hips Cm",
-      "type": "integer"
+      "anyOf": [
+        {
+          "maximum": 220.0,
+          "minimum": 50.0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Hips Cm"
     },
     "photo_id": {
       "maxLength": 80,
@@ -350,20 +388,65 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Skin Hex"
     },
     "waist_cm": {
-      "maximum": 200.0,
-      "minimum": 40.0,
+      "anyOf": [
+        {
+          "maximum": 200.0,
+          "minimum": 40.0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Waist Cm"
+    }
+  },
+  "required": [
+    "photo_id"
+  ],
+  "title": "AvatarRequest",
+  "type": "object"
+}
+```
+
+### BodyEstimate
+
+```json
+{
+  "description": "What the AI judged from the photo. A guess to start the sliders from, never a measurement.",
+  "properties": {
+    "chest_cm": {
+      "maximum": 160.0,
+      "minimum": 60.0,
+      "title": "Chest Cm",
+      "type": "integer"
+    },
+    "height_cm": {
+      "maximum": 215.0,
+      "minimum": 130.0,
+      "title": "Height Cm",
+      "type": "integer"
+    },
+    "hips_cm": {
+      "maximum": 170.0,
+      "minimum": 60.0,
+      "title": "Hips Cm",
+      "type": "integer"
+    },
+    "waist_cm": {
+      "maximum": 160.0,
+      "minimum": 50.0,
       "title": "Waist Cm",
       "type": "integer"
     }
   },
   "required": [
-    "photo_id",
     "height_cm",
     "chest_cm",
     "waist_cm",
     "hips_cm"
   ],
-  "title": "AvatarRequest",
+  "title": "BodyEstimate",
   "type": "object"
 }
 ```
@@ -377,6 +460,21 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "contentMediaType": "application/octet-stream",
       "format": "binary",
       "title": "File",
+      "type": "string"
+    },
+    "purpose": {
+      "default": "garment",
+      "enum": [
+        "garment",
+        "design"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "title": {
+      "default": "",
+      "maxLength": 80,
+      "title": "Title",
       "type": "string"
     }
   },
@@ -1428,6 +1526,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Id",
       "type": "string"
     },
+    "is_sample": {
+      "default": false,
+      "title": "Is Sample",
+      "type": "boolean"
+    },
     "purpose": {
       "title": "Purpose",
       "type": "string"
@@ -1435,6 +1538,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "size_bytes": {
       "title": "Size Bytes",
       "type": "integer"
+    },
+    "title": {
+      "default": "",
+      "title": "Title",
+      "type": "string"
     },
     "url": {
       "title": "Url",
@@ -1462,6 +1570,25 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "visibility"
   ],
   "title": "GarmentImageResponse",
+  "type": "object"
+}
+```
+
+### GarmentNameRequest
+
+```json
+{
+  "properties": {
+    "title": {
+      "maxLength": 80,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "GarmentNameRequest",
   "type": "object"
 }
 ```
@@ -3538,6 +3665,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "minLength": 2,
       "title": "Message",
       "type": "string"
+    },
+    "source": {
+      "default": "idea",
+      "enum": [
+        "idea",
+        "wardrobe",
+        "shop"
+      ],
+      "title": "Source",
+      "type": "string"
     }
   },
   "required": [
@@ -3568,6 +3705,35 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       ],
       "title": "Budget Minor"
     },
+    "colours": {
+      "default": [],
+      "items": {
+        "$ref": "#/components/schemas/PaletteSwatch"
+      },
+      "title": "Colours",
+      "type": "array"
+    },
+    "design": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/DesignSketchResponse"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "idea": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Idea"
+    },
     "items": {
       "items": {
         "$ref": "#/components/schemas/StylistItem"
@@ -3575,10 +3741,23 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Items",
       "type": "array"
     },
+    "show_on_me": {
+      "default": false,
+      "title": "Show On Me",
+      "type": "boolean"
+    },
     "used_palette": {
       "default": false,
       "title": "Used Palette",
       "type": "boolean"
+    },
+    "wardrobe": {
+      "default": [],
+      "items": {
+        "$ref": "#/components/schemas/WardrobePick"
+      },
+      "title": "Wardrobe",
+      "type": "array"
     }
   },
   "required": [
@@ -3863,6 +4042,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Price Minor",
       "type": "integer"
     },
+    "ratings": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ThriftRatings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "seller_id": {
       "title": "Seller Id",
       "type": "string"
@@ -3973,6 +4162,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Price Minor",
       "type": "integer"
     },
+    "ratings": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ThriftRatings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "size": {
       "maxLength": 10,
       "minLength": 1,
@@ -4010,6 +4209,41 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "garment_image_id"
   ],
   "title": "ThriftListingWrite",
+  "type": "object"
+}
+```
+
+### ThriftRatings
+
+```json
+{
+  "description": "How the seller rates the piece, from 1 (worn) to 5 (as new).",
+  "properties": {
+    "colour": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Colour",
+      "type": "integer"
+    },
+    "fabric": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Fabric",
+      "type": "integer"
+    },
+    "stitching": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Stitching",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "fabric",
+    "colour",
+    "stitching"
+  ],
+  "title": "ThriftRatings",
   "type": "object"
 }
 ```
@@ -4059,8 +4293,8 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Avatar Id"
     },
     "garment_id": {
+      "default": "",
       "maxLength": 128,
-      "minLength": 1,
       "title": "Garment Id",
       "type": "string"
     },
@@ -4068,9 +4302,16 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "enum": [
         "product",
         "thrift",
-        "wardrobe"
+        "wardrobe",
+        "idea"
       ],
       "title": "Garment Source",
+      "type": "string"
+    },
+    "idea": {
+      "default": "",
+      "maxLength": 400,
+      "title": "Idea",
       "type": "string"
     },
     "photo_id": {
@@ -4092,8 +4333,7 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     }
   },
   "required": [
-    "garment_source",
-    "garment_id"
+    "garment_source"
   ],
   "title": "TryOnRequest",
   "type": "object"
@@ -4195,6 +4435,39 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "items"
   ],
   "title": "WalletTransactionsResponse",
+  "type": "object"
+}
+```
+
+### WardrobePick
+
+```json
+{
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "title": "Image Url",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "image_url",
+    "reason"
+  ],
+  "title": "WardrobePick",
   "type": "object"
 }
 ```

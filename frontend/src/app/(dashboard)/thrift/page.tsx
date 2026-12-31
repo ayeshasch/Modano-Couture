@@ -5,8 +5,11 @@ import type { ChangeEvent, FormEvent } from "react";
 import { AnimatePresence } from "framer-motion";
 import { SHOP_GRID } from "@/components/brandsComponents/ProductGrid";
 import BuyThriftDialog from "@/components/thriftComponents/BuyThriftDialog";
+import OtherMarkets from "@/components/thriftComponents/OtherMarkets";
+import { RatingFields } from "@/components/thriftComponents/Ratings";
 import ThriftProductGrid from "@/components/thriftComponents/ThriftProductGrid";
 import Button from "@/components/ui/Button";
+import { linkClass } from "@/components/ui/buttonStyles";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import GarmentChoice, { NeedsPicture } from "@/components/ui/GarmentChoice";
 import OwnPiece, { OWN_GRID } from "@/components/ui/OwnPiece";
@@ -16,7 +19,7 @@ import { Empty, ErrorNote, Loading, Problem, TileSkeletons } from "@/components/
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { formatPkrMinor } from "@/lib/catalogApi";
 import { useAuthStore } from "@/store/auth.store";
-import { listGarmentImages, type GarmentImage } from "@/lib/garmentApi";
+import { garmentName, listGarmentImages, type GarmentImage } from "@/lib/garmentApi";
 import {
   SELLER_CATEGORIES,
   SELLER_SIZES,
@@ -33,6 +36,7 @@ import {
   type ThriftCatalogResponse,
   type ThriftListing,
   type ThriftListingPayload,
+  type ThriftRatings,
 } from "@/lib/thriftApi";
 
 const EMPTY_CATALOG: ThriftCatalogResponse = {
@@ -46,6 +50,20 @@ const EMPTY_CATALOG: ThriftCatalogResponse = {
     max_price_minor: 0,
   },
 };
+
+const START_RATINGS: ThriftRatings = { fabric: 4, colour: 4, stitching: 4 };
+
+/** The shelf a piece most likely belongs on, from its name. The seller can change it. */
+function likelyCategory(name: string): string {
+  const shelves: [RegExp, string][] = [
+    [/dress|gown|saree|lehenga|abaya/i, "Dresses"],
+    [/coat|jacket|blazer/i, "Outerwear"],
+    [/trouser|skirt|jeans|pants|shorts/i, "Bottoms"],
+    [/knit|cardigan|sweater|hoodie/i, "Knitwear"],
+    [/suit|co-ord|kameez/i, "Co-ords"],
+  ];
+  return shelves.find(([words]) => words.test(name))?.[1] ?? "Tops";
+}
 
 interface BrowseFilters {
   q: string;
@@ -64,7 +82,7 @@ const EMPTY_FILTERS: BrowseFilters = {
 
 export default function ThriftPage() {
   const formTop = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<"browse" | "sell">("browse");
+  const [tab, setTab] = useState<"browse" | "sell" | "others">("browse");
 
   // Public browse state
   const [filters, setFilters] = useState<BrowseFilters>(EMPTY_FILTERS);
@@ -87,6 +105,8 @@ export default function ThriftPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formVersion, setFormVersion] = useState(0);
   const [imageId, setImageId] = useState("");
+  const [prefill, setPrefill] = useState("");
+  const [ratings, setRatings] = useState<ThriftRatings>(START_RATINGS);
   const [size, setSize] = useState("M");
   const [selectedStyles, setSelectedStyles] = useState<string[]>(["Casual"]);
   const [saving, setSaving] = useState(false);
@@ -130,6 +150,14 @@ export default function ThriftPage() {
         setOwnListings(listingItems);
         setImages(imageItems);
         setImageId((current) => current || imageItems[0]?.id || "");
+        // "Sell" in the wardrobe opens this page with that piece already chosen.
+        const wanted = imageItems.find((item) => item.id === new URLSearchParams(window.location.search).get("sell"));
+        if (wanted) {
+          setTab("sell");
+          setImageId(wanted.id);
+          setPrefill(wanted.title);
+          setFormVersion((version) => version + 1);
+        }
         setOwnError("");
       })
       .catch((err: unknown) => {
@@ -208,6 +236,8 @@ export default function ThriftPage() {
     setSize("M");
     setSelectedStyles(["Casual"]);
     setImageId(images[0]?.id ?? "");
+    setPrefill("");
+    setRatings(START_RATINGS);
     setFormError("");
     setFormVersion((version) => version + 1);
   }
@@ -217,9 +247,16 @@ export default function ThriftPage() {
     setSize(listing.size);
     setSelectedStyles(listing.style_tags);
     setImageId(listing.garment_image_id);
+    setRatings(listing.ratings ?? START_RATINGS);
     setFormError("");
     setActionError("");
     setFormVersion((version) => version + 1);
+  }
+
+  function sellPiece(image: GarmentImage) {
+    startNewForm();
+    setImageId(image.id);
+    setPrefill(image.title);
   }
 
   function toggleStyle(tag: string) {
@@ -264,6 +301,7 @@ export default function ThriftPage() {
       price_minor: Math.round(pricePkr * 100),
       stock: 1,
       garment_image_id: imageId,
+      ratings,
     };
 
     setSaving(true);
@@ -319,13 +357,14 @@ export default function ThriftPage() {
       <PageHeading
         label="Sustainable fashion"
         title="Thrift Marketplace"
-        intro="Pre-loved pieces from the Modano community. Try one on, then pay with your wallet."
+        intro="Buy pre-loved pieces, sell the clothes you no longer wear, or look in other second-hand shops."
       >
         <Segmented
           label="Browse or sell"
           options={[
             { id: "browse", label: "Browse pre-loved" },
             { id: "sell", label: "Sell & manage" },
+            { id: "others", label: "Other thrift shops" },
           ]}
           value={tab}
           onChange={setTab}
@@ -399,6 +438,7 @@ export default function ThriftPage() {
           ) : browseError ? (
             <Problem onRetry={() => setBrowseVersion((version) => version + 1)}>{browseError}</Problem>
           ) : (
+            <>
             <ThriftProductGrid
               listings={catalog.items}
               total={catalog.total}
@@ -407,8 +447,19 @@ export default function ThriftPage() {
               onBuy={setBuying}
               ownUid={ownUid}
             />
+            {filters.q && (
+              <p className="mt-10 border-t border-line pt-6 text-[15px] text-ink-2">
+                Still looking?{" "}
+                <button type="button" className={`cursor-pointer ${linkClass}`} onClick={() => setTab("others")}>
+                  Take this search to other thrift shops
+                </button>
+              </p>
+            )}
+            </>
           )}
         </section>
+      ) : tab === "others" ? (
+        <OtherMarkets initial={filters.q} />
       ) : (
         <section
           aria-label="Sell and manage thrift listings"
@@ -431,6 +482,27 @@ export default function ThriftPage() {
             </p>
             {images.length === 0 && !ownLoading && <NeedsPicture />}
 
+            {!editingListing && images.length > 0 && (
+              <div className="mb-6">
+                <p className="mb-2 text-[14px] text-ink-2">Pick a piece from your wardrobe</p>
+                <ul aria-label="Your wardrobe" className="flex gap-2.5 overflow-x-auto p-1">
+                  {images.map((image, index) => (
+                    <li key={image.id} className="shrink-0">
+                      <button
+                        type="button"
+                        aria-label={`Sell ${garmentName(images, index)}`}
+                        aria-pressed={imageId === image.id}
+                        onClick={() => sellPiece(image)}
+                        className={`block cursor-pointer overflow-hidden rounded-xl ring-offset-2 ring-offset-canvas ${imageId === image.id ? "ring-2 ring-moss" : ""}`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={image.url} alt="" className="h-24 w-[76px] bg-paper object-cover" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <form key={formKey} onSubmit={handleSave} className="space-y-5">
               <GarmentChoice id="thrift-form-image" images={images} value={imageId} onChange={setImageId} />
               <Field label="Title" htmlFor="thrift-title">
@@ -440,7 +512,7 @@ export default function ThriftPage() {
                   required
                   minLength={3}
                   maxLength={120}
-                  defaultValue={editingListing?.title ?? ""}
+                  defaultValue={editingListing?.title ?? prefill}
                   placeholder="Vintage linen over-shirt"
                 />
               </Field>
@@ -456,7 +528,7 @@ export default function ThriftPage() {
               </Field>
               <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                 <Field label="Category" htmlFor="thrift-form-category">
-                  <Select id="thrift-form-category" name="category" defaultValue={editingListing?.category ?? "Tops"}>
+                  <Select id="thrift-form-category" name="category" defaultValue={editingListing?.category ?? likelyCategory(prefill)}>
                     {SELLER_CATEGORIES.map((category) => (
                       <option key={category} value={category}>
                         {category}
@@ -495,6 +567,7 @@ export default function ThriftPage() {
                   />
                 </Field>
               </div>
+              <RatingFields value={ratings} onChange={setRatings} />
               <fieldset>
                 <legend className="mb-2 text-[14px] text-ink-2">Style</legend>
                 <div className="flex flex-wrap gap-2">

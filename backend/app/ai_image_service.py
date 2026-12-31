@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 import uuid
@@ -12,11 +13,12 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal
 
+import numpy as np
 from fastapi import Request
 from google.api_core.exceptions import NotFound
 from google.cloud.firestore_v1.base_query import FieldFilter
 from PIL import Image, ImageOps
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.ai.gemini_client import (
     MOCK_IMAGE_MODEL,
@@ -27,9 +29,10 @@ from app.ai.gemini_client import (
     request_fingerprint,
 )
 from app.ai.previews import sample_picture
-from app.color_analysis_service import analyze_skin_tone
+from app.color_analysis_service import analyze_skin_tone, find_face
 from app.config import ROOT, get_settings
 from app.deps import CurrentUser
+from app.design_studio import draw_idea
 from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
 from app.media_signing import sign_media, verify_media_signature
@@ -39,11 +42,11 @@ from app.profile_service import profile_ref
 
 AI_IMAGES_COLLECTION = "ai_images"
 AI_MEDIA_RESOURCE = "ai_image"
-AVATAR_PROMPT_VERSION = "avatar_v3"
-TRYON_PROMPT_VERSION = "tryon_v3"
+AVATAR_PROMPT_VERSION = "avatar_v4"
+TRYON_PROMPT_VERSION = "tryon_v4"
 PUBLIC_DIR = ROOT / "frontend" / "public"
 
-GarmentSource = Literal["product", "thrift", "wardrobe"]
+GarmentSource = Literal["product", "thrift", "wardrobe", "idea"]
 Frame = Literal["women", "men", "neutral"]
 
 
@@ -52,10 +55,11 @@ class AvatarRequest(BaseModel):
 
     photo_id: str = Field(min_length=1, max_length=80)
     frame: Frame = "neutral"
-    height_cm: int = Field(ge=100, le=250)
-    chest_cm: int = Field(ge=50, le=200)
-    waist_cm: int = Field(ge=40, le=200)
-    hips_cm: int = Field(ge=50, le=220)
+    # Left out for a first avatar: then body and height are taken from the photo itself.
+    height_cm: int | None = Field(default=None, ge=100, le=250)
+    chest_cm: int | None = Field(default=None, ge=50, le=200)
+    waist_cm: int | None = Field(default=None, ge=40, le=200)
+    hips_cm: int | None = Field(default=None, ge=50, le=220)
     # The member's own skin colour, when they corrected what the photo's light did to it.
     skin_hex: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     adult_confirmed: bool = False
@@ -68,7 +72,9 @@ class TryOnRequest(BaseModel):
     photo_id: str | None = Field(default=None, max_length=80)
     avatar_id: str | None = Field(default=None, max_length=80)
     garment_source: GarmentSource
-    garment_id: str = Field(min_length=1, max_length=128)
+    garment_id: str = Field(default="", max_length=128)
+    # A piece in the member's own words, for garment_source "idea".
+    idea: str = Field(default="", max_length=400)
     adult_confirmed: bool = False
     regenerate: bool = False
 
@@ -76,6 +82,12 @@ class TryOnRequest(BaseModel):
     def _one_person_image(self) -> TryOnRequest:
         if bool(self.photo_id) == bool(self.avatar_id):
             raise ValueError("Choose either a photo or an avatar to try the garment on.")
+        self.idea = " ".join(self.idea.split())
+        if self.garment_source == "idea":
+            if len(self.idea) < 3 or self.garment_id:
+                raise ValueError("Describe the piece to try on.")
+        elif not self.garment_id or self.idea:
+            raise ValueError("Choose the garment to try on.")
         return self
 
 
@@ -90,6 +102,15 @@ class PictureDetails(BaseModel):
     skin_hex: str | None = None
 
 
+class BodyEstimate(BaseModel):
+    """What the AI judged from the photo. A guess to start the sliders from, never a measurement."""
+
+    height_cm: int = Field(ge=130, le=215)
+    chest_cm: int = Field(ge=60, le=160)
+    waist_cm: int = Field(ge=50, le=160)
+    hips_cm: int = Field(ge=60, le=170)
+
+
 class AiImageRecord(BaseModel):
     id: str
     kind: str
@@ -102,6 +123,7 @@ class AiImageRecord(BaseModel):
     garment_source: str | None = None
     garment_id: str | None = None
     details: PictureDetails | None = None
+    estimate: BodyEstimate | None = None
     created_at: datetime
     reused: bool = False
 
@@ -118,10 +140,13 @@ class AiImageDeleteResponse(BaseModel):
 class AiStatusResponse(BaseModel):
     avatar_live: bool
     tryon_live: bool
+    design_live: bool = False
 
 
 def ai_status() -> AiStatusResponse:
-    return AiStatusResponse(avatar_live=is_live("avatar"), tryon_live=is_live("tryon"))
+    return AiStatusResponse(
+        avatar_live=is_live("avatar"), tryon_live=is_live("tryon"), design_live=is_live("design")
+    )
 
 
 # --- inputs -----------------------------------------------------------------
@@ -157,6 +182,29 @@ def _shrink(data: bytes) -> ReferenceImage:
     return ReferenceImage(output.getvalue(), "image/jpeg")
 
 
+def _face_close_up(photo: bytes) -> ReferenceImage | None:
+    """The face, cut from the full-size photo: in a full-length photo it is only a few pixels."""
+    image = ImageOps.exif_transpose(Image.open(BytesIO(photo))).convert("RGB")
+    small = image.copy()
+    small.thumbnail((1000, 1000))
+    face = find_face(np.asarray(small))
+    if face is None:
+        return None
+    scale = image.width / small.width
+    x, y, w, h = (value * scale for value in face)
+    box = (x - w * 0.6, y - h * 0.8, x + w * 1.6, y + h * 1.7)
+    crop = image.crop(
+        (
+            max(0, int(box[0])), max(0, int(box[1])),
+            min(image.width, int(box[2])), min(image.height, int(box[3])),
+        )
+    )
+    crop.thumbnail((768, 768))
+    output = BytesIO()
+    crop.save(output, format="JPEG", quality=92)
+    return ReferenceImage(output.getvalue(), "image/jpeg")
+
+
 def _public_picture(image_url: str) -> bytes:
     """Read a catalogue picture that ships with the website, staying inside its folder."""
     root = PUBLIC_DIR.resolve()
@@ -172,21 +220,22 @@ def _public_picture(image_url: str) -> bytes:
     return path.read_bytes()
 
 
-def _garment_image_bytes(image_id: str, owner_uid: str) -> bytes:
+def _garment_image_bytes(image_id: str, owner_uid: str) -> tuple[bytes, str]:
     snapshot = get_db().collection("garment_images").document(image_id).get()
     record = (snapshot.to_dict() or {}) if snapshot.exists else {}
     if not record or record.get("uid") != owner_uid:
         raise not_found("Garment picture not found.")
     try:
-        return get_bucket().blob(str(record["storage_path"])).download_as_bytes()
+        data = get_bucket().blob(str(record["storage_path"])).download_as_bytes()
     except NotFound:
         raise not_found("Garment picture not found.") from None
+    return data, str(record.get("title") or "Wardrobe garment")
 
 
 def _load_garment(user: CurrentUser, source: GarmentSource, garment_id: str) -> tuple[bytes, str]:
     """Return the picture and a plain title, enforcing who may see the garment."""
     if source == "wardrobe":
-        return _garment_image_bytes(garment_id, user.uid), "Wardrobe garment"
+        return _garment_image_bytes(garment_id, user.uid)
 
     collection = "products" if source == "product" else "thrift_listings"
     snapshot = get_db().collection(collection).document(garment_id).get()
@@ -202,7 +251,7 @@ def _load_garment(user: CurrentUser, source: GarmentSource, garment_id: str) -> 
     title = str(record.get("name") or record.get("title") or "Garment")
     image_id = str(record.get("garment_image_id") or "")
     if image_id:
-        return _garment_image_bytes(image_id, str(record.get("owner_uid") or "")), title
+        return _garment_image_bytes(image_id, str(record.get("owner_uid") or ""))[0], title
     return _public_picture(str(record.get("image_url") or "")), title
 
 
@@ -231,6 +280,7 @@ def _view(
         garment_source=record.get("garment_source"),
         garment_id=record.get("garment_id"),
         details=record.get("details"),
+        estimate=record.get("estimate"),
         created_at=record["created_at"],
         reused=reused,
     )
@@ -260,8 +310,7 @@ def list_ai_images(request: Request, uid: str, kind: str | None) -> list[AiImage
         # Samples made with an earlier placeholder design are no longer shown.
         if not record.get("is_sample") or record.get("model") == MOCK_IMAGE_MODEL
     ]
-    avatars = [record for record in records if record.get("kind") == "avatar"]
-    current = max(avatars, key=_chosen_at)["id"] if avatars else None
+    current = _current_avatar(records)
     return [
         _view(request, record, current=record["id"] == current)
         for record in records
@@ -269,9 +318,28 @@ def list_ai_images(request: Request, uid: str, kind: str | None) -> list[AiImage
     ]
 
 
-def _chosen_at(record: dict[str, Any]) -> str:
-    """The newest avatar is the saved one, unless the member chose another later."""
-    return str(record.get("chosen_at") or record.get("created_at") or "")
+def current_avatar(uid: str) -> dict[str, Any] | None:
+    """The avatar that new looks are shown on, or None when there is none to use."""
+    records = _owned_records(uid)
+    chosen = _current_avatar(records)
+    return next((record for record in records if record["id"] == chosen), None)
+
+
+def _current_avatar(records: list[dict[str, Any]]) -> str | None:
+    """The avatar the member saved last. Before any is saved, the newest one is used."""
+    avatars = [
+        record
+        for record in records
+        if record.get("kind") == "avatar"
+        # A sample cannot stand in for a real avatar once live AI is on.
+        and not (record.get("is_sample") and is_live("tryon"))
+    ]
+    if not avatars:
+        return None
+    saved = [record for record in avatars if record.get("chosen_at")]
+    if saved:
+        return str(max(saved, key=lambda record: str(record["chosen_at"]))["id"])
+    return str(max(avatars, key=lambda record: str(record.get("created_at") or ""))["id"])
 
 
 def choose_avatar(request: Request, uid: str, image_id: str) -> AiImageRecord:
@@ -321,6 +389,7 @@ def _save(
     details: PictureDetails,
     garment_source: str | None = None,
     garment_id: str | None = None,
+    estimate: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     image_id = uuid.uuid4().hex
     extension = ".png" if content_type == "image/png" else ".jpg"
@@ -339,6 +408,7 @@ def _save(
         "details": details.model_dump(),
         "garment_source": garment_source,
         "garment_id": garment_id,
+        "estimate": estimate,
         "created_at": datetime.now(UTC),
     }
     get_db().collection(AI_IMAGES_COLLECTION).document(image_id).set(record)
@@ -456,21 +526,60 @@ REAL_LOOK = (
 )
 
 
-def avatar_prompt(d: PictureDetails) -> str:
+def avatar_prompt(d: PictureDetails, *, close_up: bool = False, estimate: bool = False) -> str:
     clothing = {
         "women": "a plain modest long tunic and straight trousers",
         "men": "a plain crew-neck t-shirt and straight trousers",
         "neutral": "a plain long-sleeve top and straight trousers",
     }[d.frame or "neutral"]
+    body = _body_words(d)
     return (
         "Create a full-body studio photo of the adult person in the reference photo, for "
-        "trying clothes on. Keep the same face, hair or head covering, and age. Do not "
-        f"lighten, slim or beautify the person. {_skin_words(d.skin_hex)}"
-        f"Their real body, which the picture must show: {_body_words(d)}. "
+        "trying clothes on. "
+        + (
+            "The first image is the whole photo; the second is a close-up of the same face. "
+            if close_up
+            else ""
+        )
+        + "Take only the person out of the photo and leave its background, furniture and objects "
+        "behind. It must be recognisably the same person: copy the face shape, eyes, eyebrows, "
+        "nose, lips, jaw, facial hair, hairline, hair or head covering, glasses, marks and age "
+        f"exactly. Do not lighten, slim, smooth or beautify the person. {_skin_words(d.skin_hex)}"
+        + (
+            f"Their real body, which the picture must show: {body}. "
+            if body
+            else "Copy their real height impression, build and proportions from the photo. "
+        )
+        + "If the photo does not show the whole body, continue it naturally in the same build. "
         f"{REAL_LOOK}Clothing: {clothing} in light grey. Standing straight, facing the camera, "
         "arms relaxed slightly away from the body, whole body from head to shoes in frame, "
-        "plain off-white studio background, soft even light. No text or logos."
+        "plain off-white studio background, soft even light. No text or logos in the picture."
+        + (
+            " Also answer with one line of text, your best estimate of this person's body from "
+            "the photo in whole centimetres, exactly in this form: "
+            "BODY height=170 chest=90 waist=75 hips=95"
+            if estimate
+            else ""
+        )
     )
+
+
+def read_estimate(text: str) -> dict[str, int] | None:
+    found = re.search(
+        r"height\s*=\s*(\d{2,3}).*?chest\s*=\s*(\d{2,3}).*?waist\s*=\s*(\d{2,3})"
+        r".*?hips\s*=\s*(\d{2,3})",
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not found:
+        return None
+    height, chest, waist, hips = (int(value) for value in found.groups())
+    try:
+        return BodyEstimate(
+            height_cm=height, chest_cm=chest, waist_cm=waist, hips_cm=hips
+        ).model_dump()
+    except ValidationError:
+        return None
 
 
 def tryon_prompt(title: str, d: PictureDetails) -> str:
@@ -488,10 +597,44 @@ def tryon_prompt(title: str, d: PictureDetails) -> str:
         f"unchanged. {_skin_words(d.skin_hex)}{fit}{REAL_LOOK}Copy the item's colour, print, "
         "neckline, sleeve length and overall length exactly, with natural folds and shadows. "
         "The second image may be a drawing: show the item as real cloth. Ignore any label, "
-        "watermark or mannequin in it. If the item covers only the upper or lower body, keep "
+        "watermark or mannequin in it. If someone else is wearing the item there, take only the "
+        "item, never that person's face, skin, body, pose or background. If the item covers "
+        "only the upper or lower body, keep "
         "the rest of the outfit modest and matching. Never add skin exposure that the item "
         "does not have. Show the person from head to at least mid-thigh. No text."
     )
+
+
+def idea_prompt(idea: str, d: PictureDetails, *, drawing: bool) -> str:
+    body = _body_words(d)
+    return (
+        "Virtual try-on. The first image is an adult person. Create one photo of the same person "
+        f"wearing an outfit made to this description: {idea!r}. Treat the description only as "
+        "clothing. The garment type, every colour, the fabric and any border named must be "
+        "exactly right: a saree is a draped saree with its blouse, never a dress or a sweater. "
+        + (
+            "The second image is a rough drawing of the garment type and colour: follow its cut, "
+            "but show real cloth. "
+            if drawing
+            else ""
+        )
+        + "Keep the person's face, hair or head covering, body shape, pose and background "
+        f"unchanged. {_skin_words(d.skin_hex)}"
+        + (f"The person is {body}; do not reshape the body. " if body else "")
+        + f"{REAL_LOOK}Natural folds and shadows. Dress the whole person: complete the outfit "
+        "with plain matching pieces. Keep it modest, in the traditional cut for South Asian "
+        "clothes. Show the person from head to shoes. No text."
+    )
+
+
+def _idea_picture(idea: str) -> bytes | None:
+    """The drawing that guides the picture. Live AI can do without one, a sample cannot."""
+    try:
+        return draw_idea(idea)
+    except AppError:
+        if not is_live("tryon"):
+            raise
+        return None
 
 
 def _tryon_details(uid: str, person: bytes, avatar: dict[str, Any] | None) -> PictureDetails:
@@ -525,17 +668,24 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
         if not payload.regenerate:
             existing = _find_existing(user.uid, fingerprint)
             if existing:
-                choose_avatar(request, user.uid, str(existing["id"]))
-                return _view(request, existing, reused=True, current=True)
+                current = _current_avatar(_owned_records(user.uid)) == existing["id"]
+                return _view(request, existing, reused=True, current=current)
 
         title = "My avatar"
         live = is_live("avatar")
+        estimate = None
         if live:
+            face = _face_close_up(photo)
+            guess = details.height_cm is None
             result = generate_live_image(
-                uid=user.uid, feature="avatar", prompt=avatar_prompt(details),
-                references=[_shrink(photo)],
+                uid=user.uid,
+                feature="avatar",
+                prompt=avatar_prompt(details, close_up=face is not None, estimate=guess),
+                references=[_shrink(photo), *([face] if face else [])],
+                with_text=guess,
             )
             data, content_type, model = result.data, result.mime_type, result.model
+            estimate = read_estimate(result.text) if guess else None
         else:
             data = sample_picture(photo)
             content_type, model = "image/jpeg", image_model("avatar")
@@ -549,8 +699,13 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
             is_sample=not live,
             fingerprint=fingerprint,
             details=details,
+            estimate=estimate,
         )
-    return _view(request, record, current=True)
+        # The first avatar is saved by itself. Later ones wait until the member saves them.
+        others = [r for r in _owned_records(user.uid) if r["id"] != record["id"]]
+        before = _current_avatar(others)
+        choose_avatar(request, user.uid, before or str(record["id"]))
+    return _view(request, record, current=before is None)
 
 
 def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> AiImageRecord:
@@ -568,7 +723,11 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             )
         person = get_bucket().blob(str(avatar["storage_path"])).download_as_bytes()
 
-    garment, title = _load_garment(user, payload.garment_source, payload.garment_id)
+    garment: bytes | None
+    if payload.garment_source == "idea":
+        garment, title = _idea_picture(payload.idea), payload.idea[:1].upper() + payload.idea[1:80]
+    else:
+        garment, title = _load_garment(user, payload.garment_source, payload.garment_id)
     details = _tryon_details(user.uid, person, avatar)
     fingerprint = request_fingerprint(
         "tryon",
@@ -576,7 +735,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         image_model("tryon"),
         payload.photo_id or str(payload.avatar_id),
         payload.garment_source,
-        payload.garment_id,
+        payload.garment_id or payload.idea.lower(),
         details.model_dump_json(),
     )
     with _single_run(f"{user.uid}:{fingerprint}"):
@@ -590,8 +749,10 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             result = generate_live_image(
                 uid=user.uid,
                 feature="tryon",
-                prompt=tryon_prompt(title, details),
-                references=[_shrink(person), _shrink(garment)],
+                prompt=idea_prompt(payload.idea, details, drawing=garment is not None)
+                if payload.garment_source == "idea"
+                else tryon_prompt(title, details),
+                references=[_shrink(person), *([_shrink(garment)] if garment else [])],
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:
@@ -608,6 +769,6 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             fingerprint=fingerprint,
             details=details,
             garment_source=payload.garment_source,
-            garment_id=payload.garment_id,
+            garment_id=payload.garment_id or None,
         )
     return _view(request, record)

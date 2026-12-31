@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.deps import CurrentUser, get_current_user
 from app.garment_service import (
+    add_sample_clothes,
     delete_garment_image,
     list_garment_images,
     read_garment_media,
+    rename_garment_image,
     save_garment_image,
 )
 
@@ -31,10 +34,16 @@ class GarmentImageResponse(BaseModel):
     created_at: datetime
     purpose: str
     visibility: str
+    title: str = ""
+    is_sample: bool = False
 
 
 class GarmentImageListResponse(BaseModel):
     items: list[GarmentImageResponse]
+
+
+class GarmentNameRequest(BaseModel):
+    title: str = Field(max_length=80)
 
 
 class GarmentImageDeleteResponse(BaseModel):
@@ -46,11 +55,14 @@ class GarmentImageDeleteResponse(BaseModel):
 def upload_garment_image(
     request: Request,
     file: UploadFile = File(...),
+    title: str = Form(default="", max_length=80),
+    purpose: Literal["garment", "design"] = Form(default="garment"),
     user: CurrentUser = Depends(get_current_user),
 ) -> GarmentImageResponse:
     max_bytes = get_settings().max_upload_bytes
     raw = file.file.read(max_bytes + 1)
-    return GarmentImageResponse(**save_garment_image(request, user, raw))
+    saved = save_garment_image(request, user, raw, title=title, purpose=purpose)
+    return GarmentImageResponse(**saved)
 
 
 @garment_router.get("", response_model=GarmentImageListResponse)
@@ -62,6 +74,25 @@ def read_garment_images(
     return GarmentImageListResponse(
         items=[GarmentImageResponse(**item) for item in items]
     )
+
+
+@garment_router.post("/samples", response_model=GarmentImageListResponse)
+def post_sample_clothes(
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+) -> GarmentImageListResponse:
+    items = add_sample_clothes(request, user)
+    return GarmentImageListResponse(items=[GarmentImageResponse(**item) for item in items])
+
+
+@garment_router.put("/{image_id}", response_model=GarmentImageResponse)
+def put_garment_name(
+    image_id: str,
+    payload: GarmentNameRequest,
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+) -> GarmentImageResponse:
+    return GarmentImageResponse(**rename_garment_image(request, user, image_id, payload.title))
 
 
 @garment_router.delete("/{image_id}", response_model=GarmentImageDeleteResponse)

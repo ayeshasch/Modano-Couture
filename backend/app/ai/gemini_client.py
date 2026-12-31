@@ -18,8 +18,8 @@ from app.errors import AppError
 
 logger = logging.getLogger("modano.ai")
 
-LIVE_FEATURES = ("avatar", "tryon")
-MOCK_IMAGE_MODEL = "sample-preview-2"  # change this when the sample pictures change
+LIVE_FEATURES = ("avatar", "tryon", "design")
+MOCK_IMAGE_MODEL = "sample-preview-3"  # change this when the sample pictures change
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,7 @@ class GeneratedImage:
     data: bytes
     mime_type: str
     model: str
+    text: str = ""
 
 
 def is_live(feature: str) -> bool:
@@ -81,6 +82,7 @@ def generate_live_image(
     prompt: str,
     references: list[ReferenceImage],
     aspect_ratio: str = "3:4",
+    with_text: bool = False,
 ) -> GeneratedImage:
     """Make one paid image call. Callers must handle mock mode themselves."""
     if not is_live(feature):
@@ -103,7 +105,7 @@ def generate_live_image(
             model=model,
             contents=contents,
             config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
+                response_modalities=["TEXT", "IMAGE"] if with_text else ["IMAGE"],
                 image_config=types.ImageConfig(aspect_ratio=aspect_ratio, image_size="1K"),
             ),
         )
@@ -143,14 +145,19 @@ def generate_live_image(
     spend_guard.settle(
         call_id, spend_guard.cost_from_usage(getattr(response, "usage_metadata", None), price)
     )
+    text = " ".join(
+        str(part.text)
+        for part in response.parts or []
+        if getattr(part, "text", None) and not getattr(part, "thought", False)
+    )
     for part in response.parts or []:
         inline = part.inline_data
         if inline and inline.data and not getattr(part, "thought", False):
-            return GeneratedImage(inline.data, inline.mime_type or "image/png", model)
+            return GeneratedImage(inline.data, inline.mime_type or "image/png", model, text)
     raise AppError(
         422,
         "ai_no_image",
-        "The AI could not make an image from this photo. Try a clear, front-facing photo.",
+        "The AI could not make this picture. Try a clearer photo or a simpler description.",
     )
 
 

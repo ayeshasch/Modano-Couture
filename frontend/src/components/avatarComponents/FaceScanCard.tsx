@@ -21,7 +21,7 @@ export default function FaceScanCard({ photo, uploading, error, onUpload, onDele
     <section aria-label="Your photo">
       <h2 className="text-[17px] font-medium text-ink">Your photo</h2>
       <p className="mb-4 mt-1 text-[14.5px] leading-relaxed text-ink-2">
-        A clear photo from head to knees works best. Location details are removed and it stays private to you.
+        A clear photo from head to shoes works best. The whole photo is used. Location details are removed and it stays private to you.
       </p>
 
       {photo ? (

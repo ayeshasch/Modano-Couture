@@ -12,14 +12,16 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import UTC, datetime
+from io import BytesIO
 from typing import Any
 
 from fastapi import Request
 from google.api_core.exceptions import NotFound
 from google.cloud.firestore_v1 import Client
 from google.cloud.firestore_v1.base_query import FieldFilter
+from PIL import Image
 
-from app.config import get_settings
+from app.config import ROOT, get_settings
 from app.deps import CurrentUser
 from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
@@ -28,6 +30,7 @@ from app.media_signing import sign_media, verify_media_signature
 
 GARMENT_IMAGES_COLLECTION = "garment_images"
 GARMENT_PURPOSE = "garment"
+DESIGN_PURPOSE = "design"
 GARMENT_VISIBILITY_PRIVATE = "private"
 GARMENT_MEDIA_RESOURCE = "garment_image"
 
@@ -67,11 +70,19 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
         "created_at": record["created_at"],
         "purpose": record["purpose"],
         "visibility": record["visibility"],
+        "title": str(record.get("title") or ""),
+        "is_sample": bool(record.get("sample_id")),
     }
 
 
 def save_garment_image(
-    request: Request, user: CurrentUser, raw: bytes
+    request: Request,
+    user: CurrentUser,
+    raw: bytes,
+    *,
+    title: str = "",
+    purpose: str = GARMENT_PURPOSE,
+    sample_id: str | None = None,
 ) -> dict[str, Any]:
     settings = get_settings()
     if len(raw) > settings.max_upload_bytes:
@@ -100,7 +111,9 @@ def save_garment_image(
     record: dict[str, Any] = {
         "id": image_id,
         "uid": user.uid,
-        "purpose": GARMENT_PURPOSE,
+        "purpose": purpose,
+        "title": " ".join(title.split())[:80],
+        "sample_id": sample_id,
         "visibility": GARMENT_VISIBILITY_PRIVATE,
         "storage_path": storage_path,
         "content_type": sanitized.content_type,
@@ -124,9 +137,53 @@ def save_garment_image(
 def list_garment_images(request: Request, user: CurrentUser) -> list[dict[str, Any]]:
     query = _collection(get_db()).where(filter=FieldFilter("uid", "==", user.uid))
     records = [doc.to_dict() or {} for doc in query.stream()]
-    records = [record for record in records if record.get("id")]
+    # Pictures of saved designs are not clothes the member owns.
+    records = [r for r in records if r.get("id") and r.get("purpose") != DESIGN_PURPOSE]
     records.sort(key=lambda record: str(record.get("created_at") or ""), reverse=True)
     return [_view(request, record) for record in records]
+
+
+# Clothes from this project's own editorial pictures: (id, name, file, part of the picture).
+SAMPLE_CLOTHES: tuple[tuple[str, str, str, tuple[float, float, float, float]], ...] = (
+    ("blazer", "Black tailored blazer", "look-blazer.jpg", (0.29, 0.195, 0.72, 0.56)),
+    ("camel-trousers", "Camel wide-leg trousers", "look-blazer.jpg", (0.28, 0.5, 0.74, 0.975)),
+    ("knit", "Ivory roll-neck knit", "look-knit.jpg", (0.32, 0.215, 0.7, 0.5)),
+    ("olive-trousers", "Olive pleated trousers", "look-knit.jpg", (0.31, 0.415, 0.71, 0.9)),
+    ("cardigan", "Terracotta cardigan", "look-slip.jpg", (0.28, 0.215, 0.73, 0.56)),
+    ("coat", "Olive wool coat", "look-trench.jpg", (0.26, 0.17, 0.74, 0.73)),
+    ("linen-shirt", "Olive linen shirt", "fashion-woman-1.png", (0.02, 0.42, 0.98, 1.0)),
+    ("satin-blazer", "Ivory satin suit", "fashion-woman-2.png", (0.2, 0.27, 0.84, 0.98)),
+)
+
+
+def add_sample_clothes(request: Request, user: CurrentUser) -> list[dict[str, Any]]:
+    """Put the sample clothes in the member's wardrobe, once each."""
+    query = _collection(get_db()).where(filter=FieldFilter("uid", "==", user.uid))
+    owned = {(doc.to_dict() or {}).get("sample_id") for doc in query.stream()}
+    for sample_id, title, name, (left, top, right, bottom) in reversed(SAMPLE_CLOTHES):
+        if sample_id in owned:
+            continue
+        with Image.open(ROOT / "frontend" / "public" / "img" / name) as source:
+            w, h = source.size
+            piece = source.convert("RGB").crop(
+                (int(left * w), int(top * h), int(right * w), int(bottom * h))
+            )
+        output = BytesIO()
+        piece.save(output, format="JPEG", quality=92)
+        save_garment_image(request, user, output.getvalue(), title=title, sample_id=sample_id)
+    return list_garment_images(request, user)
+
+
+def rename_garment_image(
+    request: Request, user: CurrentUser, image_id: str, title: str
+) -> dict[str, Any]:
+    ref = _collection(get_db()).document(image_id)
+    record = ref.get().to_dict() or {}
+    if record.get("uid") != user.uid:
+        raise not_found("Garment image not found.")
+    record["title"] = " ".join(title.split())[:80]
+    ref.update({"title": record["title"]})
+    return _view(request, record)
 
 
 def delete_garment_image(user: CurrentUser, image_id: str) -> dict[str, Any]:

@@ -285,3 +285,31 @@ def test_garment_images_survive_photo_consent_withdrawal_but_not_account_deletio
     assert second_delete.status_code == 200
     assert second_delete.json()["garment_images_deleted"] == 1
     assert _blobs(f"users/{second['localId']}/") == []
+
+
+def test_sample_clothes_are_added_once_and_design_pictures_stay_out() -> None:
+    from app.main import create_app
+    from tests.helpers import Member
+
+    member = Member(TestClient(create_app()))
+    first = member.call("POST", "/garment-images/samples").json()["items"]
+    assert len(first) == 8 and all(item["is_sample"] and item["title"] for item in first)
+    again = member.call("POST", "/garment-images/samples").json()["items"]
+    assert [item["id"] for item in again] == [item["id"] for item in first]
+
+    drawn = member.call(
+        "POST",
+        "/garment-images",
+        files={"file": ("d.png", _png(), "image/png")},
+        data={"title": "Red saree", "purpose": "design"},
+    ).json()
+    assert drawn["title"] == "Red saree"
+    assert len(member.call("GET", "/garment-images").json()["items"]) == 8
+    design = member.call(
+        "POST",
+        "/designs",
+        json={"title": "Red saree", "category": "Formal", "garment_image_id": drawn["id"]},
+    ).json()
+    assert design["image_url"]
+    assert member.call("DELETE", f"/designs/{design['id']}").status_code == 200
+    assert not get_db().collection("garment_images").document(drawn["id"]).get().exists

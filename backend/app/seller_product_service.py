@@ -147,7 +147,9 @@ def _validate_domain(payload: ProductWrite) -> dict[str, Any]:
     }
 
 
-def require_owned_garment_image(image_id: str, user: CurrentUser) -> None:
+def require_owned_garment_image(
+    image_id: str, user: CurrentUser, *, purposes: tuple[str, ...] = (GARMENT_PURPOSE,)
+) -> None:
     snapshot = (
         get_db().collection(GARMENT_IMAGES_COLLECTION).document(image_id).get()
     )
@@ -155,7 +157,7 @@ def require_owned_garment_image(image_id: str, user: CurrentUser) -> None:
     if (
         record is None
         or record.get("uid") != user.uid
-        or record.get("purpose") != GARMENT_PURPOSE
+        or record.get("purpose") not in purposes
     ):
         raise AppError(
             400,

@@ -23,8 +23,11 @@ import {
   type DesignRecord,
 } from "@/lib/designApi";
 import {
+  addSampleClothes,
   deleteGarmentImage,
+  garmentName,
   listGarmentImages,
+  renameGarment,
   uploadGarmentImage,
   validateGarmentImageFile,
   type GarmentImage,
@@ -76,6 +79,7 @@ export default function WardrobePage() {
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [addingSamples, setAddingSamples] = useState(false);
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -212,6 +216,29 @@ export default function WardrobePage() {
     }
   }
 
+  async function handleSamples() {
+    setActionError("");
+    setAddingSamples(true);
+    try {
+      setImages(await addSampleClothes());
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, "Could not add the sample clothes."));
+    } finally {
+      setAddingSamples(false);
+    }
+  }
+
+  async function handleRename(image: GarmentImage, title: string) {
+    if (title === image.title) return;
+    setActionError("");
+    try {
+      const saved = await renameGarment(image.id, title);
+      setImages((current) => current.map((item) => (item.id === saved.id ? saved : item)));
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, "Could not save the name."));
+    }
+  }
+
   async function handleDelete(id: string) {
     setActionError("");
     setDeletingId(id);
@@ -231,6 +258,18 @@ export default function WardrobePage() {
     void handleUpload(file);
   }, uploading);
 
+  const samples = (
+    <Button
+      look="outline"
+      busy={addingSamples}
+      disabled={addingSamples || uploading}
+      onClick={() => {
+        void handleSamples();
+      }}
+    >
+      {addingSamples ? "Adding…" : "Add sample clothes"}
+    </Button>
+  );
   const word = search.trim().toLowerCase();
   const found = designs.filter(
     (design) =>
@@ -310,9 +349,12 @@ export default function WardrobePage() {
             <Empty
               title="No garment images yet"
               action={
-                <Button look="key" onClick={picker.open} disabled={uploading}>
-                  Add your first garment
-                </Button>
+                <div className="flex flex-wrap gap-3">
+                  <Button look="key" onClick={picker.open} disabled={uploading}>
+                    Add your first garment
+                  </Button>
+                  {samples}
+                </div>
               }
             >
               Photograph a piece you own on a plain background. You can then see it on yourself, or list it for sale.
@@ -322,14 +364,33 @@ export default function WardrobePage() {
               {images.map((image, index) => (
                 <li key={image.id} className="reveal">
                   <GarmentPicture src={image.url} alt={`Garment image ${image.id}`} cover />
-                  <p className="mt-3 text-[15.5px] text-ink">Wardrobe piece {images.length - index}</p>
+                  <input
+                    key={image.title}
+                    aria-label={`Name of ${garmentName(images, index)}`}
+                    defaultValue={image.title}
+                    placeholder={garmentName(images, index)}
+                    maxLength={80}
+                    title="Name this piece"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                    }}
+                    onBlur={(e) => {
+                      void handleRename(image, e.target.value.trim());
+                    }}
+                    className="-mx-2 mt-2 w-[calc(100%+1rem)] truncate rounded-lg bg-transparent px-2 py-1 text-[15.5px] text-ink outline-none transition-colors placeholder:text-ink-3 hover:bg-wash focus:bg-wash"
+                  />
                   <p className="mt-0.5 text-[14px] text-ink-2" title={`${image.width} × ${image.height}, ${formatSize(image.size_bytes)}`}>
-                    Added {new Date(image.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · Private
+                    Added {new Date(image.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {image.is_sample ? "Sample" : "Private"}
                   </p>
                   <div className="mt-1 flex items-center justify-between">
-                    <Link href={tryOnLink("wardrobe", image.id)} className={`inline-flex min-h-10 items-center text-[14.5px] ${linkClass}`}>
-                      Try on
-                    </Link>
+                    <span className="flex gap-4">
+                      <Link href={tryOnLink("wardrobe", image.id)} className={`inline-flex min-h-10 items-center text-[14.5px] ${linkClass}`}>
+                        Try on
+                      </Link>
+                      <Link href={`/thrift?sell=${encodeURIComponent(image.id)}`} className={`inline-flex min-h-10 items-center text-[14.5px] ${linkClass}`}>
+                        Sell
+                      </Link>
+                    </span>
                     <IconButton
                       label={`Delete garment image ${image.id}`}
                       title="Delete"
@@ -348,8 +409,9 @@ export default function WardrobePage() {
               ))}
             </ul>
           )}
+          {images.length > 0 && !images.some((image) => image.is_sample) && <div className="mt-8">{samples}</div>}
           <p className="mt-8 max-w-[90ch] text-[14px] leading-relaxed text-ink-2">
-            JPEG or PNG up to 5 MB. You can also drop a picture here. Images are checked, stripped of location metadata and
+            Name your pieces, such as “Navy kurta”, so the stylist can use them. JPEG or PNG up to 5 MB. You can also drop a picture here. Images are checked, stripped of location metadata and
             kept private to your account until you attach them to a listing.
           </p>
 
@@ -412,7 +474,7 @@ export default function WardrobePage() {
                   <option value="">None</option>
                   {images.map((img, index) => (
                     <option key={img.id} value={img.id}>
-                      Wardrobe piece {images.length - index}
+                      {garmentName(images, index)}
                     </option>
                   ))}
                 </Select>

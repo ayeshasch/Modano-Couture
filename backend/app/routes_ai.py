@@ -23,7 +23,7 @@ from app.ai_image_service import (
 )
 from app.deps import CurrentUser, get_current_user
 from app.design_studio import DesignGenerateRequest, DesignSketchResponse, sketch_design
-from app.stylist_service import StylistRequest, StylistResponse, recommend_products
+from app.stylist_service import StylistRequest, StylistResponse, answer
 
 ai_router = APIRouter(tags=["ai"])
 ai_media_router = APIRouter(prefix="/media", tags=["media"])
@@ -73,16 +73,16 @@ def remove_ai_image(
 
 @ai_router.post("/design/generate", response_model=DesignSketchResponse)
 def post_design_generate(
-    payload: DesignGenerateRequest, _: CurrentUser = Depends(get_current_user)
+    payload: DesignGenerateRequest, user: CurrentUser = Depends(get_current_user)
 ) -> DesignSketchResponse:
-    return sketch_design(payload.prompt)
+    return sketch_design(payload.prompt, user.uid)
 
 
 @ai_router.post("/stylist", response_model=StylistResponse)
 def post_stylist(
     payload: StylistRequest, request: Request, user: CurrentUser = Depends(get_current_user)
 ) -> StylistResponse:
-    return recommend_products(request, user.uid, payload)
+    return answer(request, user, payload)
 
 
 @ai_media_router.get("/ai-images/{image_id}", name="read_ai_image_media")

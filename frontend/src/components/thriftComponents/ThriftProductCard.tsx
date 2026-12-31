@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import { RatingNote } from "./Ratings";
 import GarmentPicture, { pictureLabel } from "@/components/ui/Garment";
 import { tryOnLink } from "@/lib/aiApi";
 import { formatPkrMinor } from "@/lib/catalogApi";
@@ -32,6 +33,7 @@ export default function ThriftProductCard({ listing, onBuy, isOwn = false }: Pro
       </p>
       <h3 className="mt-1 break-words text-[16px] leading-snug text-ink">{listing.title}</h3>
       <p className="mt-1 text-[15.5px] tabular-nums text-ink">{formatPkrMinor(listing.price_minor)}</p>
+      {listing.ratings && <RatingNote ratings={listing.ratings} />}
       {listing.description && (
         <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-ink-2">{listing.description}</p>
       )}

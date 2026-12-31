@@ -29,20 +29,23 @@ def _open(data: bytes) -> Image.Image:
 
 
 def sample_picture(person: bytes, garment: bytes | None = None) -> bytes:
-    """The member's own picture, with the chosen piece in a corner and a small sample label."""
-    width, height = 900, 1200
-    picture = ImageOps.fit(_open(person), (width, height), centering=(0.5, 0.15))
+    """The member's whole picture, never cropped, with the chosen piece on a panel beside it."""
+    height, panel = 1200, 420
+    photo = _open(person)
+    photo = photo.resize((max(1, round(photo.width * height / photo.height)), height))
+    if photo.width > 1800:
+        photo = photo.resize((1800, max(1, round(height * 1800 / photo.width))))
+    height = photo.height
+    picture = Image.new("RGB", (photo.width + (panel if garment else 0), height), _CREAM)
+    picture.paste(photo, (0, 0))
     draw = ImageDraw.Draw(picture)
-    draw.rounded_rectangle((32, height - 84, 312, height - 32), radius=26, fill=_CREAM)
-    draw.text((172, height - 58), "Sample, not AI", fill=_INK, font=_font(28), anchor="mm")
     if garment:
-        left, top, right, bottom = width - 332, height - 432, width - 32, height - 32
-        draw.rounded_rectangle((left, top, right, bottom), radius=28, fill=_CREAM)
-        piece = ImageOps.contain(_open(garment), (right - left - 36, bottom - top - 36))
+        piece = ImageOps.contain(_open(garment), (panel - 48, height - 48))
         picture.paste(
-            piece,
-            ((left + right - piece.width) // 2, (top + bottom - piece.height) // 2),
+            piece, (photo.width + (panel - piece.width) // 2, (height - piece.height) // 2)
         )
+    draw.rounded_rectangle((24, height - 76, 304, height - 24), radius=26, fill=_CREAM)
+    draw.text((164, height - 50), "Sample, not AI", fill=_INK, font=_font(28), anchor="mm")
     output = BytesIO()
     picture.save(output, format="JPEG", quality=90)
     return output.getvalue()
