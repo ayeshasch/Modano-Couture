@@ -34,7 +34,7 @@ test("a piece one member sells reaches a new member, who buys it, and the seller
   await seller.goto("/wardrobe");
   await seller.locator('input[aria-label="Upload garment image"]').setInputFiles(path.join(IMG, "look-blazer.jpg"));
   await seller.getByRole("button", { name: "Add to my wardrobe" }).click();
-  await expect(seller.getByRole("link", { name: /^Sell/ }).first()).toBeVisible();
+  await expect(seller.getByRole("link", { name: /^Sell\b/ }).first()).toBeVisible();
 
   await seller.goto("/seller");
   await seller.getByLabel("Product name").fill(blazer);
