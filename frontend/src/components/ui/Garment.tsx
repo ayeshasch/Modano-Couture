@@ -17,14 +17,14 @@ export default function GarmentPicture({
   className?: string;
 }) {
   return (
-    <div className={`group/picture relative aspect-[4/5] overflow-hidden rounded-2xl bg-paper dark:brightness-[0.93] ${className}`}>
+    <div className={`group/picture relative aspect-square overflow-hidden rounded-2xl bg-paper dark:brightness-[0.93] ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      {src && <img
         src={src}
         alt={alt}
         loading="lazy"
         className={`h-full w-full transition-transform duration-700 ease-settle motion-safe:group-hover/picture:scale-[1.035] ${cover ? "object-cover" : "object-contain"}`}
-      />
+      />}
       {children}
     </div>
   );

@@ -28,7 +28,7 @@ AVATAR = {"height_cm": 165, "chest_cm": 90, "waist_cm": 74, "hips_cm": 98, "adul
 
 @pytest.fixture(scope="module")
 def client() -> TestClient:
-    for product in build_sample_products()[:20] + build_merch_products():
+    for product in build_sample_products()[:24] + build_merch_products():
         get_db().collection("products").document(product["id"]).set(product)
     return TestClient(create_app())
 
@@ -135,7 +135,7 @@ def test_live_avatar_then_tryon_reuses_paid_pictures(client: TestClient, live: l
     assert member.call("POST", "/tryon", json=body).status_code == 200
     # Person, garment, then the instruction.
     assert len(live[1]["contents"]) == 3
-    assert "Sage Linen Wrap Dress" in live[1]["contents"][2]
+    assert "Blue Floral Smocked Dress" in live[1]["contents"][2]
     assert spend_guard.spent_usd() == pytest.approx(2 * 0.04005, abs=1e-4)
 
 
@@ -371,12 +371,12 @@ def test_colour_analysis_needs_a_face(client: TestClient) -> None:
 def test_stylist_uses_words_budget_and_palette(client: TestClient) -> None:
     member = Member(client)
     member.call("PUT", "/palette", json={"undertone": "warm", "lightness": 50})
-    found = member.call("POST", "/stylist", json={"message": "kurta under 7,500"}).json()
-    assert found["budget_minor"] == 750_000 and found["used_palette"] is True
+    found = member.call("POST", "/stylist", json={"message": "shirt under 5,500"}).json()
+    assert found["budget_minor"] == 550_000 and found["used_palette"] is True
     assert found["items"]
     for item in found["items"]:
-        assert item["price_minor"] <= 750_000
-        assert "kurta" in item["name"].lower()
+        assert item["price_minor"] <= 550_000
+        assert "shirt" in item["name"].lower()
     nothing = member.call("POST", "/stylist", json={"message": "scuba helmet"}).json()
     assert nothing["items"] == []
 
@@ -484,12 +484,12 @@ def test_stylist_draws_or_says_so_instead_of_offering_another_garment(client: Te
     member = Member(client)
     made = member.call("POST", "/stylist", json={"message": "make me a red saree"}).json()
     assert made["items"] == [] and made["design"]["title"] == "Red saree"
-    ask = {"message": "show me a red saree", "source": "shop"}
+    ask = {"message": "show me a red lehenga", "source": "shop"}
     shop = member.call("POST", "/stylist", json=ask).json()
-    assert shop["items"] == [] and "no saree" in shop["advice"]
-    assert shop["design"]["title"] == "Red saree"
+    assert shop["items"] == [] and "no lehenga" in shop["advice"]
+    assert shop["design"]["title"] == "Red lehenga"
     dress = member.call("POST", "/stylist", json={"message": "red dress", "source": "shop"}).json()
-    assert dress["items"] and all("dress" in i["name"].lower() for i in dress["items"])
+    assert dress["items"] and all("Dresses" == i["category"] for i in dress["items"])
     assert "exactly red" in dress["advice"]
 
 

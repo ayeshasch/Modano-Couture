@@ -16,33 +16,24 @@ MERCH_BRAND = {
 MERCH_NOTICE = "MODANO demo merch. Original project artwork; nothing is shipped."
 _TOP_SIZES = ["XS", "S", "M", "L", "XL"]
 
-# (slug, name, template, garment colour, colour name, print, PKR, sizes, stock, tags, description)
-_MERCH: list[tuple[str, str, str, str, str, str, int, list[str], int, list[str], str]] = [
-    ("monogram-tee", "MODANO Monogram Tee", "tee", "#3D4A35", "Forest", "monogram", 2400,
-     _TOP_SIZES, 25, ["Casual", "Streetwear"], "Heavy cotton tee with the MODANO monogram."),
-    ("truck-art-tee", "Truck Art Bloom Tee", "tee", "#1F1F1D", "Black", "truckart", 2900,
+# (slug, name, garment colour, colour name, PKR, sizes, stock, tags, description)
+_MERCH: list[tuple[str, str, str, str, int, list[str], int, list[str], str]] = [
+    ("monogram-tee", "MODANO Monogram Polo", "#2F4630", "Forest", 4400,
+     _TOP_SIZES, 25, ["Casual", "Streetwear"], "Knit polo with the MODANO monogram."),
+    ("truck-art-tee", "Truck Art Bloom Top", "#1F1F1D", "Black", 2900,
      _TOP_SIZES, 20, ["Casual", "Streetwear"],
      "Exclusive print inspired by the painted flowers of Pakistani truck art."),
-    ("lahore-hoodie", "Lahore Skyline Hoodie", "hoodie", "#24364B", "Navy", "skyline", 5600,
+    ("lahore-hoodie", "Lahore Skyline Hoodie", "#3E2A20", "Chocolate", 5600,
      _TOP_SIZES, 15, ["Casual", "Streetwear"],
      "Exclusive line-art print of domes and minarets on a brushed hoodie."),
-    ("couture-club-sweatshirt", "Couture Club Sweatshirt", "knit", "#F5EFE0", "Cream", "club",
-     4200, _TOP_SIZES, 18, ["Casual"], "Soft crew-neck sweatshirt from the Couture Club."),
-    ("peacock-kurta", "Peacock Print Kurta", "kurta", "#F2EDE4", "Ivory", "peacock", 6400,
-     _TOP_SIZES, 12, ["Formal", "Casual"], "Exclusive peacock print on a cotton kurta."),
-    ("ajrak-dupatta", "Ajrak Star Dupatta", "scarf", "#7A1F2B", "Burgundy", "ajrak", 3800,
+    ("couture-club-sweatshirt", "Couture Club Sweater", "#F5EFE0", "Cream",
+     4200, _TOP_SIZES, 18, ["Casual"], "Soft roll-neck sweater from the Couture Club."),
+    ("peacock-kurta", "Peacock Print Shirt", "#F4F2EF", "White", 5400,
+     _TOP_SIZES, 12, ["Formal", "Casual"], "Exclusive peacock print on a cotton shirt."),
+    ("ajrak-dupatta", "Ajrak Star Dupatta", "#7A1F2B", "Burgundy", 3800,
      ["One Size"], 16, ["Formal", "Casual"],
      "Exclusive eight-point star print, inspired by Sindhi ajrak."),
-    ("monogram-tote", "MODANO Monogram Tote", "tote", "#6B7A4A", "Olive", "monogram", 1800,
-     ["One Size"], 30, ["Casual"], "Canvas tote with the MODANO monogram."),
-    ("truck-art-tote", "Truck Art Bloom Tote", "tote", "#F2EDE4", "Ivory", "truckart", 1950,
-     ["One Size"], 30, ["Casual"], "Canvas tote with the exclusive Truck Art Bloom print."),
 ]
-
-
-def merch_artwork() -> list[tuple[str, str, str, str]]:
-    """Return (file stem, template, colour, print) for the picture builder."""
-    return [(f"merch-{row[0]}", row[2], row[3], row[5]) for row in _MERCH]
 
 
 def build_merch_products() -> list[dict[str, Any]]:
@@ -70,5 +61,5 @@ def build_merch_products() -> list[dict[str, Any]]:
             "sample_notice": MERCH_NOTICE,
             "created_at": CATALOG_SEEDED_AT,
         }
-        for slug, name, _, colour, colour_name, _, price, sizes, stock, tags, description in _MERCH
+        for slug, name, colour, colour_name, price, sizes, stock, tags, description in _MERCH
     ]

@@ -34,7 +34,10 @@ _WEIGHTS: dict[str, dict[str, float]] = {
     "lower": {"waist": 0.6, "hips": 0.4},
     "full": {"chest": 0.4, "waist": 0.3, "hips": 0.3},
 }
-_AREA = {"Bottoms": "lower", "Dresses": "full", "Co-ords": "full", "Kurta & Shalwar": "full"}
+_AREA = {
+    "Bottoms": "lower",
+    **dict.fromkeys(("Dresses", "Co-ords", "Kurta & Shalwar", "Formal"), "full"),
+}
 # A relaxed fit needs room, so it is matched as if the body were a little larger.
 _EASE_CM = {"slim": -2.0, "regular": 0.0, "relaxed": 4.0}
 

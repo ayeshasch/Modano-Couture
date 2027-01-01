@@ -156,6 +156,10 @@ def _seed_thrift(client: TestClient, headers: dict[str, str]) -> int:
         client.post(
             f"/api/v1/seller/thrift-listings/{active[title]}/archive", headers=headers
         ).raise_for_status()
+    for item in mine.json()["items"]:
+        # The drawn pictures go too, unless somebody bought the piece.
+        if item["title"] in OLD_THRIFT and item["status"] != "sold" and item["garment_image_id"]:
+            client.delete(f"/api/v1/garment-images/{item['garment_image_id']}", headers=headers)
     on_sale = active.keys()
     for name, title, category, condition, size, styles, pkr in THRIFT:
         if title in on_sale:

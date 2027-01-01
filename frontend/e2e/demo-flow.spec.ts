@@ -87,7 +87,7 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   // The Try on button in the shop opens the fitting room with that piece chosen.
   await page.goto("/brands");
   await shot(page, "03-shop");
-  await page.getByRole("link", { name: "Try on Truck Art Bloom Tee" }).click();
+  await page.getByRole("link", { name: "Try on Truck Art Bloom Top" }).click();
   await page.waitForURL("**/try-on**");
   await expect(page.getByRole("img", { name: "Chosen person" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Use avatar 1" })).toHaveAttribute("aria-pressed", "true");
@@ -235,7 +235,7 @@ test("wallet credit pays for the cart and a cancelled order is refunded", async 
   await expect(page.getByText("PKR 15,000").first()).toBeVisible();
 
   await page.goto("/brands");
-  const card = page.getByTestId("product-card-merch-truck-art-tote");
+  const card = page.getByTestId("product-card-merch-ajrak-dupatta");
   await card.getByRole("button", { name: "Add to cart" }).click();
   await expect(card.getByText("Added to cart")).toBeVisible();
   const sized = page.getByTestId("product-card-merch-couture-club-sweatshirt");
@@ -246,15 +246,15 @@ test("wallet credit pays for the cart and a cancelled order is refunded", async 
   await expect(page.getByRole("link", { name: "Cart, 2 items" })).toBeVisible();
 
   await page.getByRole("link", { name: "Cart, 2 items" }).click();
-  await page.getByRole("button", { name: "One more Truck Art Bloom Tote" }).click();
-  await expect(page.getByText("PKR 8,100")).toBeVisible();
+  await page.getByRole("button", { name: "One more Ajrak Star Dupatta" }).click();
+  await expect(page.getByText("PKR 11,800")).toBeVisible();
   await shot(page, "08-cart");
   await page.getByRole("button", { name: "Pay with Modano wallet" }).click();
-  await expect(page.getByText(/Order placed\. PKR 8,100/)).toBeVisible();
+  await expect(page.getByText(/Order placed\. PKR 11,800/)).toBeVisible();
   await expect(page.getByRole("banner").getByRole("link", { name: "Cart", exact: true })).toBeVisible();
 
   await page.goto("/wallet");
-  await expect(page.getByText("PKR 6,900").first()).toBeVisible();
+  await expect(page.getByText("PKR 3,200").first()).toBeVisible();
   await shot(page, "09-wallet");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText(/cancelled/)).toBeVisible();

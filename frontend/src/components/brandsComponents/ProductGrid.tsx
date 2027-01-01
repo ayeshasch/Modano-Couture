@@ -3,7 +3,7 @@ import { Empty } from "@/components/ui/States";
 import type { CatalogProduct } from "@/lib/catalogApi";
 import ProductCard from "./ProductCard";
 
-export const SHOP_GRID = "grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
+export const SHOP_GRID = "grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-x-5";
 
 interface ProductGridProps {
   products: CatalogProduct[];

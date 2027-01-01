@@ -1,4 +1,4 @@
-"""Deterministic sample catalogue of 60 clearly labelled demo products.
+"""Deterministic sample catalogue of 46 clearly labelled demo products.
 
 All entries are synthetic: names, prices, stock, outlets, sellers and images
 are demo data for browsing/budget-search tests. They do not represent live
@@ -68,81 +68,81 @@ COLOURS: dict[str, str] = {
     "cream": "#F5EFE0",
     "black": "#1F1F1D",
     "mustard": "#C99A2E",
+    "emerald": "#0F5B48",
+    "burgundy": "#6E1F2B",
+    "maroon": "#5A1E26",
+    "champagne": "#E6D2B0",
+    "camel": "#C19A6B",
+    "beige": "#CDB79C",
+    "mint": "#B9CDB4",
+    "chocolate": "#3E2A20",
+    "sky blue": "#A9BFE3",
+    "denim blue": "#5F7F9F",
 }
 
-# (name, colour, price in whole PKR, style tags)
-_RAW_PRODUCTS: dict[str, list[tuple[str, str, int, list[str]]]] = {
+# (picture, name, colour, price in whole PKR, style tags)
+_RAW_PRODUCTS: dict[str, list[tuple[str, str, str, int, str]]] = {
     "Dresses": [
-        ("Sage Linen Wrap Dress", "sage", 8900, ["Casual", "Formal"]),
-        ("Terracotta Crepe Midi Dress", "terracotta", 14200, ["Formal", "Couture"]),
-        ("Ivory Cotton Shirt Dress", "ivory", 6800, ["Casual", "Formal"]),
-        ("Forest Silk Slip Dress", "forest", 18500, ["Formal", "Couture"]),
-        ("Saffron Chiffon Maxi Dress", "saffron", 11200, ["Formal"]),
-        ("Plum Velvet Evening Dress", "plum", 27500, ["Couture"]),
-        ("Blush Linen Sundress", "blush", 5400, ["Casual"]),
-        ("Navy Crepe Shift Dress", "navy", 9600, ["Formal", "Streetwear"]),
-        ("Olive Khadi Tunic Dress", "olive", 4200, ["Casual"]),
-        ("Rust Satin Wrap Dress", "rust", 31000, ["Couture"]),
+        ("blue-floral-dress", "Blue Floral Smocked Dress", "cream", 7400, "Casual"),
+        ("emerald-gown", "Emerald Embroidered Gown", "emerald", 38500, "Formal Couture"),
+        ("burgundy-gown", "Burgundy Embroidered Gown", "burgundy", 38500, "Formal Couture"),
+        ("navy-gown", "Navy Embroidered Gown", "navy", 38500, "Formal Couture"),
+        ("saffron-gown", "Saffron Embroidered Gown", "saffron", 38500, "Formal Couture"),
+        ("mint-couture-gown", "Mint Petal Couture Gown", "mint", 64000, "Couture"),
+    ],
+    "Formal": [
+        ("black-embellished-saree", "Black Embellished Saree", "black", 26500, "Formal Couture"),
+        ("burgundy-saree", "Burgundy Embroidered Saree", "burgundy", 29500, "Formal Couture"),
+    ],
+    "Kurta & Shalwar": [
+        ("maroon-embroidered-kurta", "Maroon Embroidered Kurta", "maroon", 9800, "Formal Casual"),
     ],
     "Tops": [
-        ("Ivory Linen Relaxed Shirt", "ivory", 3200, ["Casual", "Formal"]),
-        ("Terracotta Silk Camisole", "terracotta", 4800, ["Casual", "Formal"]),
-        ("Sage Cotton Poplin Blouse", "sage", 3900, ["Casual", "Formal"]),
-        ("Charcoal Tailored Waistcoat", "charcoal", 12500, ["Formal", "Streetwear"]),
-        ("Saffron Chikankari Kurta", "saffron", 7200, ["Formal"]),
-        ("Navy Striped Breton Tee", "navy", 1900, ["Casual"]),
-        ("Cream Merino Roll Neck", "cream", 6600, ["Casual", "Formal"]),
-        ("Olive Utility Overshirt", "olive", 5800, ["Streetwear", "Casual"]),
-        ("Black Satin Corset Top", "black", 9400, ["Couture", "Streetwear"]),
-        ("Mustard Cotton Kurta", "mustard", 3600, ["Casual", "Formal"]),
+        ("navy-satin-blouse", "Navy Satin Blouse", "navy", 5400, "Formal Casual"),
+        ("champagne-satin-blouse", "Champagne Satin Blouse", "champagne", 5400, "Formal Casual"),
+        ("blue-oversized-shirt", "Blue Oversized Shirt", "sky blue", 4200, "Casual Streetwear"),
+        ("emerald-wrap-top", "Emerald Satin Wrap Top", "emerald", 5900, "Formal Casual"),
+        ("floral-ruffle-blouse", "Floral Ruffle Blouse", "cream", 4800, "Casual"),
+        ("black-square-neck-top", "Black Square-Neck Top", "black", 2600, "Casual Streetwear"),
+        ("olive-linen-shirt", "Olive Linen Shirt", "olive", 5200, "Casual Formal"),
+        ("terracotta-linen-shirt", "Terracotta Linen Shirt", "terracotta", 5200, "Casual Formal"),
+        ("black-button-blouse", "Black Button Blouse", "black", 3900, "Formal Casual"),
+        ("saffron-linen-shirt", "Saffron Linen Shirt", "saffron", 5200, "Casual Formal"),
     ],
     "Outerwear": [
-        ("Terracotta Cropped Bomber", "terracotta", 18500, ["Streetwear", "Casual"]),
-        ("Sage Wool Overcoat", "sage", 42000, ["Formal", "Couture"]),
-        ("Charcoal Tailored Blazer", "charcoal", 22900, ["Formal", "Streetwear"]),
-        ("Ivory Trench Coat", "ivory", 34500, ["Formal", "Couture"]),
-        ("Navy Wool Peacoat", "navy", 29800, ["Formal"]),
-        ("Rust Suede Jacket", "rust", 26500, ["Streetwear", "Couture"]),
-        ("Olive Field Jacket", "olive", 13900, ["Casual", "Streetwear"]),
-        ("Plum Velvet Blazer", "plum", 24800, ["Couture", "Formal"]),
-        ("Cream Quilted Gilet", "cream", 9800, ["Casual", "Streetwear"]),
-        ("Black Tuxedo Jacket", "black", 38900, ["Formal", "Couture"]),
+        ("brown-biker-jacket", "Brown Biker Jacket", "chocolate", 24500, "Streetwear Casual"),
+        ("black-tailored-blazer", "Black Tailored Blazer", "black", 18900, "Formal Streetwear"),
+        ("navy-blazer", "Midnight Wool Blazer", "navy", 21500, "Formal"),
+        ("sage-wool-coat", "Sage Wool Overcoat", "sage", 32000, "Formal Couture"),
+        ("cream-tweed-jacket", "Cream Tweed Jacket", "cream", 16800, "Formal Couture"),
     ],
     "Bottoms": [
-        ("Rust Pleated Trousers", "rust", 11500, ["Formal", "Streetwear"]),
-        ("Sage Linen Wide-Leg Pants", "sage", 5900, ["Casual", "Formal"]),
-        ("Charcoal Tailored Trousers", "charcoal", 10800, ["Formal"]),
-        ("Navy Denim Straight Jeans", "navy", 4500, ["Casual", "Streetwear"]),
-        ("Olive Cargo Trousers", "olive", 6200, ["Streetwear", "Casual"]),
-        ("Cream Pleated Midi Skirt", "cream", 5200, ["Casual", "Formal"]),
-        ("Plum Satin Bias Skirt", "plum", 8600, ["Couture", "Formal"]),
-        ("Terracotta Linen Shorts", "terracotta", 2800, ["Casual"]),
-        ("Black Wide-Leg Trousers", "black", 13400, ["Formal", "Couture"]),
-        ("Saffron Printed Palazzo", "saffron", 3900, ["Casual", "Formal"]),
+        ("wide-leg-blue-jeans", "Wide-Leg Blue Jeans", "denim blue", 5600, "Casual Streetwear"),
+        ("ivory-wide-leg-trousers", "Ivory Wide-Leg Trousers", "ivory", 7800, "Formal Casual"),
+        ("camel-trousers", "Camel Tailored Trousers", "camel", 8600, "Formal"),
+        ("olive-trousers", "Olive Pleated Trousers", "olive", 8200, "Formal Casual"),
+        ("champagne-slip-skirt", "Champagne Satin Slip Skirt", "champagne", 6900, "Formal Couture"),
+        ("beige-pleated-trousers", "Beige Pleated Trousers", "beige", 7200, "Formal Casual"),
+        ("ivory-straight-trousers", "Ivory Straight Trousers", "ivory", 7200, "Formal Casual"),
     ],
     "Knitwear": [
-        ("Sage Ribbed Cardigan", "sage", 9800, ["Casual", "Couture"]),
-        ("Cream Alpaca Crewneck", "cream", 15800, ["Casual", "Couture"]),
-        ("Terracotta Wool Turtleneck", "terracotta", 11400, ["Casual", "Formal"]),
-        ("Charcoal Cashmere Cardigan", "charcoal", 28500, ["Couture", "Formal"]),
-        ("Olive Chunky Knit Sweater", "olive", 7900, ["Casual", "Streetwear"]),
-        ("Navy Merino Vest", "navy", 6900, ["Casual", "Formal"]),
-        ("Plum Mohair Jumper", "plum", 13200, ["Couture"]),
-        ("Ivory Pointelle Cardigan", "ivory", 8700, ["Casual", "Formal"]),
-        ("Rust Cable Knit Sweater", "rust", 8400, ["Casual", "Couture"]),
-        ("Mustard Cropped Knit Top", "mustard", 4400, ["Streetwear", "Casual"]),
+        ("brown-ribbed-turtleneck", "Brown Ribbed Turtleneck", "chocolate", 5800, "Casual Formal"),
+        ("ivory-cable-knit-sweater", "Ivory Cable-Knit Sweater", "ivory", 7900, "Casual"),
+        ("black-gold-button-cardigan", "Gold-Button Cardigan", "black", 8400, "Formal Couture"),
+        ("burgundy-v-neck-cardigan", "Burgundy V-Neck Cardigan", "burgundy", 7600, "Casual Formal"),
+        ("striped-sweater", "Striped Cotton Sweater", "cream", 5200, "Casual"),
+        ("chocolate-hoodie", "Chocolate Relaxed Hoodie", "chocolate", 4900, "Casual Streetwear"),
+        ("cream-knit-polo", "Cream Ribbed Knit Polo", "cream", 6200, "Casual Formal"),
+        ("ivory-roll-neck", "Ivory Roll Neck", "ivory", 6600, "Casual Formal"),
+        ("rust-cardigan", "Rust Open Cardigan", "rust", 7800, "Casual Couture"),
+        ("plum-collar-cardigan", "Plum Ribbed Cardigan", "plum", 7200, "Casual Couture"),
+        ("forest-collar-cardigan", "Forest Ribbed Cardigan", "forest", 7200, "Casual"),
+        ("navy-collar-cardigan", "Navy Ribbed Cardigan", "navy", 7200, "Casual"),
+        ("terracotta-collar-cardigan", "Terracotta Ribbed Cardigan", "terracotta", 7200, "Casual"),
+        ("mustard-knit-polo", "Mustard Knit Polo", "mustard", 6400, "Casual"),
     ],
     "Co-ords": [
-        ("Saffron Linen Co-ord Set", "saffron", 14200, ["Casual", "Formal"]),
-        ("Sage Cotton Co-ord Set", "sage", 8400, ["Casual", "Couture"]),
-        ("Terracotta Silk Co-ord", "terracotta", 17600, ["Formal", "Couture"]),
-        ("Navy Linen Shirt & Shorts Set", "navy", 5600, ["Casual", "Streetwear"]),
-        ("Ivory Bouclé Skirt Suit", "ivory", 32400, ["Formal", "Couture"]),
-        ("Charcoal Knit Co-ord", "charcoal", 16800, ["Formal", "Streetwear"]),
-        ("Plum Satin Co-ord Set", "plum", 21600, ["Couture"]),
-        ("Olive Utility Co-ord", "olive", 6900, ["Streetwear", "Casual"]),
-        ("Blush Cotton Lounge Set", "blush", 3800, ["Casual"]),
-        ("Black Crepe Co-ord", "black", 19800, ["Formal", "Couture"]),
+        ("ivory-satin-suit", "Ivory Satin Suit", "ivory", 34500, "Formal Couture"),
     ],
 }
 
@@ -157,6 +157,8 @@ SIZES_BY_CATEGORY = {
     "Dresses": ["XS", "S", "M", "L", "XL"],
     "Tops": ["XS", "S", "M", "L", "XL"],
     "Outerwear": ["XS", "S", "M", "L", "XL"],
+    "Formal": ["XS", "S", "M", "L", "XL"],
+    "Kurta & Shalwar": ["XS", "S", "M", "L", "XL"],
     "Bottoms": ["28", "30", "32", "34", "36"],
     "Knitwear": ["XS", "S", "M", "L", "XL"],
     "Co-ords": ["XS", "S", "M", "L", "XL"],
@@ -164,11 +166,11 @@ SIZES_BY_CATEGORY = {
 
 
 def build_sample_products() -> list[dict[str, Any]]:
-    """Return the deterministic 60-product sample catalogue."""
+    """Return the deterministic sample catalogue."""
     products: list[dict[str, Any]] = []
     index = 0
     for category, entries in _RAW_PRODUCTS.items():
-        for name, colour, price_pkr, style_tags in entries:
+        for picture, name, colour, price_pkr, style_tags in entries:
             brand = BRANDS[index % len(BRANDS)]
             outlet, location = OUTLETS[index % len(OUTLETS)]
             product_id = f"sample-{index + 1:03d}"
@@ -179,15 +181,15 @@ def build_sample_products() -> list[dict[str, Any]]:
                     "brand_id": brand["id"],
                     "brand": brand["name"],
                     "category": category,
-                    "style_tags": style_tags,
+                    "style_tags": style_tags.split(),
                     "colours": [
-                        {"name": colour.capitalize(), "hex": COLOURS[colour]}
+                        {"name": colour.title(), "hex": COLOURS[colour]}
                     ],
                     "sizes": SIZES_BY_CATEGORY[category],
                     "price_minor": price_pkr * 100,
                     "currency": "PKR",
                     "stock": 5 + (index * 7) % 26,
-                    "image_url": f"/sample-products/{product_id}.jpg",
+                    "image_url": f"/sample-products/{picture}.jpg",
                     "outlet": outlet,
                     "location": location,
                     "seller_id": brand["id"],

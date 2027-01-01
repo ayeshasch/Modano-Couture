@@ -29,7 +29,7 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     assert body["is_sample_catalog"] is True
     # Five sample brands plus Modano's own merch.
     assert len(body["facets"]["brands"]) == 6
-    assert len(body["facets"]["categories"]) == 7
+    assert len(body["facets"]["categories"]) == 9
     assert body["facets"]["max_price_minor"] == max(
         item["price_minor"] for item in body["items"]
     )
@@ -57,24 +57,24 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     ]
 
     # Search is case-insensitive, multi-term and matches across fields.
-    search = client.get("/api/v1/products", params={"q": "SAGE linen"}).json()
+    search = client.get("/api/v1/products", params={"q": "OLIVE linen"}).json()
     assert search["total"] > 0
     assert all(item["is_sample"] is True for item in search["items"])
     names = [item["name"].lower() for item in search["items"]]
-    assert all("sage" in name and "linen" in name for name in names)
+    assert all("olive" in name and "linen" in name for name in names)
 
     # Category, style, colour, size, brand, outlet and location filters combine.
     knitwear = client.get("/api/v1/products", params={"category": "Knitwear"}).json()
-    assert knitwear["total"] == 10
+    assert knitwear["total"] == 14
     assert all(item["category"] == "Knitwear" for item in knitwear["items"])
 
     brand_id = next(
-        item["brand_id"] for item in body["items"] if item["category"] == "Dresses"
+        item["brand_id"] for item in body["items"] if item["name"] == "Sage Wool Overcoat"
     )
     combined = client.get(
         "/api/v1/products",
         params={
-            "category": "Dresses",
+            "category": "Outerwear",
             "style": "Formal",
             "colour": "sage",
             "size": "m",
@@ -83,7 +83,7 @@ def test_catalog_seed_browse_search_filter_and_detail(client: TestClient) -> Non
     ).json()
     assert combined["total"] >= 1
     for item in combined["items"]:
-        assert item["category"] == "Dresses"
+        assert item["category"] == "Outerwear"
         assert "Formal" in item["style_tags"]
         assert any(colour["name"].lower() == "sage" for colour in item["colours"])
         assert "M" in item["sizes"]

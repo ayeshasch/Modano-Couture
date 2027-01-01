@@ -16,7 +16,7 @@ export function TileSkeletons({ count, className }: { count: number; className: 
     <div className={className} aria-hidden>
       {Array.from({ length: count }, (_, i) => (
         <div key={i}>
-          <div className="skeleton aspect-[4/5] rounded-2xl" />
+          <div className="skeleton aspect-square rounded-2xl" />
           <div className="skeleton mt-3 h-4 w-3/4 rounded" />
           <div className="skeleton mt-2 h-3.5 w-1/3 rounded" />
         </div>

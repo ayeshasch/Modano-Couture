@@ -1,4 +1,4 @@
-r"""Seed the deterministic 60-product sample catalogue and MODANO merch into Firestore.
+r"""Seed the deterministic sample catalogue and MODANO merch into Firestore.
 
 Usage (from repo root, with emulators running):
     .\.venv\Scripts\python.exe backend\scripts\seed_catalog.py

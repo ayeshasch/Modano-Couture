@@ -139,6 +139,7 @@ def list_garment_images(request: Request, user: CurrentUser) -> list[dict[str, A
     records = [doc.to_dict() or {} for doc in query.stream()]
     # Pictures of saved designs are not clothes the member owns.
     records = [r for r in records if r.get("id") and r.get("purpose") != DESIGN_PURPOSE]
+    records = [r for r in records if not r.get("removed")]
     records.sort(key=lambda record: str(record.get("created_at") or ""), reverse=True)
     return [garment_view(request, record) for record in records]
 
@@ -167,22 +168,26 @@ def add_sample_clothes(request: Request, user: CurrentUser) -> list[dict[str, An
 def owned_garment(user: CurrentUser, image_id: str) -> tuple[Any, dict[str, Any]]:
     ref = _collection(get_db()).document(image_id)
     record = ref.get().to_dict() or {}
-    if record.get("uid") != user.uid:
+    if record.get("uid") != user.uid or record.get("removed"):
         raise not_found("Garment image not found.")
     return ref, record
 
 
-def garment_in_use(image_id: str) -> bool:
-    """Whether a shop product or thrift listing shows this picture."""
-    return any(
-        True
+def _shown_by(image_id: str) -> list[Any]:
+    """The shop products and thrift listings that show this picture."""
+    return [
+        doc
         for collection in ("products", "thrift_listings")
-        for _ in get_db()
+        for doc in get_db()
         .collection(collection)
         .where(filter=FieldFilter("garment_image_id", "==", image_id))
-        .limit(1)
         .stream()
-    )
+    ]
+
+
+def garment_in_use(image_id: str) -> bool:
+    """Whether a shop product or thrift listing shows this picture."""
+    return bool(_shown_by(image_id))
 
 
 def rename_garment_image(
@@ -196,13 +201,20 @@ def rename_garment_image(
 
 def delete_garment_image(user: CurrentUser, image_id: str) -> dict[str, Any]:
     ref, record = owned_garment(user, image_id)
-    if garment_in_use(image_id):
+    shown_by = _shown_by(image_id)
+    status = {str((doc.to_dict() or {}).get("status") or "active") for doc in shown_by}
+    if status - {"archived", "sold"}:
         raise AppError(
             409,
             "image_in_use",
-            "This garment image is attached to a product or thrift listing. "
-            "Change that image before deleting it.",
+            "This piece is for sale. Take it off sale first, then delete it here.",
         )
+    if "sold" in status:
+        # The buyer still sees the picture with the order, so it only leaves the wardrobe.
+        ref.update({"removed": True})
+        return {"deleted": True, "id": image_id}
+    for doc in shown_by:
+        doc.reference.update({"garment_image_id": ""})
 
     for version in (record, record.get("original") or {}):
         storage_path = str(version.get("storage_path") or "")

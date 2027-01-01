@@ -39,7 +39,7 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const GRID = "grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6";
+const GRID = "grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-x-5";
 const CATEGORIES = [
   "Tops",
   "Bottoms",
@@ -81,6 +81,7 @@ export default function WardrobePage() {
   const [addingSamples, setAddingSamples] = useState(false);
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteProblem, setDeleteProblem] = useState<{ id: string; text: string } | null>(null);
   const [changingId, setChangingId] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -235,14 +236,14 @@ export default function WardrobePage() {
 
   async function handleDelete(id: string) {
     setActionError("");
+    setDeleteProblem(null);
     setDeletingId(id);
     try {
       await deleteGarmentImage(id);
       setImages((current) => current.filter((image) => image.id !== id));
     } catch (err) {
-      setActionError(
-        getApiErrorMessage(err, "Could not delete the garment image."),
-      );
+      // Said beside the piece: the top of the page may be out of sight.
+      setDeleteProblem({ id, text: getApiErrorMessage(err, "Could not delete this piece. Try again.") });
     } finally {
       setDeletingId(null);
     }
@@ -415,6 +416,16 @@ export default function WardrobePage() {
                       <Trash2 className="h-[17px] w-[17px]" strokeWidth={1.5} />
                     </IconButton>
                   </div>
+                  {deleteProblem?.id === image.id && (
+                    <p role="alert" className="mt-1 text-[14px] leading-snug text-danger">
+                      {deleteProblem.text}{" "}
+                      {/for sale/.test(deleteProblem.text) && (
+                        <Link href="/thrift?sell=manage" className={linkClass}>
+                          Sell & manage
+                        </Link>
+                      )}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

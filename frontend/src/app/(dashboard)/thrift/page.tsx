@@ -151,9 +151,10 @@ export default function ThriftPage() {
         setImages(imageItems);
         setImageId((current) => current || imageItems[0]?.id || "");
         // "Sell" in the wardrobe opens this page with that piece already chosen.
-        const wanted = imageItems.find((item) => item.id === new URLSearchParams(window.location.search).get("sell"));
+        const sell = new URLSearchParams(window.location.search).get("sell");
+        const wanted = imageItems.find((item) => item.id === sell);
+        if (sell) setTab("sell");
         if (wanted) {
-          setTab("sell");
           setImageId(wanted.id);
           setPrefill(wanted.title);
           setFormVersion((version) => version + 1);
