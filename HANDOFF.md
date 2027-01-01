@@ -4,8 +4,8 @@
 - Goal: open house demo on Saturday 2 January 2027, one account, try-on first. No payment gateway.
 - Start with `start-demo.cmd` (see README). It saves on stop and reloads on start.
 - Working in the browser, sample mode: avatar, try-on, colours from a photo, stylist, sizes, shop with Modano merch, cart, wallet, refunds, thrift buying, sketches, tailor requests.
-- **Waiting on Ayesha:** a new Gemini key (Ayesha stays with Gemini, not OpenAI). Google refuses the saved one: its service account is deleted or disabled. No live picture has been made and nothing was spent. When she says it is saved: check the key for free, make test pictures in the separate copy, then set `GEMINI_MOCK=false`.
-- Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
+- **Waiting on Ayesha:** a new Gemini key (Ayesha stays with Gemini, not OpenAI). Google refuses the saved one: its service account is deleted or disabled. No live picture has been made and nothing was spent. When they say it is saved: check the key for free, make test pictures in the separate copy, then set `GEMINI_MOCK=false`.
+- Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without their word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
 
 ## Clothes taken from any photo, Ayesha's own pictures (2027-01-01, later)
