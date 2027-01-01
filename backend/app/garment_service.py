@@ -26,6 +26,7 @@ from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
 from app.image_processing import ImageValidationError, sanitize_image
 from app.media_signing import sign_media, verify_media_signature
+from app.outfit import worn_fields
 
 GARMENT_IMAGES_COLLECTION = "garment_images"
 GARMENT_PURPOSE = "garment"
@@ -72,6 +73,7 @@ def garment_view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
         "title": str(record.get("title") or ""),
         "is_sample": bool(record.get("sample_id")),
         "is_separated": bool(record.get("original")),
+        **worn_fields(str(record.get("title") or "")),
     }
 
 

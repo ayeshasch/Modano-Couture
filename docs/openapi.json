@@ -1292,6 +1292,11 @@
             "title": "Is Separated",
             "type": "boolean"
           },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
           "purpose": {
             "title": "Purpose",
             "type": "string"
@@ -1316,6 +1321,19 @@
           "width": {
             "title": "Width",
             "type": "integer"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
+            "type": "string"
           }
         },
         "required": [
@@ -1623,6 +1641,32 @@
           "note"
         ],
         "title": "OutfitIdea",
+        "type": "object"
+      },
+      "OutfitPiece": {
+        "additionalProperties": false,
+        "properties": {
+          "garment_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Garment Id",
+            "type": "string"
+          },
+          "garment_source": {
+            "enum": [
+              "product",
+              "thrift",
+              "wardrobe"
+            ],
+            "title": "Garment Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "garment_source",
+          "garment_id"
+        ],
+        "title": "OutfitPiece",
         "type": "object"
       },
       "PaletteResponse": {
@@ -2045,6 +2089,11 @@
             "title": "Outlet",
             "type": "string"
           },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
@@ -2078,6 +2127,19 @@
             },
             "title": "Style Tags",
             "type": "array"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
+            "type": "string"
           }
         },
         "required": [
@@ -2373,6 +2435,11 @@
             "title": "Outlet",
             "type": "string"
           },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
@@ -2406,6 +2473,19 @@
             },
             "title": "Style Tags",
             "type": "array"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
+            "type": "string"
           }
         },
         "required": [
@@ -3059,6 +3139,11 @@
             "title": "Outlet",
             "type": "string"
           },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
@@ -3100,6 +3185,19 @@
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
+            "type": "string"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
             "type": "string"
           }
         },
@@ -3614,6 +3712,11 @@
             "title": "Picture By Ai",
             "type": "boolean"
           },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
@@ -3674,6 +3777,19 @@
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
+            "type": "string"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
             "type": "string"
           }
         },
@@ -3835,6 +3951,14 @@
             "default": false,
             "title": "Adult Confirmed",
             "type": "boolean"
+          },
+          "also": {
+            "items": {
+              "$ref": "#/components/schemas/OutfitPiece"
+            },
+            "maxItems": 3,
+            "title": "Also",
+            "type": "array"
           },
           "avatar_id": {
             "anyOf": [

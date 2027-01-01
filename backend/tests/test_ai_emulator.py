@@ -19,6 +19,7 @@ from app.config import ROOT, get_settings
 from app.firebase import get_db
 from app.main import create_app
 from app.merch_catalog import build_merch_products
+from app.outfit import how_worn
 from app.sample_catalog import build_sample_products
 from tests.helpers import Member, error_code, needs_emulator, png
 
@@ -379,6 +380,67 @@ def test_stylist_uses_words_budget_and_palette(client: TestClient) -> None:
         assert "shirt" in item["name"].lower()
     nothing = member.call("POST", "/stylist", json={"message": "scuba helmet"}).json()
     assert nothing["items"] == []
+
+
+def test_several_pieces_are_worn_together_and_layered(client: TestClient, live: list) -> None:
+    member = Member(client)
+    member.allow_photos()
+    photo, _ = _portrait(member)
+    shop = {i["name"]: i for i in client.get("/api/v1/products").json()["items"]}
+    shirt, jacket = shop["Olive Linen Shirt"], shop["Brown Biker Jacket"]
+    assert (shirt["worn"], jacket["worn"]) == ("top", "layer") and shirt["place"] < jacket["place"]
+    piece = {"garment_source": "product", "garment_id": jacket["id"]}
+    body = {
+        "photo_id": photo,
+        "adult_confirmed": True,
+        "garment_source": "product",
+        "garment_id": shirt["id"],
+        "also": [piece],
+    }
+    made = member.call("POST", "/tryon", json=body)
+    assert made.status_code == 200, made.text
+    assert made.json()["title"] == "Olive Linen Shirt, Brown Biker Jacket"
+    sent = live[-1]["contents"]
+    assert len(sent) == 4, "the person, two pieces, instruction"
+    assert "'Brown Biker Jacket': worn over image 2" in sent[-1]
+    assert "all 2 pieces" in sent[-1]
+    # The same outfit again is not paid for twice, but another order is another look.
+    assert member.call("POST", "/tryon", json=body).json()["reused"] is True
+    turned = {**body, "garment_id": jacket["id"], "also": [{**piece, "garment_id": shirt["id"]}]}
+    assert member.call("POST", "/tryon", json=turned).json()["reused"] is False
+    twice = {**body, "also": [{**piece, "garment_id": shirt["id"]}]}
+    assert member.call("POST", "/tryon", json=twice).status_code == 422
+
+
+def test_samples_disappear_once_live_ai_is_on(
+    client: TestClient, request: pytest.FixtureRequest
+) -> None:
+    member = Member(client)
+    member.allow_photos()
+    photo, _ = _portrait(member)
+    body = {"photo_id": photo, "adult_confirmed": True}
+    member.call("POST", "/avatar", json=body)
+    look = {**body, "garment_source": "product", "garment_id": "sample-001"}
+    assert member.call("POST", "/tryon", json=look).json()["is_sample"] is True
+    assert len(member.call("GET", "/ai-images").json()["items"]) == 2
+    request.getfixturevalue("live")
+    assert member.call("GET", "/ai-images").json()["items"] == []
+
+
+@pytest.mark.parametrize(
+    ("title", "category", "worn"),
+    [
+        ("Blue jeans", "", "bottom"),
+        ("My white shirt", "", "top"),
+        ("Denim jacket", "", "layer"),
+        ("Shirt dress", "", "full"),
+        ("Satin slip skirt", "Bottoms", "bottom"),
+        ("Red saree", "", "full"),
+        ("", "", "unknown"),
+    ],
+)
+def test_pieces_are_recognised(title: str, category: str, worn: str) -> None:
+    assert how_worn(title, category)[0] == worn
 
 
 def test_design_sketch_reads_the_description(client: TestClient) -> None:

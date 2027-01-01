@@ -1,3 +1,4 @@
+import type { Worn } from "@/lib/outfit";
 import API from "@/config/ApiConfig";
 
 export const THRIFT_CONDITIONS = [
@@ -35,6 +36,8 @@ export interface ThriftListing {
   title: string;
   description: string;
   category: string;
+  worn: Worn;
+  place: number;
   condition: string;
   size: string;
   style_tags: string[];

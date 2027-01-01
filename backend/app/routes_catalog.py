@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.catalog_service import read_catalog, read_product
 from app.deps import CurrentUser, get_current_user
 from app.errors import AppError, not_found
+from app.outfit import Worn
 from app.personal_shop import (
     OutfitIdea,
     PersonalMatch,
@@ -33,6 +34,9 @@ class ProductResponse(BaseModel):
     brand_id: str
     brand: str
     category: str
+    # How it is worn, and how far out it sits over other pieces.
+    worn: Worn = "unknown"
+    place: int = 8
     style_tags: list[str]
     colours: list[ColourResponse]
     sizes: list[str]

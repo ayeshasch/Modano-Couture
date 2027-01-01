@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.deps import CurrentUser, get_current_user
 from app.errors import AppError, not_found
+from app.outfit import Worn
 from app.thrift_service import (
     ThriftListingWrite,
     ThriftRatings,
@@ -32,6 +33,9 @@ class ThriftListingResponse(BaseModel):
     title: str
     description: str
     category: str
+    # How it is worn, and how far out it sits over other pieces.
+    worn: Worn = "unknown"
+    place: int = 8
     condition: str
     size: str
     style_tags: list[str]

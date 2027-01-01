@@ -9,6 +9,7 @@ from fastapi import Request
 from app.firebase import get_db
 from app.garment_service import build_garment_access_url
 from app.merch_catalog import MERCH_BRAND
+from app.outfit import worn_fields
 from app.sample_catalog import BRANDS, PRODUCTS_COLLECTION
 
 
@@ -163,6 +164,7 @@ def catalog_view(request: Request, product: dict[str, Any]) -> dict[str, Any]:
         url, _ = build_garment_access_url(request, str(view["garment_image_id"]))
         view["image_url"] = url
     view["description"] = str(view.get("description") or "")
+    view.update(worn_fields(str(view.get("name") or ""), str(view.get("category") or "")))
     return view
 
 

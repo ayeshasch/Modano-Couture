@@ -1,3 +1,4 @@
+import type { Worn } from "@/lib/outfit";
 import API from "@/config/ApiConfig";
 
 export interface ProductColour {
@@ -12,6 +13,8 @@ export interface CatalogProduct {
   brand_id: string;
   brand: string;
   category: string;
+  worn: Worn;
+  place: number;
   style_tags: string[];
   colours: ProductColour[];
   sizes: string[];

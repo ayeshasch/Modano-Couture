@@ -1,3 +1,4 @@
+import type { Worn } from "@/lib/outfit";
 import API from "@/config/ApiConfig";
 
 export const MAX_GARMENT_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -18,6 +19,8 @@ export interface GarmentImage {
   is_sample: boolean;
   /** AI took the clothes out of the photo. The photo itself is kept. */
   is_separated: boolean;
+  worn: Worn;
+  place: number;
 }
 
 interface GarmentImageListResponse {

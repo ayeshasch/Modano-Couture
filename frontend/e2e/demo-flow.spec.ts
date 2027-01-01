@@ -198,7 +198,7 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.getByLabel("Which piece do you want?").fill("Evening saree");
   await shot(page, "07i-tryon-attach");
   await page.getByRole("button", { name: "Use this piece" }).click();
-  await expect(page.getByRole("button", { name: "Evening saree" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Evening saree", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   // A wardrobe piece goes on sale from the wardrobe itself, with a rating.
   await page.goto("/wardrobe");

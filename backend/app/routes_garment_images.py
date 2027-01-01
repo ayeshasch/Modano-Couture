@@ -19,6 +19,7 @@ from app.garment_service import (
     rename_garment_image,
     save_garment_image,
 )
+from app.outfit import Worn
 
 garment_router = APIRouter(prefix="/garment-images", tags=["garment-images"])
 garment_media_router = APIRouter(prefix="/media", tags=["media"])
@@ -34,6 +35,9 @@ class GarmentImageResponse(BaseModel):
     size_bytes: int
     created_at: datetime
     purpose: str
+    # How it is worn, and how far out it sits over other pieces.
+    worn: Worn = "unknown"
+    place: int = 8
     visibility: str
     title: str = ""
     is_sample: bool = False

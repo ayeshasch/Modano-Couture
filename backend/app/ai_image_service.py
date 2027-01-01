@@ -37,6 +37,7 @@ from app.design_studio import draw_idea
 from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
 from app.media_signing import sign_media, verify_media_signature
+from app.outfit import Worn, how_worn, outfit_words
 from app.palette_service import get_user_palette, lightness_gap
 from app.photo_service import has_photo_consent, load_owned_photo
 from app.profile_service import profile_ref
@@ -44,7 +45,8 @@ from app.profile_service import profile_ref
 AI_IMAGES_COLLECTION = "ai_images"
 AI_MEDIA_RESOURCE = "ai_image"
 AVATAR_PROMPT_VERSION = "avatar_v4"
-TRYON_PROMPT_VERSION = "tryon_v5"
+TRYON_PROMPT_VERSION = "tryon_v6"
+MAX_PIECES = 4
 PUBLIC_DIR = ROOT / "frontend" / "public"
 
 GarmentSource = Literal["product", "thrift", "wardrobe", "idea"]
@@ -67,6 +69,13 @@ class AvatarRequest(BaseModel):
     regenerate: bool = False
 
 
+class OutfitPiece(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    garment_source: Literal["product", "thrift", "wardrobe"]
+    garment_id: str = Field(min_length=1, max_length=128)
+
+
 class TryOnRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -76,6 +85,8 @@ class TryOnRequest(BaseModel):
     garment_id: str = Field(default="", max_length=128)
     # A piece in the member's own words, for garment_source "idea".
     idea: str = Field(default="", max_length=400)
+    # More pieces worn with the first one. Upper pieces come in order, from the body outwards.
+    also: list[OutfitPiece] = Field(default_factory=list, max_length=MAX_PIECES - 1)
     adult_confirmed: bool = False
     regenerate: bool = False
 
@@ -85,10 +96,14 @@ class TryOnRequest(BaseModel):
             raise ValueError("Choose either a photo or an avatar to try the garment on.")
         self.idea = " ".join(self.idea.split())
         if self.garment_source == "idea":
-            if len(self.idea) < 3 or self.garment_id:
+            if len(self.idea) < 3 or self.garment_id or self.also:
                 raise ValueError("Describe the piece to try on.")
         elif not self.garment_id or self.idea:
             raise ValueError("Choose the garment to try on.")
+        chosen = [(self.garment_source, self.garment_id)]
+        chosen += [(piece.garment_source, piece.garment_id) for piece in self.also]
+        if len(set(chosen)) < len(chosen):
+            raise ValueError("Choose each piece once.")
         return self
 
 
@@ -233,10 +248,13 @@ def _garment_image_bytes(image_id: str, owner_uid: str) -> tuple[bytes, str]:
     return data, str(record.get("title") or "Wardrobe garment")
 
 
-def _load_garment(user: CurrentUser, source: GarmentSource, garment_id: str) -> tuple[bytes, str]:
-    """Return the picture and a plain title, enforcing who may see the garment."""
+def _load_garment(
+    user: CurrentUser, source: GarmentSource, garment_id: str
+) -> tuple[bytes, str, Worn]:
+    """Return the picture, a plain title and how it is worn, enforcing who may see the garment."""
     if source == "wardrobe":
-        return _garment_image_bytes(garment_id, user.uid)
+        data, title = _garment_image_bytes(garment_id, user.uid)
+        return data, title, how_worn(title)[0]
 
     collection = "products" if source == "product" else "thrift_listings"
     snapshot = get_db().collection(collection).document(garment_id).get()
@@ -250,10 +268,11 @@ def _load_garment(user: CurrentUser, source: GarmentSource, garment_id: str) -> 
     if not visible:
         raise not_found("This item is no longer available.")
     title = str(record.get("name") or record.get("title") or "Garment")
+    worn = how_worn(title, str(record.get("category") or ""))[0]
     image_id = str(record.get("garment_image_id") or "")
     if image_id:
-        return _garment_image_bytes(image_id, str(record.get("owner_uid") or ""))[0], title
-    return _public_picture(str(record.get("image_url") or "")), title
+        return _garment_image_bytes(image_id, str(record.get("owner_uid") or ""))[0], title, worn
+    return _public_picture(str(record.get("image_url") or "")), title, worn
 
 
 # --- storage ----------------------------------------------------------------
@@ -309,7 +328,9 @@ def list_ai_images(request: Request, uid: str, kind: str | None) -> list[AiImage
         record
         for record in _owned_records(uid)
         # Samples made with an earlier placeholder design are no longer shown.
-        if not record.get("is_sample") or record.get("model") == MOCK_IMAGE_MODEL
+        # Once live AI is on, no placeholder is shown at all.
+        if not record.get("is_sample")
+        or (record.get("model") == MOCK_IMAGE_MODEL and not is_live(str(record.get("kind"))))
     ]
     current = _current_avatar(records)
     return [
@@ -609,6 +630,31 @@ def tryon_prompt(title: str, d: PictureDetails) -> str:
     )
 
 
+def outfit_prompt(pieces: list[tuple[str, Worn]], d: PictureDetails) -> str:
+    """Several pieces worn together in one picture."""
+    body = _body_words(d)
+    return (
+        "Virtual try-on. The first image is an adult person. Each other image shows one garment or "
+        f"accessory. {outfit_words(pieces)}Create one photo of the same person wearing all "
+        f"{len(pieces)} pieces together as one outfit. Leave none out and add no other visible "
+        "garment unless part of the body would be bare; then use a plain, modest, matching one. "
+        "Keep the person's face, hair or head covering, body shape, pose and background "
+        f"unchanged. {_skin_words(d.skin_hex)}"
+        + (
+            f"The person is {body}. Use this only for how long and how loose the pieces sit; do "
+            "not reshape the body. "
+            if body
+            else ""
+        )
+        + f"{REAL_LOOK}Copy each piece's colour, print, neckline, sleeve length and overall length "
+        "exactly, with natural folds and shadows. Ignore any label, watermark or mannequin. If "
+        "someone else is wearing a piece in its image, that is only a model: take from it only the "
+        "named piece, never the model's other clothes, face, hair, skin, body, pose, jewellery or "
+        "background. Never add skin exposure that the pieces do not have. Show the person from "
+        "head to shoes when trousers, a skirt or a whole outfit is worn. No text."
+    )
+
+
 def idea_prompt(idea: str, d: PictureDetails, *, drawing: bool) -> str:
     body = _body_words(d)
     return (
@@ -727,11 +773,17 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             )
         person = get_bucket().blob(str(avatar["storage_path"])).download_as_bytes()
 
-    garment: bytes | None
-    if payload.garment_source == "idea":
-        garment, title = _idea_picture(payload.idea), payload.idea[:1].upper() + payload.idea[1:80]
+    idea = payload.garment_source == "idea"
+    pieces: list[tuple[bytes, str, Worn]] = []
+    if idea:
+        drawing = _idea_picture(payload.idea)
+        title = payload.idea[:1].upper() + payload.idea[1:80]
+        pictures = [drawing] if drawing else []
     else:
-        garment, title = _load_garment(user, payload.garment_source, payload.garment_id)
+        pieces = [_load_garment(user, payload.garment_source, payload.garment_id)]
+        pieces += [_load_garment(user, p.garment_source, p.garment_id) for p in payload.also]
+        title = ", ".join(name for _, name, _ in pieces)
+        pictures = [data for data, _, _ in pieces]
     details = _tryon_details(user.uid, person, avatar)
     fingerprint = request_fingerprint(
         "tryon",
@@ -741,7 +793,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         payload.garment_source,
         payload.garment_id or payload.idea.lower(),
         # A wardrobe picture changes when the clothes are separated from their wearer.
-        hashlib.sha256(garment or b"").hexdigest(),
+        *(hashlib.sha256(picture).hexdigest() for picture in pictures or [b""]),
         details.model_dump_json(),
     )
     with single_run(f"{user.uid}:{fingerprint}"):
@@ -755,14 +807,18 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
             result = generate_live_image(
                 uid=user.uid,
                 feature="tryon",
-                prompt=idea_prompt(payload.idea, details, drawing=garment is not None)
-                if payload.garment_source == "idea"
-                else tryon_prompt(title, details),
-                references=[shrink(person), *([shrink(garment)] if garment else [])],
+                prompt=idea_prompt(payload.idea, details, drawing=bool(pictures))
+                if idea
+                else tryon_prompt(title, details)
+                if len(pieces) == 1
+                else outfit_prompt([(name, worn) for _, name, worn in pieces], details),
+                references=[shrink(picture) for picture in (person, *pictures)],
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:
-            data = sample_picture(person, garment)
+            upper = [data for data, _, worn in pieces if worn in ("top", "layer")]
+            rest = [[data] for data, _, worn in pieces if worn not in ("top", "layer")]
+            data = sample_picture(person, [upper, *rest] if pieces else [pictures])
             content_type, model = "image/jpeg", image_model("tryon")
         record = _save(
             user.uid,

@@ -56,6 +56,8 @@ export interface TryOnPayload {
   garment_id?: string;
   /** A piece in the member's own words, for the source "idea". */
   idea?: string;
+  /** More pieces worn with the first, upper ones from the body outwards. */
+  also?: { garment_source: GarmentSource; garment_id: string }[];
   adult_confirmed: boolean;
   regenerate?: boolean;
 }

@@ -241,7 +241,11 @@ def test_seller_product_create_validate_ownership_edit_archive_and_delete(
     detail = client.get(f"/api/v1/products/{product_id}")
     assert detail.status_code == 200
     assert detail.json()["id"] == product_id
-    assert detail.json()["image_url"] == catalog_body["items"][0]["image_url"]
+    # The signed part of the link changes every second, the picture does not.
+    assert (
+        detail.json()["image_url"].split("?")[0]
+        == catalog_body["items"][0]["image_url"].split("?")[0]
+    )
 
     # Image referenced by a product cannot be deleted until the product image changes.
     blocked_delete = client.delete(

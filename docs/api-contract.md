@@ -1538,6 +1538,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Is Separated",
       "type": "boolean"
     },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
     "purpose": {
       "title": "Purpose",
       "type": "string"
@@ -1562,6 +1567,19 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "width": {
       "title": "Width",
       "type": "integer"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
+      "type": "string"
     }
   },
   "required": [
@@ -1914,6 +1932,37 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "note"
   ],
   "title": "OutfitIdea",
+  "type": "object"
+}
+```
+
+### OutfitPiece
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "garment_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Garment Id",
+      "type": "string"
+    },
+    "garment_source": {
+      "enum": [
+        "product",
+        "thrift",
+        "wardrobe"
+      ],
+      "title": "Garment Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "garment_source",
+    "garment_id"
+  ],
+  "title": "OutfitPiece",
   "type": "object"
 }
 ```
@@ -2366,6 +2415,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Outlet",
       "type": "string"
     },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
     "price_minor": {
       "title": "Price Minor",
       "type": "integer"
@@ -2399,6 +2453,19 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       },
       "title": "Style Tags",
       "type": "array"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
+      "type": "string"
     }
   },
   "required": [
@@ -2724,6 +2791,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Outlet",
       "type": "string"
     },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
     "price_minor": {
       "title": "Price Minor",
       "type": "integer"
@@ -2757,6 +2829,19 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       },
       "title": "Style Tags",
       "type": "array"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
+      "type": "string"
     }
   },
   "required": [
@@ -3440,6 +3525,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Outlet",
       "type": "string"
     },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
     "price_minor": {
       "title": "Price Minor",
       "type": "integer"
@@ -3481,6 +3571,19 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "updated_at": {
       "format": "date-time",
       "title": "Updated At",
+      "type": "string"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
       "type": "string"
     }
   },
@@ -4050,6 +4153,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "title": "Picture By Ai",
       "type": "boolean"
     },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
     "price_minor": {
       "title": "Price Minor",
       "type": "integer"
@@ -4110,6 +4218,19 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "updated_at": {
       "format": "date-time",
       "title": "Updated At",
+      "type": "string"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
       "type": "string"
     }
   },
@@ -4291,6 +4412,14 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       "default": false,
       "title": "Adult Confirmed",
       "type": "boolean"
+    },
+    "also": {
+      "items": {
+        "$ref": "#/components/schemas/OutfitPiece"
+      },
+      "maxItems": 3,
+      "title": "Also",
+      "type": "array"
     },
     "avatar_id": {
       "anyOf": [

@@ -23,6 +23,7 @@ from app.deps import CurrentUser
 from app.errors import AppError, not_found
 from app.firebase import get_db
 from app.garment_service import build_garment_access_url
+from app.outfit import worn_fields
 from app.seller_product_service import (
     ALLOWED_SIZES,
     ALLOWED_STYLE_TAGS,
@@ -182,6 +183,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
     view.setdefault("moderation_reason", "")
     view.setdefault("archived_at", None)
     view.setdefault("sold_at", None)
+    view.update(worn_fields(str(record.get("title") or ""), str(record.get("category") or "")))
     image_id = str(record.get("garment_image_id") or "")
     if image_id:
         url, _ = build_garment_access_url(request, image_id)
