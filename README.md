@@ -1,6 +1,6 @@
 # MODANO Couture AI
 
-Next.js App Router frontend (`frontend/`) + FastAPI backend (`backend/`) with Firebase Auth, Firestore and Storage (emulators by default). AI runs in sample mode by default. Real Gemini is allowed only for the avatar and try-on, inside a fixed spending limit.
+Next.js App Router frontend (`frontend/`) + FastAPI backend (`backend/`) with Firebase Auth, Firestore and Storage (emulators by default). AI runs in sample mode by default. Real Gemini is allowed only for avatars, try-on, separating clothes and design pictures, inside a fixed spending limit.
 
 ## Start the demo
 
@@ -16,7 +16,7 @@ Wait for "MODANO is ready", then open http://localhost:3000. The first start tak
 - Stop with Ctrl+C or `.\start-demo.cmd -Stop`. This saves the data. If the window is closed instead, the next start saves it, as long as the computer stayed on.
 - `-Fresh` starts with clean demo data and sets the old data aside. `-Rebuild` rebuilds the website after code changes.
 
-Real pictures need billing on the Gemini key (the free plan allows zero image requests). In `backend\.env` set `GEMINI_IMAGE_MODEL=gemini-nano-banana-3`, `GEMINI_MOCK=false`, `GEMINI_LIVE_FEATURES=avatar,tryon` and `GEMINI_SPEND_CAP_USD=9`, then restart. Everything else stays in sample mode.
+Real pictures need billing on the Gemini key (the free plan allows zero image requests). In `backend\.env` set `GEMINI_IMAGE_MODEL=gemini-nano-banana-3`, `GEMINI_MOCK=false`, `GEMINI_LIVE_FEATURES=avatar,tryon,design` and `GEMINI_SPEND_CAP_USD=9`, then restart. Everything else stays in sample mode.
 
 ## Prerequisites
 
@@ -106,4 +106,3 @@ Pop-Location
 - Never put `GEMINI_API_KEY` in frontend variables or commit `.env`/`.env.*` files.
 - All Gemini calls go through the backend wrapper; default `GEMINI_MOCK=true`.
 - Firestore and Storage rules default-deny; the backend enforces ownership checks.
-- Git checkpoints are local only unless remote push is explicitly approved.

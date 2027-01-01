@@ -8,4 +8,3 @@
 - ADR-007: proposed API prefix /api/v1 to align existing client; finalize during contract audit.
 
 
-V3 scheduling note: PLAYBOOK.md Section 8A supersedes earlier phase ordering and gate references. No implementation or test evidence added by this planning revision.
