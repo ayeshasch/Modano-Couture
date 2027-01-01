@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from io import BytesIO
+from threading import Lock
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+# A phone photo takes over 100 MB while it is open, so a small server reads one at a time.
+_ONE_AT_A_TIME = Lock()
 
 _ALLOWED_FORMATS: dict[str, tuple[str, str]] = {
     "JPEG": ("image/jpeg", ".jpg"),
@@ -80,7 +84,7 @@ def sanitize_image(
 
     content_type, extension = _ALLOWED_FORMATS[image_format]
     try:
-        with Image.open(BytesIO(data)) as source:
+        with _ONE_AT_A_TIME, Image.open(BytesIO(data)) as source:
             source.load()
             if getattr(source, "is_animated", False):
                 raise _invalid()

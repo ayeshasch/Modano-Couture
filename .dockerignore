@@ -1,0 +1,7 @@
+*
+!backend/pyproject.toml
+!backend/app
+!backend/scripts
+!frontend/public/sample-products
+**/__pycache__
+**/.env*

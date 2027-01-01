@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 from functools import lru_cache
+from typing import Any
 
 import firebase_admin
 from firebase_admin import auth as firebase_auth
-from firebase_admin import firestore
+from firebase_admin import credentials, firestore
 from google.auth.credentials import AnonymousCredentials
 from google.cloud import storage as gcs  # type: ignore[attr-defined]
 
+from app import supabase_storage
 from app.config import get_settings
 
 
@@ -39,15 +43,21 @@ def get_app() -> firebase_admin.App:
         return firebase_admin.initialize_app(
             AnonymousCredentials(), {"projectId": settings.firebase_project_id}
         )
-    return firebase_admin.initialize_app(options={"projectId": settings.firebase_project_id})
+    options = {"projectId": settings.firebase_project_id}
+    if settings.firebase_service_account_b64:
+        account = json.loads(base64.b64decode(settings.firebase_service_account_b64))
+        return firebase_admin.initialize_app(credentials.Certificate(account), options)
+    return firebase_admin.initialize_app(options=options)
 
 
 def get_db() -> firestore.Client:
     return firestore.client(app=get_app())
 
 
-def get_bucket():
+def get_bucket() -> Any:
     settings = get_settings()
+    if settings.supabase_url:
+        return supabase_storage.Bucket(settings.supabase_bucket)
     _prepare_emulator_env()
     if settings.firebase_emulator:
         client = gcs.Client(

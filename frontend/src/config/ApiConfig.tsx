@@ -16,6 +16,12 @@ const API: AxiosInstance = axios.create({
   timeout: 90000,
 });
 
+// A free online server sleeps when nobody visits. Call it as soon as the site opens,
+// so it is already waking while the person reads the first page.
+if (typeof window !== "undefined" && baseURL.startsWith("https://")) {
+  void fetch(`${new URL(baseURL).origin}/health`, { mode: "no-cors" }).catch(() => undefined);
+}
+
 type ErrorEnvelope = {
   error?: {
     code?: string;

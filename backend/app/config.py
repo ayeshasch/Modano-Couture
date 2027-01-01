@@ -26,10 +26,16 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     firebase_emulator: bool = True
     firebase_project_id: str = "demo-modano"
+    # Hosted server only: the service account file, as base64 text.
+    firebase_service_account_b64: str = ""
     firebase_auth_emulator_host: str = "127.0.0.1:9099"
     firestore_emulator_host: str = "127.0.0.1:8080"
     firebase_storage_emulator_host: str = "127.0.0.1:9199"
     storage_bucket: str = "demo-modano.firebasestorage.app"
+    # Set both to keep pictures in a private Supabase bucket instead of Firebase Storage.
+    supabase_url: str = ""
+    supabase_secret_key: str = ""
+    supabase_bucket: str = "modano-private"
     cors_origins: str = '["http://localhost:3000"]'
     max_upload_bytes: int = 5 * 1024 * 1024
     max_image_dimension: int = 6000
@@ -62,6 +68,10 @@ class Settings(BaseSettings):
                 "MEDIA_SIGNING_SECRET must be set to a private random value "
                 "when FIREBASE_EMULATOR=false."
             )
+        if bool(self.supabase_url) != bool(self.supabase_secret_key):
+            raise ValueError("SUPABASE_URL and SUPABASE_SECRET_KEY must be set together.")
+        if self.supabase_secret_key.startswith("sb_publishable_"):
+            raise ValueError("SUPABASE_SECRET_KEY needs the secret key, not the publishable one.")
         return self
 
     @property
