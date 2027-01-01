@@ -149,7 +149,7 @@ def _validate_domain(payload: ProductWrite) -> dict[str, Any]:
 
 def require_owned_garment_image(
     image_id: str, user: CurrentUser, *, purposes: tuple[str, ...] = (GARMENT_PURPOSE,)
-) -> None:
+) -> dict[str, Any]:
     snapshot = (
         get_db().collection(GARMENT_IMAGES_COLLECTION).document(image_id).get()
     )
@@ -164,6 +164,7 @@ def require_owned_garment_image(
             "invalid_garment_image",
             "Select an uploaded garment image owned by your account.",
         )
+    return record
 
 
 def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:

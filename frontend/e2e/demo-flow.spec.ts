@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** The single-account walk-through shown at the open house, start to finish. */
 
+const SAREE = path.join(process.cwd(), "..", "backend", "app", "assets", "clothes", "burgundy_saree.jpg");
 const PHOTO = path.join(__dirname, "../public/img/avatar-men.jpg");
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -165,8 +166,8 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   // Real clothes pictures in the wardrobe; design pictures stay with the designs.
   await page.goto("/wardrobe");
   await page.getByRole("button", { name: "Add sample clothes" }).click();
-  await expect(page.getByRole("img", { name: /^Garment image/ })).toHaveCount(8);
-  await expect(page.getByLabel("Name of Black tailored blazer")).toHaveValue("Black tailored blazer");
+  await expect(page.getByRole("img", { name: /^Garment image/ })).toHaveCount(4);
+  await expect(page.getByLabel("Name of Burgundy embroidered saree")).toHaveValue("Burgundy embroidered saree");
   await shot(page, "07e-wardrobe");
   await page.getByRole("button", { name: "Saved designs", exact: true }).click();
   await expect(page.getByRole("img", { name: "Red saree" })).toBeVisible();
@@ -182,20 +183,37 @@ test("photo, avatar, try-on, colours and stylist work for one account", async ({
   await page.waitForTimeout(600);
   await shot(page, "07f-stylist-wardrobe");
 
+  // A photo of clothes attached to the chat is kept in the wardrobe and put on the member.
+  await page.getByLabel("Upload garment image").setInputFiles(SAREE);
+  await page.getByLabel("Which piece do you want?").fill("Wine saree");
+  await shot(page, "07g-stylist-attach");
+  await page.getByRole("button", { name: "Show it on me" }).click();
+  await expect(page.getByRole("img", { name: "Wine saree on you" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await shot(page, "07h-stylist-attached");
+
+  // The fitting room takes one too.
+  await page.goto("/try-on");
+  await page.getByLabel("Upload garment image").setInputFiles(SAREE);
+  await page.getByLabel("Which piece do you want?").fill("Evening saree");
+  await shot(page, "07i-tryon-attach");
+  await page.getByRole("button", { name: "Use this piece" }).click();
+  await expect(page.getByRole("button", { name: "Evening saree" })).toHaveAttribute("aria-pressed", "true");
+
   // A wardrobe piece goes on sale from the wardrobe itself, with a rating.
   await page.goto("/wardrobe");
-  await page.getByLabel("Name of Olive linen shirt").fill("Olive summer shirt");
-  await page.getByLabel("Name of Olive linen shirt").press("Enter");
-  const named = page.getByRole("listitem").filter({ has: page.getByLabel("Name of Olive summer shirt") });
+  await page.getByLabel("Name of Black button blouse").fill("Black office blouse");
+  await page.getByLabel("Name of Black button blouse").press("Enter");
+  const named = page.getByRole("listitem").filter({ has: page.getByLabel("Name of Black office blouse") });
   await named.getByRole("link", { name: "Sell" }).click();
-  await expect(page.getByLabel("Title")).toHaveValue("Olive summer shirt");
+  await expect(page.getByLabel("Title")).toHaveValue("Black office blouse");
   await page.getByRole("radio", { name: "Fabric 5 of 5" }).check({ force: true });
   await page.getByLabel("Price (PKR)").fill("2500");
   await shot(page, "10b-thrift-sell");
   await page.getByRole("button", { name: "Publish listing" }).click();
   await expect(page.getByText("1 listed")).toBeVisible();
   await page.getByRole("button", { name: "Browse pre-loved" }).click();
-  const mine = page.getByRole("article").filter({ hasText: "Olive summer shirt" });
+  const mine = page.getByRole("article").filter({ hasText: "Black office blouse" });
   await expect(mine).toContainText("Seller’s rating: fabric 5, colour 4, stitching 4");
   await shot(page, "10c-thrift-rated");
   await page.getByRole("button", { name: "Sell & manage" }).click();
@@ -251,7 +269,7 @@ test("a thrift piece is paid from the wallet and marked sold", async ({ page }) 
 
   await page.goto("/thrift");
   await shot(page, "10-thrift");
-  const card = page.getByRole("article").filter({ hasText: "Sky Blue Oxford Shirt" }).first();
+  const card = page.getByRole("article").filter({ hasText: "Black Turtleneck" }).first();
   await card.getByRole("button", { name: "Buy" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("PKR 15,000")).toBeVisible();
@@ -259,7 +277,7 @@ test("a thrift piece is paid from the wallet and marked sold", async ({ page }) 
   await dialog.getByRole("button", { name: "Pay with wallet" }).click();
   await expect(dialog.getByText("It is yours")).toBeVisible();
   await dialog.getByRole("link", { name: "See my orders" }).click();
-  await expect(page.getByText("PKR 13,500").first()).toBeVisible();
+  await expect(page.getByText("PKR 13,600").first()).toBeVisible();
   // Refund it, so the piece is back on sale for the next run.
   await page.getByRole("button", { name: "Refund" }).click();
   await expect(page.getByText("PKR 15,000").first()).toBeVisible();

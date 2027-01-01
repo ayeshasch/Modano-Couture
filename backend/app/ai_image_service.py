@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import threading
 import time
@@ -43,7 +44,7 @@ from app.profile_service import profile_ref
 AI_IMAGES_COLLECTION = "ai_images"
 AI_MEDIA_RESOURCE = "ai_image"
 AVATAR_PROMPT_VERSION = "avatar_v4"
-TRYON_PROMPT_VERSION = "tryon_v4"
+TRYON_PROMPT_VERSION = "tryon_v5"
 PUBLIC_DIR = ROOT / "frontend" / "public"
 
 GarmentSource = Literal["product", "thrift", "wardrobe", "idea"]
@@ -167,7 +168,7 @@ def _require_person_consent(uid: str, adult_confirmed: bool) -> None:
         )
 
 
-def _shrink(data: bytes) -> ReferenceImage:
+def shrink(data: bytes) -> ReferenceImage:
     """Send at most 1024 px: enough for the model, and the cheapest input size."""
     image = ImageOps.exif_transpose(Image.open(BytesIO(data)))
     if image.mode in ("RGBA", "LA", "P"):
@@ -422,7 +423,7 @@ _inflight_lock = threading.Lock()
 
 
 @contextmanager
-def _single_run(key: str) -> Iterator[None]:
+def single_run(key: str) -> Iterator[None]:
     """A double click must not pay for the same picture twice."""
     with _inflight_lock:
         if key in _inflight:
@@ -597,8 +598,11 @@ def tryon_prompt(title: str, d: PictureDetails) -> str:
         f"unchanged. {_skin_words(d.skin_hex)}{fit}{REAL_LOOK}Copy the item's colour, print, "
         "neckline, sleeve length and overall length exactly, with natural folds and shadows. "
         "The second image may be a drawing: show the item as real cloth. Ignore any label, "
-        "watermark or mannequin in it. If someone else is wearing the item there, take only the "
-        "item, never that person's face, skin, body, pose or background. If the item covers "
+        "watermark or mannequin in it. If someone else is wearing the item there, that is only a "
+        "model: lift the item off them and put it on the person in the first image. Never use the "
+        "model's face, hair, skin, body, pose, jewellery or background. If several garments are "
+        f"worn there, take only the one meant by {title!r}, or the main outfit when those words "
+        "do not say. If the item covers "
         "only the upper or lower body, keep "
         "the rest of the outfit modest and matching. Never add skin exposure that the item "
         "does not have. Show the person from head to at least mid-thigh. No text."
@@ -664,7 +668,7 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
         payload.photo_id,
         details.model_dump_json(),
     )
-    with _single_run(f"{user.uid}:{fingerprint}"):
+    with single_run(f"{user.uid}:{fingerprint}"):
         if not payload.regenerate:
             existing = _find_existing(user.uid, fingerprint)
             if existing:
@@ -681,7 +685,7 @@ def create_avatar(request: Request, user: CurrentUser, payload: AvatarRequest) -
                 uid=user.uid,
                 feature="avatar",
                 prompt=avatar_prompt(details, close_up=face is not None, estimate=guess),
-                references=[_shrink(photo), *([face] if face else [])],
+                references=[shrink(photo), *([face] if face else [])],
                 with_text=guess,
             )
             data, content_type, model = result.data, result.mime_type, result.model
@@ -736,9 +740,11 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
         payload.photo_id or str(payload.avatar_id),
         payload.garment_source,
         payload.garment_id or payload.idea.lower(),
+        # A wardrobe picture changes when the clothes are separated from their wearer.
+        hashlib.sha256(garment or b"").hexdigest(),
         details.model_dump_json(),
     )
-    with _single_run(f"{user.uid}:{fingerprint}"):
+    with single_run(f"{user.uid}:{fingerprint}"):
         if not payload.regenerate:
             existing = _find_existing(user.uid, fingerprint)
             if existing:
@@ -752,7 +758,7 @@ def create_tryon(request: Request, user: CurrentUser, payload: TryOnRequest) -> 
                 prompt=idea_prompt(payload.idea, details, drawing=garment is not None)
                 if payload.garment_source == "idea"
                 else tryon_prompt(title, details),
-                references=[_shrink(person), *([_shrink(garment)] if garment else [])],
+                references=[shrink(person), *([shrink(garment)] if garment else [])],
             )
             data, content_type, model = result.data, result.mime_type, result.model
         else:

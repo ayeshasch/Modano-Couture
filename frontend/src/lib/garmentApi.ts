@@ -16,6 +16,8 @@ export interface GarmentImage {
   visibility: string;
   title: string;
   is_sample: boolean;
+  /** AI took the clothes out of the photo. The photo itself is kept. */
+  is_separated: boolean;
 }
 
 interface GarmentImageListResponse {
@@ -58,6 +60,36 @@ export async function uploadGarmentImage(
 
 export async function renameGarment(id: string, title: string): Promise<GarmentImage> {
   return (await API.put<GarmentImage>(`/garment-images/${encodeURIComponent(id)}`, { title })).data;
+}
+
+/** Takes the clothes off whoever wears them in the photo. */
+export async function separateGarment(id: string): Promise<GarmentImage> {
+  return (await API.post<GarmentImage>(`/garment-images/${encodeURIComponent(id)}/separate`, undefined, { timeout: 180_000 })).data;
+}
+
+export async function restoreGarmentPhoto(id: string): Promise<GarmentImage> {
+  return (await API.delete<GarmentImage>(`/garment-images/${encodeURIComponent(id)}/separate`)).data;
+}
+
+/** Shops often save pictures as WebP or AVIF, which the server does not take. */
+export async function readyPicture(file: File): Promise<File> {
+  if (file.type !== "image/webp" && file.type !== "image/avif") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const pen = canvas.getContext("2d");
+    if (!pen) return file;
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.92));
+    return blob ? new File([blob], "garment.jpg", { type: "image/jpeg" }) : file;
+  } catch {
+    return file;
+  }
 }
 
 /** Adds the sample clothes once; pieces already there are not repeated. */

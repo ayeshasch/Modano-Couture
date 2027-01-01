@@ -25,6 +25,7 @@ async function uploadFirstGarment(page: Page) {
   await page
     .locator('input[aria-label="Upload garment image"]')
     .setInputFiles(FIXTURE);
+  await page.getByRole("button", { name: "Add to my wardrobe" }).click();
   const uploadResponse = await uploadPromise;
   expect(uploadResponse.status()).toBe(201);
   return (await uploadResponse.json()) as { id: string };

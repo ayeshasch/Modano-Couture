@@ -44,6 +44,7 @@ test("account deletion removes profile, photos and auth user", async ({ page }) 
   await page
     .locator('input[aria-label="Upload garment image"]')
     .setInputFiles(FIXTURE);
+  await page.getByRole("button", { name: "Add to my wardrobe" }).click();
   const garmentResponse = await garmentPromise;
   expect(garmentResponse.status()).toBe(201);
   await expect(page.locator('img[alt^="Garment image "]')).toBeVisible();

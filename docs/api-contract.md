@@ -30,6 +30,8 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | POST | `/api/v1/garment-images/samples` | Bearer | Post Sample Clothes |
 | DELETE | `/api/v1/garment-images/{image_id}` | Bearer | Remove Garment Image |
 | PUT | `/api/v1/garment-images/{image_id}` | Bearer | Put Garment Name |
+| DELETE | `/api/v1/garment-images/{image_id}/separate` | Bearer | Undo Separate Garment |
+| POST | `/api/v1/garment-images/{image_id}/separate` | Bearer | Post Separate Garment |
 | GET | `/api/v1/me` | Bearer | Read Me |
 | GET | `/api/v1/media/ai-images/{image_id}` | Public | Read Ai Image Media |
 | GET | `/api/v1/media/garment-images/{image_id}` | Public | Read Garment Image Media |
@@ -1529,6 +1531,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "is_sample": {
       "default": false,
       "title": "Is Sample",
+      "type": "boolean"
+    },
+    "is_separated": {
+      "default": false,
+      "title": "Is Separated",
       "type": "boolean"
     },
     "purpose": {
@@ -4037,6 +4044,11 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "moderation_status": {
       "title": "Moderation Status",
       "type": "string"
+    },
+    "picture_by_ai": {
+      "default": false,
+      "title": "Picture By Ai",
+      "type": "boolean"
     },
     "price_minor": {
       "title": "Price Minor",

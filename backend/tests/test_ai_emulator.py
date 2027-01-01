@@ -598,18 +598,21 @@ def test_the_wardrobe_choice_uses_only_owned_clothes(client: TestClient) -> None
     outfit = member.call("POST", "/stylist", json=ask).json()
     assert len(outfit["wardrobe"]) == 2 and outfit["items"] == []
     assert all(piece["id"] in owned for piece in outfit["wardrobe"])
+    wedding = {"message": "What should I wear to a wedding?", "source": "wardrobe"}
+    best = member.call("POST", "/stylist", json=wedding).json()["wardrobe"][0]["title"]
+    assert best == "Burgundy embroidered saree"
     # Saying it in words is enough, and a missing piece is never swapped.
-    words = {"message": "olive trousers from my wardrobe"}
+    words = {"message": "beige trousers from my wardrobe"}
     found = member.call("POST", "/stylist", json=words).json()
-    assert found["wardrobe"][0]["title"] == "Olive pleated trousers"
-    none = member.call("POST", "/stylist", json={"message": "a saree from my wardrobe"}).json()
-    assert none["wardrobe"] == [] and "no saree" in none["advice"]
+    assert found["wardrobe"][0]["title"] == "Beige pleated trousers"
+    none = member.call("POST", "/stylist", json={"message": "a lehenga from my wardrobe"}).json()
+    assert none["wardrobe"] == [] and "no lehenga" in none["advice"]
     assert other.call("POST", "/stylist", json=ask).json()["wardrobe"] == []
 
     piece = next(iter(owned))
-    renamed = member.call("PUT", f"/garment-images/{piece}", json={"title": " Red  silk saree "})
-    assert renamed.json()["title"] == "Red silk saree"
-    again = member.call("POST", "/stylist", json={"message": "a saree from my wardrobe"}).json()
+    renamed = member.call("PUT", f"/garment-images/{piece}", json={"title": " Red  silk lehenga "})
+    assert renamed.json()["title"] == "Red silk lehenga"
+    again = member.call("POST", "/stylist", json={"message": "a lehenga from my wardrobe"}).json()
     assert [p["id"] for p in again["wardrobe"]] == [piece]
     assert other.call("PUT", f"/garment-images/{piece}", json={"title": "x"}).status_code == 404
 

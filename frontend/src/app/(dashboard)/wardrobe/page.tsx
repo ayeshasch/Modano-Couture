@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Bookmark, PencilLine, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useAddGarment } from "@/components/studio/AddGarment";
 import DesignSketcher from "@/components/studio/DesignSketcher";
 import Button, { IconButton } from "@/components/ui/Button";
 import { linkClass } from "@/components/ui/buttonStyles";
@@ -13,7 +14,6 @@ import { Page, PageHeading } from "@/components/ui/Page";
 import SavedAvatarNote from "@/components/studio/SavedAvatarNote";
 import Segmented from "@/components/ui/Segmented";
 import { Empty, ErrorNote, Loading, Problem, TileSkeletons } from "@/components/ui/States";
-import { useFilePicker } from "@/components/ui/Upload";
 import { tryOnLink } from "@/lib/aiApi";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import {
@@ -28,8 +28,8 @@ import {
   garmentName,
   listGarmentImages,
   renameGarment,
-  uploadGarmentImage,
-  validateGarmentImageFile,
+  restoreGarmentPhoto,
+  separateGarment,
   type GarmentImage,
 } from "@/lib/garmentApi";
 
@@ -78,10 +78,10 @@ export default function WardrobePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [uploading, setUploading] = useState(false);
   const [addingSamples, setAddingSamples] = useState(false);
   const [actionError, setActionError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [changingId, setChangingId] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -196,23 +196,17 @@ export default function WardrobePage() {
     };
   }, [reloadKey]);
 
-  async function handleUpload(file: File) {
+  /** Separates the clothes from their photo, or goes back to that photo. */
+  async function handleSeparate(image: GarmentImage) {
     setActionError("");
-    const problem = validateGarmentImageFile(file);
-    if (problem) {
-      setActionError(problem);
-      return;
-    }
-    setUploading(true);
+    setChangingId(image.id);
     try {
-      const saved = await uploadGarmentImage(file);
-      setImages((current) => [saved, ...current]);
+      const saved = await (image.is_separated ? restoreGarmentPhoto(image.id) : separateGarment(image.id));
+      setImages((current) => current.map((item) => (item.id === saved.id ? saved : item)));
     } catch (err) {
-      setActionError(
-        getApiErrorMessage(err, "Could not upload the garment image."),
-      );
+      setActionError(getApiErrorMessage(err, "Could not change this picture."));
     } finally {
-      setUploading(false);
+      setChangingId(null);
     }
   }
 
@@ -254,9 +248,14 @@ export default function WardrobePage() {
     }
   }
 
-  const picker = useFilePicker((file) => {
-    void handleUpload(file);
-  }, uploading);
+  const adder = useAddGarment({
+    action: "Add to my wardrobe",
+    onSaved: (piece, note) => {
+      setImages((current) => [piece, ...current]);
+      setActionError(note);
+    },
+  });
+  const uploading = adder.busy;
 
   const samples = (
     <Button
@@ -312,9 +311,9 @@ export default function WardrobePage() {
               busy={uploading}
               disabled={uploading}
               icon={<Plus className="h-4 w-4" strokeWidth={1.8} aria-hidden />}
-              onClick={picker.open}
+              onClick={adder.open}
             >
-              {uploading ? "Checking the picture…" : "Add garment"}
+              {uploading ? "Adding…" : "Add garment"}
             </Button>
           </div>
         )}
@@ -332,10 +331,9 @@ export default function WardrobePage() {
           </div>
         )}
       </div>
-      {picker.input("Upload garment image")}
-
       {view === "pieces" && (
-        <section aria-label="Your garments" {...picker.drop} className={`rounded-2xl transition-shadow duration-300 ${picker.over ? "bg-wash shadow-[0_0_0_10px_var(--wash)]" : ""}`}>
+        <section aria-label="Your garments" {...adder.drop} className={`rounded-2xl transition-shadow duration-300 ${adder.over ? "bg-wash shadow-[0_0_0_10px_var(--wash)]" : ""}`}>
+          {adder.panel}
           {actionError && <ErrorNote className="mb-5">{actionError}</ErrorNote>}
           {images.length > 0 && <SavedAvatarNote />}
           {loading ? (
@@ -350,14 +348,14 @@ export default function WardrobePage() {
               title="No garment images yet"
               action={
                 <div className="flex flex-wrap gap-3">
-                  <Button look="key" onClick={picker.open} disabled={uploading}>
+                  <Button look="key" onClick={adder.open} disabled={uploading}>
                     Add your first garment
                   </Button>
                   {samples}
                 </div>
               }
             >
-              Photograph a piece you own on a plain background. You can then see it on yourself, or list it for sale.
+              Add a picture of a piece, even if someone is wearing it. You can then see it on yourself, or list it for sale.
             </Empty>
           ) : (
             <ul className={GRID}>
@@ -380,7 +378,7 @@ export default function WardrobePage() {
                     className="-mx-2 mt-2 w-[calc(100%+1rem)] truncate rounded-lg bg-transparent px-2 py-1 text-[15.5px] text-ink outline-none transition-colors placeholder:text-ink-3 hover:bg-wash focus:bg-wash"
                   />
                   <p className="mt-0.5 text-[14px] text-ink-2" title={`${image.width} × ${image.height}, ${formatSize(image.size_bytes)}`}>
-                    Added {new Date(image.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {image.is_sample ? "Sample" : "Private"}
+                    Added {new Date(image.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {image.is_separated ? "Separated by AI" : image.is_sample ? "Sample" : "Private"}
                   </p>
                   <div className="mt-1 flex items-center justify-between">
                     <span className="flex gap-4">
@@ -390,6 +388,18 @@ export default function WardrobePage() {
                       <Link href={`/thrift?sell=${encodeURIComponent(image.id)}`} className={`inline-flex min-h-10 items-center text-[14.5px] ${linkClass}`}>
                         Sell
                       </Link>
+                      {(adder.live || image.is_separated) && (
+                        <button
+                          type="button"
+                          disabled={changingId !== null}
+                          onClick={() => {
+                            void handleSeparate(image);
+                          }}
+                          className={`min-h-10 cursor-pointer text-[14.5px] disabled:cursor-wait disabled:opacity-60 ${linkClass}`}
+                        >
+                          {changingId === image.id ? "Working…" : image.is_separated ? "Use my photo" : "Clothes only"}
+                        </button>
+                      )}
                     </span>
                     <IconButton
                       label={`Delete garment image ${image.id}`}
@@ -411,7 +421,7 @@ export default function WardrobePage() {
           )}
           {images.length > 0 && !images.some((image) => image.is_sample) && <div className="mt-8">{samples}</div>}
           <p className="mt-8 max-w-[90ch] text-[14px] leading-relaxed text-ink-2">
-            Name your pieces, such as “Navy kurta”, so the stylist can use them. JPEG or PNG up to 5 MB. You can also drop a picture here. Images are checked, stripped of location metadata and
+            Name your pieces, such as “Navy kurta”, so the stylist can use them. JPEG, PNG or WebP up to 5 MB. You can also drop a picture here. Images are checked, stripped of location metadata and
             kept private to your account until you attach them to a listing.
           </p>
 

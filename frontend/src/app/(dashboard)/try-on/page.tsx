@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, Expand, ImagePlus, Loader2, RefreshCw, Trash2, WandSparkles } from "lucide-react";
+import { useAddGarment } from "@/components/studio/AddGarment";
 import AdultCheck from "@/components/studio/AdultCheck";
 import PhotoConsentNotice from "@/components/studio/PhotoConsentNotice";
 import Button, { IconButton } from "@/components/ui/Button";
@@ -202,6 +203,19 @@ function Studio() {
     void handleUpload(file);
   }, uploading);
 
+  const adder = useAddGarment({
+    action: "Use this piece",
+    onSaved: (piece, note) => {
+      const added: Garment = { source: "wardrobe", id: piece.id, title: piece.title || "My new piece", image: piece.url };
+      // Newest first, like the wardrobe itself.
+      setGarments((current) => [added, ...current]);
+      setGarment(added);
+      setTab("wardrobe");
+      setResult(null);
+      setError(note);
+    },
+  });
+
   async function handleTryOn(regenerate = false) {
     if (!person || !garment || working) return;
     setWorking(true);
@@ -346,6 +360,12 @@ function Studio() {
               setShowAll(false);
             }}
           />
+          <div className="mt-5">
+            <button type="button" onClick={adder.open} disabled={adder.busy} className={`min-h-10 cursor-pointer text-[15px] ${linkClass}`}>
+              Use a photo of clothes, even worn by someone else
+            </button>
+            {adder.panel}
+          </div>
           {inTab.length === 0 ? (
             <p className="py-10 text-[15px] text-ink-2">
               {tab === "wardrobe" ? (
@@ -361,7 +381,7 @@ function Studio() {
             </p>
           ) : (
             <>
-              <div key={tab} className="reveal mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+              <div key={tab} className="reveal mt-3 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
                 {shown.map((g) => {
                   const active = garment?.id === g.id;
                   return (

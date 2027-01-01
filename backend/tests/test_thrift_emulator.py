@@ -52,6 +52,11 @@ def _upload_image(
     return response.json()
 
 
+def _token() -> str:
+    """Letters only: a long run of digits is held back as a phone number."""
+    return uuid.uuid4().hex.translate(str.maketrans("0123456789", "ghijklmnop"))
+
+
 def _payload(image_id: str, token: str, **overrides: object) -> dict:
     data: dict[str, object] = {
         "title": f"Pre-loved Linen Shirt {token}",
@@ -69,13 +74,13 @@ def _payload(image_id: str, token: str, **overrides: object) -> dict:
 
 
 def test_the_sellers_rating_is_kept_and_checked(client: TestClient) -> None:
-    headers = _headers(_sign_up(f"rate-{uuid.uuid4().hex}@example.com")["idToken"])
+    headers = _headers(_sign_up(f"rate-{_token()}@example.com")["idToken"])
     image_id = _upload_image(client, headers, (90, 110, 90))["id"]
     ratings = {"fabric": 5, "colour": 4, "stitching": 3}
-    listing = _create(client, headers, _payload(image_id, uuid.uuid4().hex, ratings=ratings))
+    listing = _create(client, headers, _payload(image_id, _token(), ratings=ratings))
     shown = client.get(f"/api/v1/thrift/{listing['id']}", headers=headers).json()
     assert shown["ratings"] == ratings
-    unrated = _create(client, headers, _payload(image_id, uuid.uuid4().hex))
+    unrated = _create(client, headers, _payload(image_id, _token()))
     assert unrated["ratings"] is None
     wrong = _payload(image_id, "x", ratings={**ratings, "colour": 6})
     refused = client.post("/api/v1/seller/thrift-listings", headers=headers, json=wrong)
@@ -109,7 +114,7 @@ def test_thrift_listing_crud_moderation_visibility_and_sale_guards(
     client: TestClient,
 ) -> None:
     seed_catalog(reset=True)
-    suffix = uuid.uuid4().hex[:8]
+    suffix = _token()[:8]
     seller_a = _sign_up(f"thrift-a-{suffix}@example.com")
     seller_b = _sign_up(f"thrift-b-{suffix}@example.com")
     headers_a = _headers(seller_a["idToken"])
@@ -122,7 +127,7 @@ def test_thrift_listing_crud_moderation_visibility_and_sale_guards(
     ledger_before = _ledger_counts()
 
     # Anonymous access is rejected on every owner route; public browse is open.
-    token = uuid.uuid4().hex[:8]
+    token = _token()[:8]
     sample_payload = _payload(image_a1["id"], token)
     assert client.get("/api/v1/seller/thrift-listings").status_code == 401
     assert (
@@ -291,7 +296,7 @@ def test_thrift_listing_crud_moderation_visibility_and_sale_guards(
     assert released.status_code == 200
 
     # Deterministic moderation: contact details held as pending, prohibited rejected.
-    pending_token = f"pend{uuid.uuid4().hex[:7]}"
+    pending_token = f"pend{_token()[:7]}"
     pending = _create(
         client,
         headers_a,
@@ -330,7 +335,7 @@ def test_thrift_listing_crud_moderation_visibility_and_sale_guards(
         "total"
     ] == 1
 
-    rejected_token = f"rej{uuid.uuid4().hex[:7]}"
+    rejected_token = f"rej{_token()[:7]}"
     rejected = _create(
         client,
         headers_a,
@@ -355,7 +360,7 @@ def test_thrift_listing_crud_moderation_visibility_and_sale_guards(
     assert fixed.json()["moderation_status"] == "approved"
 
     # Public filters, inclusive price bounds, pagination and empty-facet behaviour.
-    filter_token = uuid.uuid4().hex[:8]
+    filter_token = _token()[:8]
     listing_one = _create(
         client,
         headers_a,

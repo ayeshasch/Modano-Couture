@@ -47,6 +47,7 @@ export interface ThriftListing {
   garment_image_id: string;
   ratings: ThriftRatings | null;
   image_url: string;
+  picture_by_ai: boolean;
   seller_id: string;
   seller_name: string;
   created_at: string;

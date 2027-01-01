@@ -16,7 +16,7 @@ export default function ThriftProductCard({ listing, onBuy, isOwn = false }: Pro
   const sold = listing.status === "sold";
   return (
     <article data-testid={`thrift-card-${listing.id}`} className="flex flex-col">
-      <GarmentPicture src={listing.image_url} alt={listing.title}>
+      <GarmentPicture src={listing.image_url} alt={listing.title} cover>
         <span className={`absolute left-3 top-3 ${pictureLabel}`}>{conditionLabel(listing.condition)}</span>
         {!sold && (
           <Link
@@ -34,6 +34,9 @@ export default function ThriftProductCard({ listing, onBuy, isOwn = false }: Pro
       <h3 className="mt-1 break-words text-[16px] leading-snug text-ink">{listing.title}</h3>
       <p className="mt-1 text-[15.5px] tabular-nums text-ink">{formatPkrMinor(listing.price_minor)}</p>
       {listing.ratings && <RatingNote ratings={listing.ratings} />}
+      {listing.picture_by_ai && (
+        <p className="mt-2 text-[14px] text-ink-2">Picture made by AI from the seller’s photo. Small details may differ.</p>
+      )}
       {listing.description && (
         <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-ink-2">{listing.description}</p>
       )}

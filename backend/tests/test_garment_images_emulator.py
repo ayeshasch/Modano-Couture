@@ -293,7 +293,7 @@ def test_sample_clothes_are_added_once_and_design_pictures_stay_out() -> None:
 
     member = Member(TestClient(create_app()))
     first = member.call("POST", "/garment-images/samples").json()["items"]
-    assert len(first) == 8 and all(item["is_sample"] and item["title"] for item in first)
+    assert len(first) == 4 and all(item["is_sample"] and item["title"] for item in first)
     again = member.call("POST", "/garment-images/samples").json()["items"]
     assert [item["id"] for item in again] == [item["id"] for item in first]
 
@@ -304,7 +304,7 @@ def test_sample_clothes_are_added_once_and_design_pictures_stay_out() -> None:
         data={"title": "Red saree", "purpose": "design"},
     ).json()
     assert drawn["title"] == "Red saree"
-    assert len(member.call("GET", "/garment-images").json()["items"]) == 8
+    assert len(member.call("GET", "/garment-images").json()["items"]) == 4
     design = member.call(
         "POST",
         "/designs",

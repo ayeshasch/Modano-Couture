@@ -1287,6 +1287,11 @@
             "title": "Is Sample",
             "type": "boolean"
           },
+          "is_separated": {
+            "default": false,
+            "title": "Is Separated",
+            "type": "boolean"
+          },
           "purpose": {
             "title": "Purpose",
             "type": "string"
@@ -3604,6 +3609,11 @@
             "title": "Moderation Status",
             "type": "string"
           },
+          "picture_by_ai": {
+            "default": false,
+            "title": "Picture By Ai",
+            "type": "boolean"
+          },
           "price_minor": {
             "title": "Price Minor",
             "type": "integer"
@@ -4871,6 +4881,98 @@
           }
         ],
         "summary": "Put Garment Name",
+        "tags": [
+          "garment-images"
+        ]
+      }
+    },
+    "/api/v1/garment-images/{image_id}/separate": {
+      "delete": {
+        "operationId": "undo_separate_garment_api_v1_garment_images__image_id__separate_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarmentImageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo Separate Garment",
+        "tags": [
+          "garment-images"
+        ]
+      },
+      "post": {
+        "operationId": "post_separate_garment_api_v1_garment_images__image_id__separate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarmentImageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Separate Garment",
         "tags": [
           "garment-images"
         ]

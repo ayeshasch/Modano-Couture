@@ -12,16 +12,15 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import UTC, datetime
-from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 from fastapi import Request
 from google.api_core.exceptions import NotFound
 from google.cloud.firestore_v1 import Client
 from google.cloud.firestore_v1.base_query import FieldFilter
-from PIL import Image
 
-from app.config import ROOT, get_settings
+from app.config import get_settings
 from app.deps import CurrentUser
 from app.errors import AppError, not_found
 from app.firebase import get_bucket, get_db
@@ -57,7 +56,7 @@ def build_garment_access_url(
     )
 
 
-def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
+def garment_view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
     url, expires_at = build_garment_access_url(request, str(record["id"]))
     return {
         "id": record["id"],
@@ -72,6 +71,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
         "visibility": record["visibility"],
         "title": str(record.get("title") or ""),
         "is_sample": bool(record.get("sample_id")),
+        "is_separated": bool(record.get("original")),
     }
 
 
@@ -131,7 +131,7 @@ def save_garment_image(
             pass
         raise
 
-    return _view(request, record)
+    return garment_view(request, record)
 
 
 def list_garment_images(request: Request, user: CurrentUser) -> list[dict[str, Any]]:
@@ -140,19 +140,16 @@ def list_garment_images(request: Request, user: CurrentUser) -> list[dict[str, A
     # Pictures of saved designs are not clothes the member owns.
     records = [r for r in records if r.get("id") and r.get("purpose") != DESIGN_PURPOSE]
     records.sort(key=lambda record: str(record.get("created_at") or ""), reverse=True)
-    return [_view(request, record) for record in records]
+    return [garment_view(request, record) for record in records]
 
 
-# Clothes from this project's own editorial pictures: (id, name, file, part of the picture).
-SAMPLE_CLOTHES: tuple[tuple[str, str, str, tuple[float, float, float, float]], ...] = (
-    ("blazer", "Black tailored blazer", "look-blazer.jpg", (0.29, 0.195, 0.72, 0.56)),
-    ("camel-trousers", "Camel wide-leg trousers", "look-blazer.jpg", (0.28, 0.5, 0.74, 0.975)),
-    ("knit", "Ivory roll-neck knit", "look-knit.jpg", (0.32, 0.215, 0.7, 0.5)),
-    ("olive-trousers", "Olive pleated trousers", "look-knit.jpg", (0.31, 0.415, 0.71, 0.9)),
-    ("cardigan", "Terracotta cardigan", "look-slip.jpg", (0.28, 0.215, 0.73, 0.56)),
-    ("coat", "Olive wool coat", "look-trench.jpg", (0.26, 0.17, 0.74, 0.73)),
-    ("linen-shirt", "Olive linen shirt", "fashion-woman-1.png", (0.02, 0.42, 0.98, 1.0)),
-    ("satin-blazer", "Ivory satin suit", "fashion-woman-2.png", (0.2, 0.27, 0.84, 0.98)),
+# Clothes pictures given by the project's owner: (file, name).
+CLOTHES_DIR = Path(__file__).parent / "assets" / "clothes"
+SAMPLE_CLOTHES: tuple[tuple[str, str], ...] = (
+    ("burgundy_saree", "Burgundy embroidered saree"),
+    ("black_blouse", "Black button blouse"),
+    ("beige_trousers", "Beige pleated trousers"),
+    ("cream_tweed_jacket", "Cream tweed jacket"),
 )
 
 
@@ -160,57 +157,46 @@ def add_sample_clothes(request: Request, user: CurrentUser) -> list[dict[str, An
     """Put the sample clothes in the member's wardrobe, once each."""
     query = _collection(get_db()).where(filter=FieldFilter("uid", "==", user.uid))
     owned = {(doc.to_dict() or {}).get("sample_id") for doc in query.stream()}
-    for sample_id, title, name, (left, top, right, bottom) in reversed(SAMPLE_CLOTHES):
-        if sample_id in owned:
-            continue
-        with Image.open(ROOT / "frontend" / "public" / "img" / name) as source:
-            w, h = source.size
-            piece = source.convert("RGB").crop(
-                (int(left * w), int(top * h), int(right * w), int(bottom * h))
-            )
-        output = BytesIO()
-        piece.save(output, format="JPEG", quality=92)
-        save_garment_image(request, user, output.getvalue(), title=title, sample_id=sample_id)
+    for name, title in reversed(SAMPLE_CLOTHES):
+        if name not in owned:
+            picture = (CLOTHES_DIR / f"{name}.jpg").read_bytes()
+            save_garment_image(request, user, picture, title=title, sample_id=name)
     return list_garment_images(request, user)
+
+
+def owned_garment(user: CurrentUser, image_id: str) -> tuple[Any, dict[str, Any]]:
+    ref = _collection(get_db()).document(image_id)
+    record = ref.get().to_dict() or {}
+    if record.get("uid") != user.uid:
+        raise not_found("Garment image not found.")
+    return ref, record
+
+
+def garment_in_use(image_id: str) -> bool:
+    """Whether a shop product or thrift listing shows this picture."""
+    return any(
+        True
+        for collection in ("products", "thrift_listings")
+        for _ in get_db()
+        .collection(collection)
+        .where(filter=FieldFilter("garment_image_id", "==", image_id))
+        .limit(1)
+        .stream()
+    )
 
 
 def rename_garment_image(
     request: Request, user: CurrentUser, image_id: str, title: str
 ) -> dict[str, Any]:
-    ref = _collection(get_db()).document(image_id)
-    record = ref.get().to_dict() or {}
-    if record.get("uid") != user.uid:
-        raise not_found("Garment image not found.")
+    ref, record = owned_garment(user, image_id)
     record["title"] = " ".join(title.split())[:80]
     ref.update({"title": record["title"]})
-    return _view(request, record)
+    return garment_view(request, record)
 
 
 def delete_garment_image(user: CurrentUser, image_id: str) -> dict[str, Any]:
-    db = get_db()
-    ref = _collection(db).document(image_id)
-    snapshot = ref.get()
-    if not snapshot.exists:
-        raise not_found("Garment image not found.")
-    record = snapshot.to_dict() or {}
-    if record.get("uid") != user.uid:
-        raise not_found("Garment image not found.")
-
-    used_by_product = any(
-        True
-        for _ in db.collection("products")
-        .where(filter=FieldFilter("garment_image_id", "==", image_id))
-        .limit(1)
-        .stream()
-    )
-    used_by_listing = any(
-        True
-        for _ in db.collection("thrift_listings")
-        .where(filter=FieldFilter("garment_image_id", "==", image_id))
-        .limit(1)
-        .stream()
-    )
-    if used_by_product or used_by_listing:
+    ref, record = owned_garment(user, image_id)
+    if garment_in_use(image_id):
         raise AppError(
             409,
             "image_in_use",
@@ -218,15 +204,13 @@ def delete_garment_image(user: CurrentUser, image_id: str) -> dict[str, Any]:
             "Change that image before deleting it.",
         )
 
-    storage_path = record.get("storage_path")
-    if (
-        isinstance(storage_path, str)
-        and storage_path.startswith(f"users/{user.uid}/garments/")
-    ):
-        try:
-            get_bucket().blob(storage_path).delete()
-        except NotFound:
-            pass
+    for version in (record, record.get("original") or {}):
+        storage_path = str(version.get("storage_path") or "")
+        if storage_path.startswith(f"users/{user.uid}/garments/"):
+            try:
+                get_bucket().blob(storage_path).delete()
+            except NotFound:
+                pass
     ref.delete()
     return {"deleted": True, "id": image_id}
 

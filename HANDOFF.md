@@ -4,9 +4,17 @@
 - Goal: open house demo on Saturday 2 January 2027, one account, try-on first. No payment gateway.
 - Start with `start-demo.cmd` (see README). It saves on stop and reloads on start.
 - Working in the browser, sample mode: avatar, try-on, colours from a photo, stylist, sizes, shop with Modano merch, cart, wallet, refunds, thrift buying, sketches, tailor requests.
-- **Waiting on Ayesha:** billing on the Gemini key. A real call returned 429 with free plan limit 0 for `gemini-3.1-flash-image`. No picture has been made and nothing was spent.
+- **Waiting on Ayesha:** a new Gemini key (Ayesha stays with Gemini, not OpenAI). Google refuses the saved one: its service account is deleted or disabled. No live picture has been made and nothing was spent. When she says it is saved: check the key for free, make test pictures in the separate copy, then set `GEMINI_MOCK=false`.
 - Limit: 10 US dollars in total, avatar and try-on only. The server stops at 9. Never raise it without her word.
 - `backend/.env` is back on `GEMINI_MOCK=true`; the live feature list and limit are already in it.
+
+## Clothes taken from any photo, Ayesha's own pictures (2027-01-01, later)
+- Any photo of clothes can be added in Wardrobe, on Try-On and in the stylist chat, also one of a model wearing them (`useAddGarment` in `components/studio/AddGarment.tsx`; WebP and AVIF are converted in the browser). The member can say which piece they want.
+- `POST /garment-images/{id}/separate` has the live AI make a clothes-only picture (`garment_extract.py`), counted under `tryon` in the same limit, about 4 cents, never paid twice. The photo is kept; `DELETE` on the same path goes back to it. A picture used in a listing cannot be changed, and a listing made with an AI picture says so to buyers.
+- With live AI off the photo is saved as it is. Cutting the clothes out on the computer was tried and not shipped: it destroys beige, white and patterned clothes.
+- The try-on prompt also lifts the piece off a model, so try-on does not depend on separating first.
+- 24 clothes pictures from Ayesha's `wardrobe_images.zip` are in `backend/app/assets/clothes`: 20 thrift listings and 4 wardrobe samples. They replace the drawn thrift pieces and the 8 earlier samples; `seed_demo.py` swaps them in existing demo data on the next start. The originals are 249 pixels wide, except the saree and the contrast-stitch shirt, which use the full-size versions.
+- The stylist no longer picks a saree or lehenga for the office, and prefers them for weddings.
 
 ## Stylist shows any idea on the member, thrift area (2027-01-01)
 - Stylist has three choices. "Any idea" (default) turns words into a piece and shows it on the saved avatar; it is not tied to the shop. "My wardrobe" uses only the member's named clothes. "The shop" is the old catalogue search. Words such as "from my wardrobe" or "under 5000" also decide. Code: `answer`, `imagine`, `from_wardrobe` in `stylist_service.py`.

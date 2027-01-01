@@ -38,9 +38,13 @@ test("garment image upload persists across reload with private preview and can b
   await page
     .locator('input[aria-label="Upload garment image"]')
     .setInputFiles(FIXTURE);
+  await page.getByLabel("Which piece do you want?").fill("Navy kurta");
+  await expect(page.getByText("Live AI is off, so the photo is saved as it is.")).toBeVisible();
+  await page.getByRole("button", { name: "Add to my wardrobe" }).click();
   const uploadResponse = await uploadPromise;
   expect(uploadResponse.status()).toBe(201);
   const uploaded = await uploadResponse.json();
+  expect(uploaded.title).toBe("Navy kurta");
   expect(uploaded.purpose).toBe("garment");
   expect(uploaded.visibility).toBe("private");
   expect(uploaded.storage_path).toBeUndefined();
@@ -126,6 +130,7 @@ test("garment upload rejects oversized files client-side and malformed files ser
         "latin1",
       ),
     });
+  await page.getByRole("button", { name: "Add to my wardrobe" }).click();
   const uploadResponse = await uploadPromise;
   expect(uploadResponse.status()).toBe(400);
   expect((await uploadResponse.json()).error.code).toBe("invalid_image");
@@ -135,4 +140,21 @@ test("garment upload rejects oversized files client-side and malformed files ser
   await expect(page.locator('img[alt^="Garment image "]')).toHaveCount(0);
 
   expect(pageErrors).toEqual([]);
+});
+
+test("with live AI on, the clothes are separated, and a failure keeps the photo", async ({ page }) => {
+  // Only the switch is pretended here. The server itself stays in sample mode and refuses.
+  await page.route("**/api/v1/ai/status", (route) =>
+    route.fulfill({ json: { avatar_live: true, tryon_live: true, design_live: true } }),
+  );
+  await signUpFresh(page);
+  await page.goto("/wardrobe");
+  await page.locator('input[aria-label="Upload garment image"]').setInputFiles(FIXTURE);
+  await expect(page.getByRole("checkbox", { name: /Separate the clothes/ })).toBeChecked();
+  const asked = page.waitForRequest((request) => request.url().endsWith("/separate"));
+  await page.getByRole("button", { name: "Add to my wardrobe" }).click();
+  expect((await asked).method()).toBe("POST");
+  await expect(page.getByText(/Your photo is saved, but the clothes could not be separated/)).toBeVisible();
+  await expect(page.locator('img[alt^="Garment image "]')).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Clothes only" })).toBeVisible();
 });

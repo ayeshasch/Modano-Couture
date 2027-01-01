@@ -11,12 +11,13 @@ interface ChatPanelProps {
   /** Where the stylist looks, shown under the title. */
   sources: React.ReactNode;
   onSend: (text: string) => void;
+  onAttach: () => void;
   thinking?: boolean;
   /** Quick questions on phones, where the side column is further down. */
   children?: React.ReactNode;
 }
 
-export default function ChatPanel({ messages, wearing, sources, onSend, thinking = false, children }: ChatPanelProps) {
+export default function ChatPanel({ messages, wearing, sources, onSend, onAttach, thinking = false, children }: ChatPanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,9 +51,9 @@ export default function ChatPanel({ messages, wearing, sources, onSend, thinking
         ))}
         {thinking && <p className="reveal text-[15px] text-ink-2">Working on it…</p>}
       </div>
-      <div className="space-y-3 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
+      <div className="max-h-[75%] shrink-0 space-y-3 overflow-y-auto px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
         {children}
-        <ChatInput onSend={onSend} disabled={thinking} />
+        <ChatInput onSend={onSend} onAttach={onAttach} disabled={thinking} />
       </div>
     </section>
   );

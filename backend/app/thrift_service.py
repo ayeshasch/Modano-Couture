@@ -177,6 +177,7 @@ def _view(request: Request, record: dict[str, Any]) -> dict[str, Any]:
     view.setdefault("description", "")
     view.setdefault("style_tags", [])
     view.setdefault("ratings", None)
+    view.setdefault("picture_by_ai", False)
     view.setdefault("moderation_status", "approved")
     view.setdefault("moderation_reason", "")
     view.setdefault("archived_at", None)
@@ -231,7 +232,8 @@ def create_thrift_listing(
     request: Request, user: CurrentUser, payload: ThriftListingWrite
 ) -> dict[str, Any]:
     fields = _validate_domain(payload)
-    require_owned_garment_image(fields["garment_image_id"], user)
+    picture = require_owned_garment_image(fields["garment_image_id"], user)
+    fields["picture_by_ai"] = bool(picture.get("original"))
     now = datetime.now(UTC)
     listing_id = f"thrift-{uuid.uuid4().hex}"
     record: dict[str, Any] = {
@@ -285,7 +287,8 @@ def update_thrift_listing(
             "Sold listings cannot be edited or restocked.",
         )
     fields = _validate_domain(payload)
-    require_owned_garment_image(fields["garment_image_id"], user)
+    picture = require_owned_garment_image(fields["garment_image_id"], user)
+    fields["picture_by_ai"] = bool(picture.get("original"))
     now = datetime.now(UTC)
     updates: dict[str, Any] = {
         **fields,

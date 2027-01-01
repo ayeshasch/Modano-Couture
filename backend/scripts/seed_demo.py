@@ -18,8 +18,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.config import get_settings  # noqa: E402
-from app.firebase import get_app  # noqa: E402
-from app.garment_art import render_garment  # noqa: E402
+from app.firebase import get_app, get_db  # noqa: E402
+from app.garment_service import CLOTHES_DIR  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.wallet_service import grant_demo_credit  # noqa: E402
 from scripts.seed_catalog import seed_catalog  # noqa: E402
@@ -28,33 +28,95 @@ PASSWORD = "DemoPassword123!"  # Emulator only; these accounts exist nowhere els
 VISITOR = ("ayesha@modano.com", "Ayesha")
 SELLER = ("murtaza@modano.com", "Murtaza")
 
-# title, category, condition, size, styles, PKR, garment template, colour
+# picture, title, category, condition, size, styles, PKR
 THRIFT = [
     (
-        "Vintage Rust Corduroy Jacket", "Outerwear", "good", "M",
-        ["Casual"], 3200, "jacket", "#A4552F",
+        "black_contrast_shirt",
+        "Black Contrast-Stitch Shirt",
+        "Tops",
+        "like_new",
+        "L",
+        ["Casual"],
+        2200,
     ),
     (
-        "Emerald Satin Slip Dress", "Dresses", "like_new", "S",
-        ["Formal"], 4100, "slipdress", "#1F6B4F",
+        "black_shalwar_kameez",
+        "Black Embroidered Shalwar Kameez",
+        "Kurta & Shalwar",
+        "like_new",
+        "M",
+        ["Formal"],
+        5200,
+    ),
+    ("floral_dress", "Floral Tie-Neck Dress", "Dresses", "like_new", "S", ["Casual"], 3400),
+    (
+        "brown_leather_jacket",
+        "Brown Leather Jacket",
+        "Outerwear",
+        "good",
+        "M",
+        ["Streetwear"],
+        8500,
     ),
     (
-        "Charcoal Wool Coat", "Outerwear", "like_new", "L",
-        ["Formal"], 6800, "coat", "#4A4B50",
+        "sage_shalwar_kameez",
+        "Sage Embroidered Shalwar Kameez",
+        "Kurta & Shalwar",
+        "new_with_tags",
+        "M",
+        ["Formal"],
+        6400,
+    ),
+    ("denim_jacket", "Dark Denim Jacket", "Outerwear", "good", "M", ["Casual"], 2900),
+    (
+        "cream_cable_sweater",
+        "Cream Cable-Knit Sweater",
+        "Knitwear",
+        "like_new",
+        "L",
+        ["Casual"],
+        2600,
     ),
     (
-        "Mustard Hand-Knit Cardigan", "Knitwear", "good", "M",
-        ["Casual"], 2400, "cardigan", "#C9952F",
+        "beige_trench_coat",
+        "Beige Belted Trench Coat",
+        "Outerwear",
+        "like_new",
+        "M",
+        ["Formal"],
+        7200,
     ),
     (
-        "Plum Pleated Skirt", "Bottoms", "new_with_tags", "S",
-        ["Casual"], 1900, "skirt", "#6B3654",
+        "ivory_shalwar_kameez",
+        "Ivory Embroidered Shalwar Kameez",
+        "Kurta & Shalwar",
+        "like_new",
+        "S",
+        ["Formal"],
+        6900,
     ),
-    (
-        "Sky Blue Oxford Shirt", "Tops", "good", "L",
-        ["Casual"], 1500, "shirt", "#9DBAD5",
-    ),
+    ("light_blue_jeans", "Light Blue Straight Jeans", "Bottoms", "good", "M", ["Casual"], 1800),
+    ("burgundy_cardigan", "Burgundy Ribbed Cardigan", "Knitwear", "good", "S", ["Casual"], 2100),
+    ("brown_suede_jacket", "Brown Suede Jacket", "Outerwear", "like_new", "L", ["Casual"], 7800),
+    ("white_dress_shirt", "White Dress Shirt", "Tops", "new_with_tags", "M", ["Formal"], 1900),
+    ("black_trousers", "Black Pleated Trousers", "Bottoms", "like_new", "M", ["Formal"], 2300),
+    ("black_turtleneck", "Black Turtleneck", "Knitwear", "good", "S", ["Casual"], 1400),
+    ("beige_overshirt", "Beige Wool Overshirt", "Outerwear", "like_new", "L", ["Casual"], 3600),
+    ("navy_button_down", "Navy Button-Down Shirt", "Tops", "good", "L", ["Casual"], 1700),
+    ("dark_denim_jeans", "Dark Denim Jeans", "Bottoms", "like_new", "L", ["Casual"], 2000),
+    ("brown_knit_polo", "Brown Knit Polo", "Knitwear", "like_new", "L", ["Casual"], 2400),
+    ("black_puffer", "Black Puffer Jacket", "Outerwear", "good", "L", ["Streetwear"], 5600),
 ]
+
+# Drawn and editorial samples that the pictures above replaced.
+OLD_THRIFT = {
+    "Vintage Rust Corduroy Jacket", "Emerald Satin Slip Dress", "Charcoal Wool Coat",
+    "Mustard Hand-Knit Cardigan", "Plum Pleated Skirt", "Sky Blue Oxford Shirt",
+}  # fmt: skip
+OLD_SAMPLES = {
+    "blazer", "camel-trousers", "knit", "olive-trousers",
+    "cardigan", "coat", "linen-shirt", "satin-blazer",
+}  # fmt: skip
 
 
 RATINGS = {
@@ -87,14 +149,24 @@ def _seed_thrift(client: TestClient, headers: dict[str, str]) -> int:
     """List the seller's pieces through the real API, skipping any still on sale."""
     mine = client.get("/api/v1/seller/thrift-listings", headers=headers)
     mine.raise_for_status()
-    on_sale = {item["title"] for item in mine.json()["items"] if item["status"] == "active"}
-    for title, category, condition, size, styles, pkr, template, colour in THRIFT:
+    active = {
+        item["title"]: item["id"] for item in mine.json()["items"] if item["status"] == "active"
+    }
+    for title in OLD_THRIFT & active.keys():
+        client.post(
+            f"/api/v1/seller/thrift-listings/{active[title]}/archive", headers=headers
+        ).raise_for_status()
+    on_sale = active.keys()
+    for name, title, category, condition, size, styles, pkr in THRIFT:
         if title in on_sale:
             continue
         picture = client.post(
             "/api/v1/garment-images",
             headers=headers,
-            files={"file": ("garment.jpg", render_garment(template, colour), "image/jpeg")},
+            data={"title": title},
+            files={
+                "file": ("garment.jpg", (CLOTHES_DIR / f"{name}.jpg").read_bytes(), "image/jpeg")
+            },
         )
         picture.raise_for_status()
         client.post(
@@ -115,6 +187,27 @@ def _seed_thrift(client: TestClient, headers: dict[str, str]) -> int:
     return len(THRIFT)
 
 
+def _seed_wardrobe(client: TestClient, headers: dict[str, str]) -> None:
+    """Fill an empty wardrobe, and swap earlier sample clothes for the current ones."""
+    mine = client.get("/api/v1/garment-images", headers=headers)
+    mine.raise_for_status()
+    items = mine.json()["items"]
+    old = [
+        item["id"]
+        for item in items
+        if item["is_sample"]
+        and (get_db().collection("garment_images").document(item["id"]).get().to_dict() or {}).get(
+            "sample_id"
+        )
+        in OLD_SAMPLES
+    ]
+    for image_id in old:
+        # One that is on sale stays, so this may be refused.
+        client.delete(f"/api/v1/garment-images/{image_id}", headers=headers)
+    if old or not items:
+        client.post("/api/v1/garment-images/samples", headers=headers).raise_for_status()
+
+
 def main() -> None:
     if not get_settings().firebase_emulator:
         raise SystemExit("Refusing to run demo seed outside Firebase emulator.")
@@ -123,13 +216,7 @@ def main() -> None:
     print(f"Shop: {seed_catalog(reset=True)} pieces")
     for email, name in (VISITOR, SELLER):
         grant_demo_credit(_ensure_user(email, name))
-    wardrobe = TestClient(create_app())
-    mine = wardrobe.get("/api/v1/garment-images", headers=_sign_in(VISITOR[0]))
-    mine.raise_for_status()
-    if not mine.json()["items"]:
-        wardrobe.post(
-            "/api/v1/garment-images/samples", headers=_sign_in(VISITOR[0])
-        ).raise_for_status()
+    _seed_wardrobe(TestClient(create_app()), _sign_in(VISITOR[0]))
     print(f"Thrift: {_seed_thrift(TestClient(create_app()), _sign_in(SELLER[0]))} pieces")
     print("Demo data is ready.")
 

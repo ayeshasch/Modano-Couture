@@ -43,6 +43,7 @@ class ThriftListingResponse(BaseModel):
     moderation_reason: str
     garment_image_id: str
     ratings: ThriftRatings | None = None
+    picture_by_ai: bool = False  # buyers are told when AI took the piece out of its photo
     image_url: str
     seller_id: str
     seller_name: str

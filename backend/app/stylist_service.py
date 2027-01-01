@@ -340,6 +340,7 @@ _BOTTOMS = {"trousers", "skirt", "shorts"}
 _WHOLE = {
     "dress", "slipdress", "saree", "lehenga", "sherwani", "kameez", "abaya", "coord", "kurta",
 }
+_FESTIVE = {"saree", "lehenga", "sherwani"}
 _SMART = {"blazer", "coat", "shirt", "trousers", *_WHOLE}
 
 
@@ -373,8 +374,12 @@ def from_wardrobe(request: Request, user: CurrentUser, message: str) -> StylistR
             score += 2
             reasons.append("the colour suits you")
         if occasion in ("wedding", "party", "office", "eid") and kind[1] in _SMART:
-            score += 1
-            reasons.append("it is smart enough")
+            if kind[1] in _FESTIVE:
+                score += -1 if occasion == "office" else 2
+                reasons.append("it is made for occasions")
+            else:
+                score += 1
+                reasons.append("it is smart enough")
         elif occasion == "casual" and kind[1] not in _SMART:
             score += 1
             reasons.append("it is relaxed")

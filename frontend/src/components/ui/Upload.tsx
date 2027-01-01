@@ -4,14 +4,14 @@ import { useRef, useState, type ReactNode } from "react";
 import { Check, ImagePlus, Loader2 } from "lucide-react";
 
 /** Opens the file chooser and takes a dropped picture. The caller checks the file. */
-export function useFilePicker(onFile: (file: File) => void, busy: boolean) {
+export function useFilePicker(onFile: (file: File) => void, busy: boolean, accept = "image/jpeg,image/png") {
   const ref = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const input = (label: string) => (
     <input
       ref={ref}
       type="file"
-      accept="image/jpeg,image/png"
+      accept={accept}
       aria-label={label}
       className="hidden"
       onChange={(event) => {

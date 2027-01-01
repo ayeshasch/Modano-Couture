@@ -1,5 +1,9 @@
 # Progress - CP-011 (2026-12-30)
 
+## 2027-01-01, later: clothes from any photo and Ayesha's pictures
+- DONE in sample mode: separate clothes from a photo, attach a clothes photo in the chat and on Try-On, 20 thrift pieces and 4 wardrobe samples from Ayesha's zip. Server tests (with a stand-in for Google) and browser tests cover them.
+- NOT VERIFIED: no live picture has been made, because Google refuses the saved key.
+
 ## Now
 - Goal: open house demo on Saturday 2 January 2027, one account, try-on first. No payment gateway.
 - Start with `start-demo.cmd` (see README). It saves on stop and reloads on start.

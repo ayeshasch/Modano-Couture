@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.deps import CurrentUser, get_current_user
+from app.garment_extract import restore_photo, separate_garment
 from app.garment_service import (
     add_sample_clothes,
     delete_garment_image,
@@ -36,6 +37,8 @@ class GarmentImageResponse(BaseModel):
     visibility: str
     title: str = ""
     is_sample: bool = False
+    # The clothes were taken out of the photo by AI; the photo itself is kept.
+    is_separated: bool = False
 
 
 class GarmentImageListResponse(BaseModel):
@@ -93,6 +96,24 @@ def put_garment_name(
     user: CurrentUser = Depends(get_current_user),
 ) -> GarmentImageResponse:
     return GarmentImageResponse(**rename_garment_image(request, user, image_id, payload.title))
+
+
+@garment_router.post("/{image_id}/separate", response_model=GarmentImageResponse)
+def post_separate_garment(
+    image_id: str,
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+) -> GarmentImageResponse:
+    return GarmentImageResponse(**separate_garment(request, user, image_id))
+
+
+@garment_router.delete("/{image_id}/separate", response_model=GarmentImageResponse)
+def undo_separate_garment(
+    image_id: str,
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+) -> GarmentImageResponse:
+    return GarmentImageResponse(**restore_photo(request, user, image_id))
 
 
 @garment_router.delete("/{image_id}", response_model=GarmentImageDeleteResponse)

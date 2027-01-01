@@ -7,6 +7,7 @@ import type { Look } from "@/components/aiAnalystComponents/ChatLook";
 import type { Message } from "@/components/aiAnalystComponents/ChatMessage";
 import ChatPanel from "@/components/aiAnalystComponents/ChatPanel";
 import SuggestionChips from "@/components/aiAnalystComponents/SuggestionChips";
+import { useAddGarment } from "@/components/studio/AddGarment";
 import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
 import Segmented from "@/components/ui/Segmented";
 import { getApiErrorMessage } from "@/config/ApiConfig";
@@ -28,7 +29,7 @@ export default function AIFashionStylistPage() {
       id: "welcome",
       role: "stylist",
       time: "now",
-      text: "Ask for any piece, colour or occasion and I will show it on you. It does not have to be in a shop. Choose My wardrobe and I will use only the clothes you own.",
+      text: "Ask for any piece, colour or occasion and I will show it on you. It does not have to be in a shop. You can also attach a photo of clothes, even on a model. Choose My wardrobe and I will use only the clothes you own.",
     },
   ]);
   const [thinking, setThinking] = useState(false);
@@ -65,14 +66,39 @@ export default function AIFashionStylistPage() {
     }
   };
 
+  const add = (message: Omit<Message, "id" | "time">) => {
+    const id = crypto.randomUUID();
+    setMessages((current) => [...current, { ...message, id, time: clock() }]);
+    return id;
+  };
+
+  /** A photo of clothes, also of a model wearing them, goes straight onto the member. */
+  const adder = useAddGarment({
+    action: "Show it on me",
+    onSaved: (saved, note) => {
+      const title = saved.title || "This piece";
+      add({ role: "user", text: saved.title ? `Show me wearing this: ${title}` : "Show me wearing this" });
+      const piece: Look["piece"] = { garment_source: "wardrobe", garment_id: saved.id };
+      const id = add({
+        role: "stylist",
+        text: note || "I saved this piece in your wardrobe.",
+        wardrobe: [
+          {
+            id: saved.id,
+            title,
+            image_url: saved.url,
+            reason: saved.is_separated ? "Separated from your photo by AI" : "From your photo",
+          },
+        ],
+        look: { piece },
+      });
+      void wear(id, piece);
+    },
+  });
+
   const handleSend = async (text: string) => {
     if (thinking) return;
     setThinking(true);
-    const add = (message: Omit<Message, "id" | "time">) => {
-      const id = crypto.randomUUID();
-      setMessages((current) => [...current, { ...message, id, time: clock() }]);
-      return id;
-    };
     add({ role: "user", text });
     try {
       const reply = await askStylist(text, source);
@@ -116,6 +142,7 @@ export default function AIFashionStylistPage() {
           <ChatPanel
             messages={messages}
             onSend={ask}
+            onAttach={adder.open}
             thinking={thinking}
             wearing={{
               avatar,
@@ -138,6 +165,7 @@ export default function AIFashionStylistPage() {
               />
             }
           >
+            {adder.panel}
             {messages.length === 1 && <SuggestionChips source={source} slim disabled={thinking} onSelect={ask} />}
           </ChatPanel>
         </div>
