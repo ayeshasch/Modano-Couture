@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/States";
 import { useFilePicker } from "@/components/ui/Upload";
@@ -34,15 +34,11 @@ export default function PersonalUndertonePanel({
 
   return (
     <section aria-label="Your colour season" className="flex flex-col items-center text-center">
-      {photo ? (
+      {photo && (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img src={photo.url} alt="Your photo" className="h-44 w-44 rounded-full bg-sunken object-cover object-top" />
-      ) : (
-        <div className="flex h-44 w-44 items-center justify-center rounded-full bg-sunken text-ink-3">
-          <Camera className="h-9 w-9" strokeWidth={1.2} aria-hidden />
-        </div>
       )}
-      <p className="mt-6 text-[15px] text-ink-2">Your colour season</p>
+      <p className={`${photo ? "mt-6" : ""} text-[15px] text-ink-2`}>Your colour season</p>
       <h2 key={palette.season} className="reveal mt-0.5 font-serif text-[34px] italic leading-tight tracking-[-0.01em] text-ink">
         {palette.season}
       </h2>

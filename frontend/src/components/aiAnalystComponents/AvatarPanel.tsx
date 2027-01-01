@@ -28,6 +28,8 @@ export default function AvatarPanel({ newest }: { newest: AiImage | null }) {
   const all = newest ? [newest, ...(looks ?? []).filter((look) => look.id !== newest.id)] : looks;
   const latest = all?.[0];
   const earlier = all?.slice(1, 4) ?? [];
+  // Nothing to show yet: leave the space to the suggestions instead of an empty frame.
+  if (!latest && !failed) return null;
   return (
     <section aria-label="Your latest look">
       <SectionTitle
@@ -61,11 +63,9 @@ export default function AvatarPanel({ newest }: { newest: AiImage | null }) {
             {latest.is_sample ? " (sample, not AI)" : ""}
           </p>
         </>
-      ) : looks === null && !failed ? (
-        <div className="skeleton h-[290px] rounded-2xl" />
       ) : (
         <p className="border-y border-line py-8 text-[15px] leading-relaxed text-ink-2">
-          {failed ? "Your looks could not be loaded." : "Ask for a piece and it appears here, on your avatar."}
+          Your looks could not be loaded.
         </p>
       )}
     </section>

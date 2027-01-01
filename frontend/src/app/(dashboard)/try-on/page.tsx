@@ -471,22 +471,25 @@ function Studio() {
 
       <div className="lg:sticky lg:top-[72px] lg:-m-2 lg:max-h-[calc(100svh-72px)] lg:overflow-y-auto lg:p-2 lg:[scrollbar-width:thin]">
         <section aria-label="Preview">
-          <div className={`relative flex ${!result && outfit.length ? "h-[clamp(240px,36svh,520px)]" : "h-[clamp(380px,66svh,760px)]"} items-center justify-center overflow-hidden rounded-[28px] bg-sunken`}>
+          {/* The frame takes the shape of the picture, so no empty bands show around it. */}
+          <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-[28px]">
             {result ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 key={result.id}
                 src={result.url}
                 alt={result.is_sample ? `Sample preview for ${result.title}` : `You wearing ${result.title}`}
-                className="reveal h-full w-full object-contain"
+                className="reveal block h-auto max-h-[clamp(380px,66svh,760px)] w-auto max-w-full"
               />
             ) : person ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img key={person.id} src={person.url} alt="Chosen person" className="reveal h-full w-full object-contain" />
+              <img key={person.id} src={person.url} alt="Chosen person" className={`reveal block h-auto w-auto max-w-full ${outfit.length ? "max-h-[clamp(240px,36svh,520px)]" : "max-h-[clamp(380px,66svh,760px)]"}`} />
             ) : (
-              <p className="max-w-[24ch] text-center font-serif text-[24px] italic leading-snug text-ink-2">
-                Your look will appear here.
-              </p>
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/img/look-blazer.jpg" alt="Example of a finished look" className={`block h-auto w-auto max-w-full ${outfit.length ? "max-h-[clamp(240px,36svh,520px)]" : "max-h-[clamp(380px,66svh,760px)]"}`} />
+                <span className={`absolute left-4 top-4 ${pictureLabel}`}>Example</span>
+              </>
             )}
             {working && (
               <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-canvas/85 px-6 text-center text-ink">

@@ -118,11 +118,11 @@ export default function DesignSketcher({ onSaved }: { onSaved: (design: DesignRe
             </Button>
           </div>
         </div>
-      ) : (
-        <p className="flex min-h-[220px] items-center justify-center rounded-2xl bg-sunken px-8 text-center font-serif text-[22px] italic text-ink-2">
-          {busy === "sketch" ? "Drawing…" : "Your sketch will appear here."}
+      ) : busy === "sketch" ? (
+        <p role="status" className="skeleton flex min-h-[220px] items-center justify-center rounded-2xl px-8 text-center font-serif text-[22px] italic text-ink-2">
+          Drawing…
         </p>
-      )}
+      ) : null}
     </section>
   );
 }
