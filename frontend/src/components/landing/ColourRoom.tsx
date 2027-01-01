@@ -6,11 +6,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/useStill";
 
 const COLOURS = [
-  { name: "Sage", hex: "#9CAF88", pieces: [["001", "Wrap dress"], ["022", "Wool overcoat"], ["041", "Ribbed cardigan"]] },
-  { name: "Plum", hex: "#6B3F5E", pieces: [["006", "Velvet evening dress"], ["028", "Velvet blazer"], ["037", "Satin skirt"]] },
-  { name: "Saffron", hex: "#E3A21A", pieces: [["005", "Chiffon maxi dress"], ["015", "Chikankari kurta"], ["040", "Printed palazzo"]] },
-  { name: "Navy", hex: "#24364B", pieces: [["008", "Crepe shift dress"], ["025", "Wool peacoat"], ["046", "Merino vest"]] },
-  { name: "Rust", hex: "#A64B2A", pieces: [["010", "Satin wrap dress"], ["026", "Suede jacket"], ["031", "Pleated trousers"]] },
+  { name: "Burgundy", hex: "#6B1F2E", pieces: [["burgundy-saree", "Embroidered saree"], ["burgundy-embroidery", "Gold-thread border"], ["burgundy-cardigan", "Ribbed cardigan"]] },
+  { name: "Ivory", hex: "#E6DCC6", pieces: [["ivory-shalwar-kameez", "Shalwar kameez"], ["cream-tweed-jacket", "Tweed jacket"], ["cream-cable-sweater", "Cable-knit sweater"]] },
+  { name: "Beige", hex: "#C3A57E", pieces: [["beige-trench-coat", "Trench coat"], ["beige-overshirt", "Overshirt"], ["beige-trousers", "Pleated trousers"]] },
+  { name: "Brown", hex: "#5A3D2E", pieces: [["brown-leather-jacket", "Leather jacket"], ["brown-suede-jacket", "Suede jacket"], ["brown-knit-polo", "Knit polo"]] },
+  { name: "Navy", hex: "#24304A", pieces: [["navy-button-down", "Button-down shirt"], ["denim-jacket", "Denim jacket"], ["dark-denim-jeans", "Denim jeans"]] },
 ];
 
 /** Pick a colour and the whole room, and the clothes in it, change to it. */
@@ -62,11 +62,11 @@ export default function ColourRoom() {
               className={i === 2 ? "hidden sm:block" : i === 1 ? "sm:mt-16" : ""}
             >
               <Image
-                src={`/sample-products/sample-${id}.jpg`}
+                src={`/img/clothes/${id}.jpg`}
                 alt=""
                 width={600}
-                height={600}
-                className="h-auto w-full mix-blend-multiply"
+                height={750}
+                className="aspect-[4/5] w-full object-cover"
               />
               <figcaption className="mt-2 text-center font-serif text-[20px] italic">
                 {colour.name} {name.toLowerCase()}

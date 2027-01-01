@@ -8,7 +8,7 @@ const ROOMS = [
   { name: "Thrift", image: "/img/scene-rail.jpg", at: "62% 50%", text: "Give a good piece a second life, or find one, and pay from your Modano wallet." },
   { name: "Atelier", image: "/img/scene-tailor.jpg", at: "75% 50%", text: "Sketch your own design and send it to a tailor with your measurements." },
   { name: "Prints", image: "/sample-products/merch-ajrak-dupatta.jpg", at: "50% 50%", text: "Exclusive Modano pieces drawn from truck art, ajrak and the Lahore skyline." },
-  { name: "Styliste", image: "/img/look-blazer.jpg", at: "50% 20%", text: "Name an occasion, a colour or a budget and get pieces from the shop." },
+  { name: "Styliste", image: "/img/clothes/burgundy-saree.jpg", at: "50% 30%", text: "Name an occasion, a colour or a budget and get pieces from the shop." },
 ];
 
 /** The other parts of Modano. The picture follows the line being read. */

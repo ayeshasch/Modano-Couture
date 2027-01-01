@@ -24,6 +24,7 @@ export const LOOKS: Shot[] = [
 export const REEL: Shot[] = [
   ...LOOKS,
   { src: "/img/scene-rail.jpg", hold: 2600, at: "62% 50%", move: "left" },
+  { src: "/img/clothes/burgundy-saree.jpg", hold: 2600, at: "50% 20%", move: "in" },
   { src: "/img/scene-tailor.jpg", hold: 2600, at: "78% 50%", move: "in" },
   { src: "/img/editorial-gown.jpg", hold: 3200, at: "48% 30%", move: "out" },
 ];
