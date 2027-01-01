@@ -10,6 +10,7 @@ import OwnPiece, { OWN_GRID } from "@/components/ui/OwnPiece";
 import { Page, PageHeading, SectionTitle } from "@/components/ui/Page";
 import { Chip } from "@/components/ui/Segmented";
 import { Empty, ErrorNote, Loading, Problem } from "@/components/ui/States";
+import Sales from "@/components/ui/Sales";
 import { getApiErrorMessage } from "@/config/ApiConfig";
 import { formatPkrMinor } from "@/lib/catalogApi";
 import { listGarmentImages, type GarmentImage } from "@/lib/garmentApi";
@@ -24,6 +25,14 @@ import {
   type SellerProduct,
   type SellerProductPayload,
 } from "@/lib/sellerApi";
+
+/** The same colour names and values the shop uses to match people's palettes. */
+const COLOUR_HEX: Record<string, string> = {
+  Lilac: "#C8A2C8", Plum: "#6B3F5E", Blush: "#E8C4C0", Rose: "#C96A7B", Burgundy: "#7A1F2B", Red: "#B3262E",
+  Rust: "#A64B2A", Terracotta: "#B85C38", Mustard: "#C99A2E", Saffron: "#E3A21A", Olive: "#6B7A4A", Sage: "#9CAF88",
+  Forest: "#2F4F3A", Teal: "#2A6F77", "Sky blue": "#8DB4D6", Navy: "#24364B", Ivory: "#F2EDE4", Beige: "#D8C3A5",
+  Brown: "#5C4033", White: "#FFFFFF", Grey: "#8A8A88", Charcoal: "#3A3A38", Black: "#1F1F1D",
+};
 
 export default function SellerStudioPage() {
   const formTop = useRef<HTMLElement>(null);
@@ -213,7 +222,7 @@ export default function SellerStudioPage() {
       </div>
 
       <Page>
-        <PageHeading label="The merchandising atelier" title="Seller Studio" intro="Publish and manage your own clothing listings." />
+        <PageHeading label="The merchandising atelier" title="Seller Studio" intro="Publish your own clothes. Everyone sees them in the shop straight away." />
 
         <div className="mt-[14.5rem] grid gap-x-16 gap-y-14 sm:mt-36 lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] lg:items-start">
           <section ref={formTop} aria-label="Garment details" className="scroll-mt-24">
@@ -323,15 +332,30 @@ export default function SellerStudioPage() {
                 </div>
               </fieldset>
               <div className="grid grid-cols-[1fr_auto] gap-4">
-                <Field label="Colour name (optional)" htmlFor="seller-colour-name">
+                <Field label="Main colour" htmlFor="seller-colour-name">
                   <Input
                     id="seller-colour-name"
                     name="colour_name"
+                    list="seller-colours"
+                    required
+                    autoComplete="off"
                     maxLength={40}
                     defaultValue={formColour?.name ?? ""}
+                    onChange={(event) => {
+                      // A colour we know also sets the swatch, which is what the shop matches on.
+                      const typed = event.target.value.trim().toLowerCase();
+                      const known = Object.entries(COLOUR_HEX).find(([name]) => name.toLowerCase() === typed);
+                      const swatch = document.getElementById("seller-colour-hex") as HTMLInputElement | null;
+                      if (known && swatch) swatch.value = known[1];
+                    }}
                     placeholder="Sage"
                   />
                 </Field>
+                <datalist id="seller-colours">
+                  {Object.keys(COLOUR_HEX).map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
                 <Field label="Swatch" htmlFor="seller-colour-hex">
                   <input
                     id="seller-colour-hex"
@@ -349,6 +373,8 @@ export default function SellerStudioPage() {
             </form>
           </section>
 
+          <div>
+          <Sales />
           <section aria-label="Your products">
             <SectionTitle note={!loading && !loadError && `${products.length} listed`}>Your products</SectionTitle>
             {actionError && <ErrorNote className="mb-5">{actionError}</ErrorNote>}
@@ -399,6 +425,7 @@ export default function SellerStudioPage() {
               </ul>
             )}
           </section>
+          </div>
         </div>
       </Page>
     </div>

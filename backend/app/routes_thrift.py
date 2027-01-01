@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from app.deps import CurrentUser, get_current_user
 from app.errors import AppError, not_found
 from app.outfit import Worn
+from app.personal_shop import PersonalMatch, read_personal_thrift
 from app.thrift_service import (
     ThriftListingWrite,
     ThriftRatings,
@@ -71,6 +72,16 @@ class ThriftCatalogResponse(BaseModel):
     facets: ThriftFacets
 
 
+class PersonalThriftListing(ThriftListingResponse):
+    match: PersonalMatch
+
+
+class PersonalThriftResponse(BaseModel):
+    items: list[PersonalThriftListing]
+    total: int
+    facets: ThriftFacets
+
+
 class ThriftSellerListResponse(BaseModel):
     items: list[ThriftListingResponse]
 
@@ -112,6 +123,24 @@ def browse_thrift(
             offset=offset,
         )
     )
+
+
+@thrift_router.get("/for-you", response_model=PersonalThriftResponse)
+def browse_thrift_for_you(
+    request: Request,
+    q: str | None = Query(default=None, max_length=120),
+    category: str | None = Query(default=None, max_length=60),
+    condition: str | None = Query(default=None, max_length=30),
+    size: str | None = Query(default=None, max_length=30),
+    max_price_minor: int | None = Query(default=None, ge=0),
+    user: CurrentUser = Depends(get_current_user),
+) -> PersonalThriftResponse:
+    """The same store and filters, with the member's own styles and size first."""
+    filters = {
+        "q": q, "category": category, "condition": condition, "size": size,
+        "max_price_minor": max_price_minor,
+    }
+    return PersonalThriftResponse(**read_personal_thrift(request, user.uid, filters))
 
 
 @thrift_router.get("/{listing_id}", response_model=ThriftListingResponse)

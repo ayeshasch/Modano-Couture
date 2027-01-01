@@ -1,14 +1,14 @@
 import Link from "next/link";
 import GarmentPicture, { pictureLabel } from "@/components/ui/Garment";
+import { linkClass } from "@/components/ui/buttonStyles";
 import AddToCart from "./AddToCart";
 import { tryOnLink } from "@/lib/aiApi";
-import { formatPkrMinor, type CatalogProduct } from "@/lib/catalogApi";
+import { formatPkrMinor, matchReasons, type CatalogProduct } from "@/lib/catalogApi";
+import { useAuthStore } from "@/store/auth.store";
 
 export default function ProductCard({ product }: { product: CatalogProduct }) {
-  const reasons = [
-    product.match?.colour_reason && (product.match.colour_reason === "liked" ? "A colour you like" : "In your palette"),
-    product.match?.your_size && product.match.your_size !== "One Size" && `Your size: ${product.match.your_size}`,
-  ].filter(Boolean) as string[];
+  const reasons = matchReasons(product.match);
+  const isOwn = useAuthStore((state) => Boolean(state.user) && state.user?.uid === product.seller_id);
 
   return (
     <article data-testid={`product-card-${product.id}`} className="flex flex-col">
@@ -58,7 +58,16 @@ export default function ProductCard({ product }: { product: CatalogProduct }) {
       </p>
 
       <div className="mt-auto">
-        <AddToCart productId={product.id} name={product.name} sizes={product.sizes} soldOut={product.stock < 1} />
+        {isOwn ? (
+          <p className="text-[14.5px] text-ink-2">
+            Your own piece.{" "}
+            <Link href="/seller" className={linkClass}>
+              Manage it
+            </Link>
+          </p>
+        ) : (
+          <AddToCart productId={product.id} name={product.name} sizes={product.sizes} soldOut={product.stock < 1} />
+        )}
       </div>
     </article>
   );

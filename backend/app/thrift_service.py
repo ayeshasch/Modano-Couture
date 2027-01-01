@@ -322,7 +322,8 @@ def _public_records() -> list[dict[str, Any]]:
         for doc in _collection().stream()
         if (record := (doc.to_dict() or {})) and record.get("id")
     ]
-    records.sort(key=lambda record: str(record.get("id", "")))
+    # Newest first, so a piece somebody just listed is seen at once.
+    records.sort(key=lambda r: (str(r.get("created_at") or ""), str(r["id"])), reverse=True)
     return records
 
 
@@ -368,7 +369,7 @@ def read_thrift_catalog(
     style: str | None = None,
     min_price_minor: int | None = None,
     max_price_minor: int | None = None,
-    limit: int = 100,
+    limit: int | None = 100,
     offset: int = 0,
 ) -> dict[str, Any]:
     all_records = _public_records()
@@ -406,7 +407,8 @@ def read_thrift_catalog(
         matched.append(record)
     return {
         "items": [
-            _view(request, record) for record in matched[offset : offset + limit]
+            _view(request, record)
+            for record in matched[offset : None if limit is None else offset + limit]
         ],
         "total": len(matched),
         "facets": build_facets(all_records),

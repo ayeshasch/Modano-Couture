@@ -9,10 +9,12 @@ from app.orders_service import (
     CheckoutRequest,
     OrderListResponse,
     OrderRecord,
+    SaleListResponse,
     buy_thrift_listing,
     cancel_or_refund_order,
     checkout_cart,
     list_orders,
+    list_sales,
 )
 
 orders_router = APIRouter(tags=["orders"])
@@ -29,6 +31,11 @@ def post_checkout(
 @orders_router.get("/orders", response_model=OrderListResponse)
 def get_orders(user: CurrentUser = Depends(get_current_user)) -> OrderListResponse:
     return OrderListResponse(items=list_orders(user.uid))
+
+
+@orders_router.get("/orders/sales", response_model=SaleListResponse)
+def get_sales(user: CurrentUser = Depends(get_current_user)) -> SaleListResponse:
+    return SaleListResponse(items=list_sales(user.uid))
 
 
 @orders_router.post("/orders/{order_id}/cancel", response_model=OrderRecord)

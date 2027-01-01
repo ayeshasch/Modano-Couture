@@ -86,7 +86,7 @@ test("thrift marketplace: publish, edit, archive, public browse isolation", asyn
   await page.getByRole("button", { name: /Browse pre-loved/ }).click();
   const searchPromise = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/v1/thrift" &&
+      new URL(response.url()).pathname === "/api/v1/thrift/for-you" &&
       response.request().method() === "GET",
   );
   await page.fill('input[id="thrift-search"]', title);
@@ -99,7 +99,7 @@ test("thrift marketplace: publish, edit, archive, public browse isolation", asyn
   // Reload proves public browse persists via API.
   const listPromise = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/v1/thrift" &&
+      new URL(response.url()).pathname === "/api/v1/thrift/for-you" &&
       response.request().method() === "GET",
   );
   await page.reload();
@@ -112,7 +112,7 @@ test("thrift marketplace: publish, edit, archive, public browse isolation", asyn
   await page.getByLabel("Condition").selectOption("good");
   const conditionPromise = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === "/api/v1/thrift" &&
+      new URL(response.url()).pathname === "/api/v1/thrift/for-you" &&
       response.request().method() === "GET",
   );
   await page.getByRole("button", { name: /Apply/ }).click();

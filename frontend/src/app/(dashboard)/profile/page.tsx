@@ -45,6 +45,13 @@ export default function ProfilePage() {
   const toggleTheme = useThemeStore((state) => state.toggle);
   const uid = user?.uid ?? null;
 
+  // Other pages link straight to one part, such as /profile#preferences.
+  useEffect(() => {
+    const wanted = window.location.hash.slice(1);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (TABS.some((tab) => tab.id === wanted)) setActive(wanted);
+  }, []);
+
   useEffect(() => {
     if (!uid) return;
     let cancelled = false;

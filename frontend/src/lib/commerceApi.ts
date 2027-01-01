@@ -62,6 +62,9 @@ export interface OrderRecord {
   updated_at: string;
 }
 
+/** An order seen by its seller: only their own pieces, never who bought them. */
+export type SaleRecord = Omit<OrderRecord, "buyer_uid" | "seller_uid" | "updated_at">;
+
 export function formatPkr(minor: number): string {
   return `PKR ${Math.round(minor / 100).toLocaleString("en-PK")}`;
 }
@@ -131,6 +134,11 @@ export async function checkoutCart(
     idempotency_key,
   });
   return res.data;
+}
+
+export async function listSales(): Promise<SaleRecord[]> {
+  const res = await api.get<{ items: SaleRecord[] }>("/orders/sales");
+  return res.data.items;
 }
 
 export async function listOrders(): Promise<OrderRecord[]> {

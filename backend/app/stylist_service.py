@@ -38,7 +38,7 @@ from app.palette_service import (
     colour_distance,
     get_user_palette,
 )
-from app.personal_shop import colour_match, has_personal_colours
+from app.personal_shop import colour_match, has_personal_colours, my_styles, style_match
 from app.profile_service import profile_ref
 
 _STOP = {
@@ -521,6 +521,7 @@ def recommend_products(
                 idea=phrase,
             )
         affordable = affordable_same
+    styles = my_styles(profile)
     ranked: list[tuple[float, bool, dict[str, Any], list[str]]] = []
     for product in affordable:
         score, matched = _score(product, tokens)
@@ -549,7 +550,12 @@ def recommend_products(
         )
     if found:
         ranked = [row for row in ranked if row[0] > 0]
-    ranked.sort(key=lambda row: (-row[0], not row[1], int(row[2]["price_minor"]), row[2]["id"]))
+    ranked.sort(
+        key=lambda row: (
+            -row[0], style_match(row[2], styles) is None, not row[1],
+            int(row[2]["price_minor"]), row[2]["id"],
+        )
+    )
 
     items = []
     for _, suits, product, matched in ranked[:limit]:
@@ -558,6 +564,8 @@ def recommend_products(
             reasons.append("matches " + ", ".join(matched[:3]))
         if suits:
             reasons.append("in a colour that suits you")
+        if style_match(product, styles):
+            reasons.append("in your style")
         if budget is not None:
             reasons.append("within budget")
         view = catalog_view(request, product)

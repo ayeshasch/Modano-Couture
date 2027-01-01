@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { buttonClass, linkClass } from "@/components/ui/buttonStyles";
 import { Chip } from "@/components/ui/Segmented";
 import type { PersonalProfile } from "@/lib/catalogApi";
 
@@ -37,7 +37,14 @@ export default function ForYouBar({
           ? "Find your colours from a photo and the shop will show them first."
           : coloursOn
             ? `Showing pieces that match ${source}. Other colours are further down.`
-            : "Showing every colour."}
+            : "Showing every colour."}{" "}
+        {personal.styles.length > 0 ? (
+          `Your styles come first: ${personal.styles.join(", ")}.`
+        ) : (
+          <Link href="/profile#preferences" className={linkClass}>
+            Choose the styles you wear
+          </Link>
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         {personal.has_colours ? (

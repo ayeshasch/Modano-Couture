@@ -1,3 +1,4 @@
+import type { PersonalMatch } from "@/lib/catalogApi";
 import type { Worn } from "@/lib/outfit";
 import API from "@/config/ApiConfig";
 
@@ -51,6 +52,7 @@ export interface ThriftListing {
   ratings: ThriftRatings | null;
   image_url: string;
   picture_by_ai: boolean;
+  match?: PersonalMatch;
   seller_id: string;
   seller_name: string;
   created_at: string;
@@ -104,7 +106,7 @@ export function buildThriftQueryParams(query: ThriftQuery): URLSearchParams {
 export async function listThriftCatalog(
   query: ThriftQuery = {},
 ): Promise<ThriftCatalogResponse> {
-  const response = await API.get<ThriftCatalogResponse>("/thrift", {
+  const response = await API.get<ThriftCatalogResponse>("/thrift/for-you", {
     params: buildThriftQueryParams(query),
   });
   return response.data;

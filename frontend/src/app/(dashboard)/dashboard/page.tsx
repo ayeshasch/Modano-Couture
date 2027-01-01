@@ -9,7 +9,7 @@ import StudioHero from "@/components/dashboardComponents/StudioHero";
 import Welcome from "@/components/dashboardComponents/Welcome";
 import Hanger from "@/components/layout/Hanger";
 import StorefrontList from "@/components/dashboardComponents/StorefrontList";
-import { formatPkr, getWallet, listOrders } from "@/lib/commerceApi";
+import { formatPkr, getWallet, listOrders, listSales } from "@/lib/commerceApi";
 import { listDesigns } from "@/lib/designApi";
 import { listGarmentImages } from "@/lib/garmentApi";
 import { getApiErrorMessage } from "@/config/ApiConfig";
@@ -35,28 +35,39 @@ export default function DashboardHome() {
       listOrders(),
       getWallet(),
       getPalette(),
+      listSales(),
     ])
-      .then(([garments, designs, orders, wallet, pal]) => {
+      .then(([garments, designs, orders, wallet, pal, sales]) => {
         if (cancelled) return;
         setGarmentCount(garments.length);
         setDesignCount(designs.length);
         setWalletBalance(wallet.balance_minor ?? 0);
         setPalette(pal);
 
-        const entries: ActivityEntry[] = [
+        const entries: (ActivityEntry & { at: string })[] = [
+          ...sales.slice(0, 4).map((sale) => ({
+            id: `sale-${sale.id}`,
+            title: sale.status === "paid" ? "You sold a piece" : "A sale was returned",
+            meta: `${sale.items.map((i) => i.title).join(", ")} · ${formatPkr(sale.total_minor)}`,
+            time: new Date(sale.created_at).toLocaleDateString(),
+            at: sale.created_at,
+          })),
           ...orders.slice(0, 4).map((o) => ({
             id: `ord-${o.id}`,
             title: `Order ${o.status} (${o.order_type})`,
             meta: `${o.items.map((i) => i.title).join(", ")} · ${formatPkr(o.total_minor)}`,
             time: new Date(o.created_at).toLocaleDateString(),
+            at: o.created_at,
           })),
           ...designs.slice(0, 4).map((d) => ({
             id: `des-${d.id}`,
             title: `Saved design: ${d.title}`,
             meta: `${d.category}${d.fabric ? ` · ${d.fabric}` : ""}`,
             time: new Date(d.created_at).toLocaleDateString(),
+            at: d.created_at,
           })),
         ];
+        entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
         setActivity(entries.slice(0, 6));
       })
       .catch((err: unknown) => {

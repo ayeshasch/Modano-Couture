@@ -55,6 +55,22 @@ class OrderListResponse(BaseModel):
     items: list[OrderRecord]
 
 
+class SaleRecord(BaseModel):
+    """One order as its seller sees it: only their own pieces, never who bought them."""
+
+    id: str
+    order_type: str
+    status: str
+    items: list[OrderItemRecord]
+    total_minor: int
+    currency: str = "PKR"
+    created_at: str
+
+
+class SaleListResponse(BaseModel):
+    items: list[SaleRecord]
+
+
 def _insufficient_funds() -> AppError:
     return AppError(
         409, "insufficient_funds", "Your Modano wallet does not have enough money for this."
@@ -118,6 +134,7 @@ def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
                     "quantity": quantity,
                     "unit_price_minor": unit_price,
                     "line_total_minor": unit_price * quantity,
+                    "seller_uid": seller or None,
                 }
             )
         total = sum(payouts.values())
@@ -147,6 +164,7 @@ def checkout_cart(uid: str, payload: CheckoutRequest) -> OrderRecord:
             "id": order_id,
             "buyer_uid": uid,
             "seller_uid": None,
+            "seller_uids": sorted({i["seller_uid"] for i in order_items if i["seller_uid"]}),
             "order_type": "catalog",
             "status": "paid",
             "items": order_items,
@@ -216,6 +234,7 @@ def buy_thrift_listing(buyer_uid: str, listing_id: str) -> OrderRecord:
             "id": order_id,
             "buyer_uid": buyer_uid,
             "seller_uid": seller_uid,
+            "seller_uids": [seller_uid],
             "order_type": "thrift",
             "status": "paid",
             "items": [
@@ -250,6 +269,26 @@ def list_orders(uid: str) -> list[OrderRecord]:
     items = [OrderRecord(**(doc.to_dict() or {})) for doc in docs]
     items.sort(key=lambda o: o.created_at, reverse=True)
     return items
+
+
+def list_sales(uid: str) -> list[SaleRecord]:
+    """Every order that holds a piece this member sold, in the shop or the thrift store."""
+    orders = get_db().collection(ORDERS_COLLECTION)
+    found: dict[str, dict[str, Any]] = {}
+    for query in (
+        orders.where(filter=firestore.FieldFilter("seller_uids", "array_contains", uid)),
+        # Thrift orders made before sellers had this list.
+        orders.where(filter=firestore.FieldFilter("seller_uid", "==", uid)),
+    ):
+        found.update({doc.id: doc.to_dict() or {} for doc in query.stream()})
+    sales = []
+    for order in found.values():
+        thrift = order["order_type"] == "thrift"
+        mine = [item for item in order["items"] if thrift or item.get("seller_uid") == uid]
+        total = sum(int(item["line_total_minor"]) for item in mine)
+        sales.append(SaleRecord(**{**order, "items": mine, "total_minor": total}))
+    sales.sort(key=lambda sale: sale.created_at, reverse=True)
+    return sales
 
 
 def cancel_or_refund_order(uid: str, order_id: str) -> OrderRecord:

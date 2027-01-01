@@ -38,6 +38,7 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | GET | `/api/v1/media/photos/{photo_id}` | Public | Read Photo Media |
 | GET | `/api/v1/orders` | Bearer | Get Orders |
 | POST | `/api/v1/orders/checkout` | Bearer | Post Checkout |
+| GET | `/api/v1/orders/sales` | Bearer | Get Sales |
 | POST | `/api/v1/orders/{order_id}/cancel` | Bearer | Post Cancel Order |
 | POST | `/api/v1/orders/{order_id}/refund` | Bearer | Post Refund Order |
 | GET | `/api/v1/palette` | Bearer | Read Palette |
@@ -69,6 +70,7 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
 | GET | `/api/v1/tailor-requests` | Bearer | List Tailor Requests |
 | POST | `/api/v1/tailor-requests` | Bearer | Create Tailor Request |
 | GET | `/api/v1/thrift` | Public | Browse Thrift |
+| GET | `/api/v1/thrift/for-you` | Bearer | Browse Thrift For You |
 | GET | `/api/v1/thrift/{listing_id}` | Public | Read Thrift Listing |
 | POST | `/api/v1/thrift/{listing_id}/buy` | Bearer | Post Buy Thrift |
 | POST | `/api/v1/tryon` | Bearer | Post Tryon |
@@ -2333,6 +2335,17 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
       ],
       "title": "Colour Reason"
     },
+    "style": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Style"
+    },
     "your_size": {
       "anyOf": [
         {
@@ -2536,6 +2549,14 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
         }
       ],
       "title": "Skin Hex"
+    },
+    "styles": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Styles",
+      "type": "array"
     }
   },
   "required": [
@@ -2543,6 +2564,210 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "has_measurements"
   ],
   "title": "PersonalProfile",
+  "type": "object"
+}
+```
+
+### PersonalThriftListing
+
+```json
+{
+  "properties": {
+    "archived_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Archived At"
+    },
+    "category": {
+      "title": "Category",
+      "type": "string"
+    },
+    "condition": {
+      "title": "Condition",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "description": {
+      "title": "Description",
+      "type": "string"
+    },
+    "garment_image_id": {
+      "title": "Garment Image Id",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "image_url": {
+      "title": "Image Url",
+      "type": "string"
+    },
+    "match": {
+      "$ref": "#/components/schemas/PersonalMatch"
+    },
+    "moderation_reason": {
+      "title": "Moderation Reason",
+      "type": "string"
+    },
+    "moderation_status": {
+      "title": "Moderation Status",
+      "type": "string"
+    },
+    "picture_by_ai": {
+      "default": false,
+      "title": "Picture By Ai",
+      "type": "boolean"
+    },
+    "place": {
+      "default": 8,
+      "title": "Place",
+      "type": "integer"
+    },
+    "price_minor": {
+      "title": "Price Minor",
+      "type": "integer"
+    },
+    "ratings": {
+      "anyOf": [
+        {
+          "$ref": "#/components/schemas/ThriftRatings"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "seller_id": {
+      "title": "Seller Id",
+      "type": "string"
+    },
+    "seller_name": {
+      "title": "Seller Name",
+      "type": "string"
+    },
+    "size": {
+      "title": "Size",
+      "type": "string"
+    },
+    "sold_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Sold At"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "stock": {
+      "title": "Stock",
+      "type": "integer"
+    },
+    "style_tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Style Tags",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "worn": {
+      "default": "unknown",
+      "enum": [
+        "top",
+        "layer",
+        "bottom",
+        "full",
+        "extra",
+        "unknown"
+      ],
+      "title": "Worn",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "description",
+    "category",
+    "condition",
+    "size",
+    "style_tags",
+    "price_minor",
+    "currency",
+    "stock",
+    "status",
+    "moderation_status",
+    "moderation_reason",
+    "garment_image_id",
+    "image_url",
+    "seller_id",
+    "seller_name",
+    "created_at",
+    "updated_at",
+    "match"
+  ],
+  "title": "PersonalThriftListing",
+  "type": "object"
+}
+```
+
+### PersonalThriftResponse
+
+```json
+{
+  "properties": {
+    "facets": {
+      "$ref": "#/components/schemas/ThriftFacets"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/PersonalThriftListing"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "total": {
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total",
+    "facets"
+  ],
+  "title": "PersonalThriftResponse",
   "type": "object"
 }
 ```
@@ -3418,6 +3643,79 @@ Base prefix: `/api/v1` (except `/health`). Error envelope: `{ "error": { "code",
     "score"
   ],
   "title": "RankedSize",
+  "type": "object"
+}
+```
+
+### SaleListResponse
+
+```json
+{
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/SaleRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "SaleListResponse",
+  "type": "object"
+}
+```
+
+### SaleRecord
+
+```json
+{
+  "description": "One order as its seller sees it: only their own pieces, never who bought them.",
+  "properties": {
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "currency": {
+      "default": "PKR",
+      "title": "Currency",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/components/schemas/OrderItemRecord"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "order_type": {
+      "title": "Order Type",
+      "type": "string"
+    },
+    "status": {
+      "title": "Status",
+      "type": "string"
+    },
+    "total_minor": {
+      "title": "Total Minor",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "order_type",
+    "status",
+    "items",
+    "total_minor",
+    "created_at"
+  ],
+  "title": "SaleRecord",
   "type": "object"
 }
 ```

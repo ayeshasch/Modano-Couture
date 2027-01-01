@@ -21,7 +21,17 @@ from app.palette_service import (
 )
 from app.profile_service import profile_ref
 from app.sizing_service import recommend_size
+from app.thrift_service import read_thrift_catalog
 
+# What each "Styles you wear" choice in the profile means for the tags sellers put on pieces.
+STYLE_TAGS: dict[str, tuple[str, ...]] = {
+    "casual": ("Casual",),
+    "high-couture": ("Couture",),
+    "streetwear": ("Streetwear",),
+    "avant-garde": ("Couture", "Streetwear"),
+    "resort": ("Casual",),
+    "tailoring": ("Formal",),
+}
 SUITS_DISTANCE = 18
 LIKED_DISTANCE = 27  # a wider family, so "lilac" also finds its nearest neighbours
 # The size guide is trusted only when the item comes in the member's own size.
@@ -34,6 +44,7 @@ class PersonalMatch(BaseModel):
     colour_reason: ColourReason | None = None
     colour: str | None = None
     your_size: str | None = None
+    style: str | None = None
 
 
 class PersonalProfile(BaseModel):
@@ -42,6 +53,21 @@ class PersonalProfile(BaseModel):
     season: str | None = None
     skin_hex: str | None = None
     liked_colours: list[str] = []
+    styles: list[str] = []
+
+
+def my_styles(profile: dict[str, Any]) -> list[str]:
+    chosen = [str(choice) for choice in profile.get("style_preferences") or []]
+    return list(dict.fromkeys(tag for c in chosen for tag in STYLE_TAGS.get(c, ())))
+
+
+def style_match(piece: dict[str, Any], styles: list[str]) -> str | None:
+    return next((tag for tag in styles if tag in (piece.get("style_tags") or [])), None)
+
+
+def _added(piece: dict[str, Any]) -> str:
+    """When a member put the piece up. Modano's own sample pieces have no date."""
+    return str(piece.get("created_at") or "") if piece.get("owner_uid") else ""
 
 
 def has_personal_colours(palette: PaletteResponse) -> bool:
@@ -105,6 +131,7 @@ def _personal(palette: PaletteResponse, profile: dict[str, Any]) -> PersonalProf
         season=palette.season if known else None,
         skin_hex=palette.skin_hex if known else None,
         liked_colours=list(palette.liked_colours),
+        styles=my_styles(profile),
     )
 
 
@@ -113,6 +140,9 @@ def read_personal_catalog(
 ) -> dict[str, Any]:
     palette, profile = _member(uid)
     products = list_active_products()
+    # What sellers added last comes first, so a new piece is seen by everyone at once.
+    products.sort(key=_added, reverse=True)
+    styles = my_styles(profile)
     my_colours = my_colours and has_personal_colours(palette)
     inside: list[tuple[int, dict[str, Any]]] = []
     outside: list[dict[str, Any]] = []
@@ -126,14 +156,17 @@ def read_personal_catalog(
             colour_reason=match[0] if match else None,
             colour=match[1] if match else None,
             your_size=size,
+            style=style_match(product, styles),
         ).model_dump()
-        if my_colours and match is None:
+        # A seller may leave the colour out. That is no reason to hide the piece.
+        if my_colours and match is None and product.get("colours"):
             outside.append(view)
         else:
             # Liked colours first when the colour filter is on; otherwise shop order.
             inside.append((0 if my_colours and match and match[0] == "liked" else 1, view))
-    if my_colours:
-        inside.sort(key=lambda row: row[0])
+    # Within that, pieces in the member's own styles come first.
+    inside.sort(key=lambda row: (row[0], row[1]["match"]["style"] is None))
+    outside.sort(key=lambda view: view["match"]["style"] is None)
     return {
         "items": [view for _, view in inside],
         "others": outside,
@@ -141,6 +174,22 @@ def read_personal_catalog(
         "catalog_total": len(products),
         "personal": _personal(palette, profile),
     }
+
+
+def read_personal_thrift(request: Request, uid: str, filters: dict[str, Any]) -> dict[str, Any]:
+    """The thrift store with the member's own styles and size first. Nothing is hidden."""
+    _, profile = _member(uid)
+    styles = my_styles(profile)
+    found = read_thrift_catalog(request, limit=None, **filters)
+    for view in found["items"]:
+        sized = {"sizes": [view["size"]], "category": view["category"]}
+        view["match"] = PersonalMatch(
+            your_size=your_size(sized, profile), style=style_match(view, styles)
+        ).model_dump()
+    found["items"].sort(
+        key=lambda v: -((v["match"]["style"] is not None) + (v["match"]["your_size"] is not None))
+    )
+    return found
 
 
 class OutfitIdea(BaseModel):

@@ -36,6 +36,16 @@ export interface PersonalMatch {
   colour_reason: "liked" | "suits" | null;
   colour: string | null;
   your_size: string | null;
+  style: string | null;
+}
+
+/** Why a piece was picked, in a few words each. */
+export function matchReasons(match?: PersonalMatch): string[] {
+  return [
+    match?.colour_reason && (match.colour_reason === "liked" ? "A colour you like" : "In your palette"),
+    match?.style && `Your style: ${match.style}`,
+    match?.your_size && match.your_size !== "One Size" && `Your size: ${match.your_size}`,
+  ].filter(Boolean) as string[];
 }
 
 export interface PersonalProfile {
@@ -44,6 +54,7 @@ export interface PersonalProfile {
   season: string | null;
   skin_hex: string | null;
   liked_colours: string[];
+  styles: string[];
 }
 
 export interface PersonalCatalog {

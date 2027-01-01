@@ -2012,6 +2012,17 @@
             ],
             "title": "Colour Reason"
           },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          },
           "your_size": {
             "anyOf": [
               {
@@ -2205,6 +2216,14 @@
               }
             ],
             "title": "Skin Hex"
+          },
+          "styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Styles",
+            "type": "array"
           }
         },
         "required": [
@@ -2212,6 +2231,200 @@
           "has_measurements"
         ],
         "title": "PersonalProfile",
+        "type": "object"
+      },
+      "PersonalThriftListing": {
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "garment_image_id": {
+            "title": "Garment Image Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "match": {
+            "$ref": "#/components/schemas/PersonalMatch"
+          },
+          "moderation_reason": {
+            "title": "Moderation Reason",
+            "type": "string"
+          },
+          "moderation_status": {
+            "title": "Moderation Status",
+            "type": "string"
+          },
+          "picture_by_ai": {
+            "default": false,
+            "title": "Picture By Ai",
+            "type": "boolean"
+          },
+          "place": {
+            "default": 8,
+            "title": "Place",
+            "type": "integer"
+          },
+          "price_minor": {
+            "title": "Price Minor",
+            "type": "integer"
+          },
+          "ratings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThriftRatings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seller_id": {
+            "title": "Seller Id",
+            "type": "string"
+          },
+          "seller_name": {
+            "title": "Seller Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "string"
+          },
+          "sold_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "stock": {
+            "title": "Stock",
+            "type": "integer"
+          },
+          "style_tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Style Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "worn": {
+            "default": "unknown",
+            "enum": [
+              "top",
+              "layer",
+              "bottom",
+              "full",
+              "extra",
+              "unknown"
+            ],
+            "title": "Worn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "condition",
+          "size",
+          "style_tags",
+          "price_minor",
+          "currency",
+          "stock",
+          "status",
+          "moderation_status",
+          "moderation_reason",
+          "garment_image_id",
+          "image_url",
+          "seller_id",
+          "seller_name",
+          "created_at",
+          "updated_at",
+          "match"
+        ],
+        "title": "PersonalThriftListing",
+        "type": "object"
+      },
+      "PersonalThriftResponse": {
+        "properties": {
+          "facets": {
+            "$ref": "#/components/schemas/ThriftFacets"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalThriftListing"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "facets"
+        ],
+        "title": "PersonalThriftResponse",
         "type": "object"
       },
       "PhotoDeleteResponse": {
@@ -3042,6 +3255,69 @@
           "score"
         ],
         "title": "RankedSize",
+        "type": "object"
+      },
+      "SaleListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SaleRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SaleListResponse",
+        "type": "object"
+      },
+      "SaleRecord": {
+        "description": "One order as its seller sees it: only their own pieces, never who bought them.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "default": "PKR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "order_type": {
+            "title": "Order Type",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_minor": {
+            "title": "Total Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "order_type",
+          "status",
+          "items",
+          "total_minor",
+          "created_at"
+        ],
+        "title": "SaleRecord",
         "type": "object"
       },
       "SellerProductListResponse": {
@@ -5374,6 +5650,32 @@
         ]
       }
     },
+    "/api/v1/orders/sales": {
+      "get": {
+        "operationId": "get_sales_api_v1_orders_sales_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Sales",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/v1/orders/{order_id}/cancel": {
       "post": {
         "operationId": "post_cancel_order_api_v1_orders__order_id__cancel_post",
@@ -7170,6 +7472,130 @@
           }
         },
         "summary": "Browse Thrift",
+        "tags": [
+          "thrift"
+        ]
+      }
+    },
+    "/api/v1/thrift/for-you": {
+      "get": {
+        "description": "The same store and filters, with the member's own styles and size first.",
+        "operationId": "browse_thrift_for_you_api_v1_thrift_for_you_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Condition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Size"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_price_minor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Price Minor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalThriftResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Browse Thrift For You",
         "tags": [
           "thrift"
         ]
