@@ -9,7 +9,8 @@ import ColourRoom from "./ColourRoom";
 import Film, { REEL } from "./Film";
 import FilmButton from "./FilmButton";
 import FittingRoom from "./FittingRoom";
-import PreviewNote, { PREVIEW } from "./PreviewNote";
+import { PREVIEW } from "@/lib/tour";
+import DemoDoor, { useOpenDemo } from "./DemoDoor";
 import Rise from "./Rise";
 import Rooms from "./Rooms";
 
@@ -31,6 +32,7 @@ function toForm(event: MouseEvent) {
 /** The public front page. It tells the Modano story and ends at the sign-in form. */
 export default function Landing({ form }: { form: ReactNode }) {
   const still = useStill();
+  const openDemo = useOpenDemo();
   const [paused, setPaused] = useState(false);
   const playing = !paused && !still;
   const hero = useRef<HTMLElement>(null);
@@ -45,9 +47,15 @@ export default function Landing({ form }: { form: ReactNode }) {
       <header className="absolute inset-x-0 top-0 z-20 text-[#F7F5F0] flex items-center justify-between px-5 py-5 sm:px-10 lg:px-16">
         <span className="font-serif text-[26px] italic tracking-[-0.02em]">Modano</span>
         <nav aria-label="Account" className="flex items-center gap-2 text-[15px]">
-          <a href="#enter" onClick={toForm} className="inline-flex min-h-11 items-center rounded-full bg-[#0F110F]/55 px-5 backdrop-blur-sm transition-colors hover:bg-[#0F110F]/80">
-            {PREVIEW ? "See it live" : "Sign in"}
-          </a>
+          {PREVIEW ? (
+            <button type="button" onClick={openDemo} className="inline-flex min-h-11 items-center rounded-full bg-[#F7F5F0] px-5 text-[#0F110F] transition-colors hover:bg-[#E4D5B8]">
+              Enter
+            </button>
+          ) : (
+            <a href="#enter" onClick={toForm} className="inline-flex min-h-11 items-center rounded-full bg-[#0F110F]/55 px-5 backdrop-blur-sm transition-colors hover:bg-[#0F110F]/80">
+              Sign in
+            </a>
+          )}
           {!PREVIEW && (
             <Link href="/sign-up" className="inline-flex min-h-11 items-center rounded-full bg-[#F7F5F0] px-5 text-[#0F110F] transition-colors hover:bg-[#E4D5B8]">
               Join
@@ -75,14 +83,20 @@ export default function Landing({ form }: { form: ReactNode }) {
             Made to your measure. Try clothes on your own photo, find your colours and shop the pieces that suit you.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3 text-[16px]">
-            {!PREVIEW && (
+            {PREVIEW ? (
+              <button type="button" onClick={openDemo} className="inline-flex min-h-12 items-center rounded-full bg-[#F7F5F0] px-7 text-[#0F110F] transition-colors hover:bg-[#E4D5B8]">
+                Explore the demo account
+              </button>
+            ) : (
               <Link href="/sign-up" className="inline-flex min-h-12 items-center rounded-full bg-[#F7F5F0] px-7 text-[#0F110F] transition-colors hover:bg-[#E4D5B8]">
                 Create your account
               </Link>
             )}
-            <a href="#enter" onClick={toForm} className="inline-flex min-h-12 items-center rounded-full border border-[#F7F5F0]/50 px-7 transition-colors hover:border-[#E4D5B8] hover:text-[#E4D5B8]">
-              {PREVIEW ? "See it live" : "Sign in"}
-            </a>
+            {!PREVIEW && (
+              <a href="#enter" onClick={toForm} className="inline-flex min-h-12 items-center rounded-full border border-[#F7F5F0]/50 px-7 transition-colors hover:border-[#E4D5B8] hover:text-[#E4D5B8]">
+                Sign in
+              </a>
+            )}
           </div>
         </motion.div>
         {!still && (
@@ -109,12 +123,12 @@ export default function Landing({ form }: { form: ReactNode }) {
 
       <Rooms />
 
-      <section id="enter" aria-label={PREVIEW ? "See it live" : "Sign in"} className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
+      <section id="enter" aria-label={PREVIEW ? "Demo account" : "Sign in"} className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
         <div className="relative hidden lg:block">
           <Image src="/img/editorial-gown.jpg" alt="" fill sizes="55vw" className="object-cover object-[47%_30%]" />
         </div>
         <div className="flex flex-col justify-center bg-[#F7F5F0] px-5 py-10">
-          {PREVIEW ? <PreviewNote /> : form}
+          {PREVIEW ? <DemoDoor /> : form}
           <p className="mx-auto max-w-[380px] px-2 text-[13px] leading-relaxed text-[#6C6D68]">
             Modano is a final year university project. Shop pieces and prices are samples.
           </p>

@@ -5,6 +5,7 @@ import axios, {
   InternalAxiosRequestConfig,
 } from "axios";
 import { getFirebaseAuth } from "@/lib/firebase";
+import { PREVIEW, tourAdapter } from "@/lib/tour";
 import { useAuthStore } from "@/store/auth.store";
 
 const configuredBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:5000/api/v1";
@@ -14,6 +15,7 @@ const API: AxiosInstance = axios.create({
   baseURL,
   withCredentials: false,
   timeout: 90000,
+  ...(PREVIEW && { adapter: tourAdapter }),
 });
 
 // A free online server sleeps when nobody visits. Call it as soon as the site opens,
@@ -39,7 +41,7 @@ API.interceptors.request.use(
       config.headers["Content-Type"] = "application/json";
     }
 
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !PREVIEW) {
       const currentUser = getFirebaseAuth().currentUser;
       if (currentUser && !config.headers.Authorization) {
         try {

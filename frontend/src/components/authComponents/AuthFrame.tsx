@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import PreviewNote, { PREVIEW } from "@/components/landing/PreviewNote";
+import DemoDoor from "@/components/landing/DemoDoor";
 import Rise from "@/components/landing/Rise";
+import { PREVIEW } from "@/lib/tour";
 
 /** Picture on one side, form on the other. Used by sign-up and password reset. */
 export default function AuthFrame({ children }: { children: ReactNode }) {
@@ -19,7 +20,7 @@ export default function AuthFrame({ children }: { children: ReactNode }) {
         <Link href="/sign-in" className="inline-flex min-h-11 items-center self-start font-serif text-[26px] italic tracking-[-0.02em]">
           Modano
         </Link>
-        <div className="flex flex-1 flex-col justify-center">{PREVIEW ? <PreviewNote /> : children}</div>
+        <div className="flex flex-1 flex-col justify-center">{PREVIEW ? <DemoDoor /> : children}</div>
       </div>
     </div>
   );

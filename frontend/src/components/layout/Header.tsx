@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LogOut, User2, ChevronDown, Menu, Moon, ShoppingCart } from "lucide-react";
 import { settle } from "@/lib/motion";
+import { PREVIEW } from "@/lib/tour";
 import { useThemeStore } from "@/store/theme.store";
 import { usePathname, useRouter } from "next/navigation";
 import { useUIStore } from "@/store/sidebar.store";
@@ -93,6 +94,11 @@ export default function Header() {
                     <Menu size={20} strokeWidth={1.5} />
                 </button>
                 <span className="text-[16px] text-ink">{pageTitle}</span>
+                {PREVIEW && (
+                    <span className="ml-3 text-[13.5px] text-ink-3">
+                        Demo<span className="hidden sm:inline"> account. Look around freely, nothing is saved.</span>
+                    </span>
+                )}
             </div>
 
             <div className="flex items-center gap-2">

@@ -8,6 +8,7 @@ import {
   type User,
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase";
+import { GUEST, PREVIEW } from "@/lib/tour";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -74,6 +75,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setError: (error) => set({ error }),
 
   init: () => {
+    if (PREVIEW) {
+      set({ user: GUEST, status: "authenticated", error: null });
+      return () => {};
+    }
     if (authInitialized) {
       return () => {};
     }
@@ -102,6 +107,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    if (PREVIEW) return; // The demo account has nothing to sign out of.
     await firebaseSignOut(getFirebaseAuth());
     set({ user: null, status: "unauthenticated", error: null });
   },
